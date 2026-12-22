@@ -2,57 +2,17 @@ name: Build unsigned IPA
 on:
   push:
     branches: [main]
-  pull_request:
   workflow_dispatch:
-permissions:
-  contents: read
-  pull-requests: write
 jobs:
   ipa:
     runs-on: macos-26-intel
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
         with:
           lfs: true
-      - name: Fetch VST3 SDK
-        run: |
-          U=https://github.com/steinbergmedia/vst3sdk.git
-          git clone --depth 1 --branch v3.7.12_build_20 $U third_party/vst3sdk || git clone --depth 1 $U third_party/vst3sdk
-          git -C third_party/vst3sdk submodule update --init --depth 1 pluginterfaces public.sdk
-      - name: Build
-        run: |
-          set -o pipefail
-          {
-            brew install xcodegen ldid &&
-            python3 tools/plugins.py prepare &&
-            xcodegen generate &&
-            xcodebuild -project Vst3Host.xcodeproj -scheme Vst3Host -configuration Release -sdk iphoneos \
-              -destination 'generic/platform=iOS' -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO build
-          } 2>&1 | tee build.log
-      - name: Package
-        run: |
-          set -eo pipefail
-          mkdir -p build/ipa/Payload
-          cp -R build/dd/Build/Products/Release-iphoneos/Vst3Host.app build/ipa/Payload/
-          APP=build/ipa/Payload/Vst3Host.app
-          python3 tools/plugins.py embed $APP
-          cat > build/ent.plist <<'EOF'
-          <?xml version="1.0" encoding="UTF-8"?>
-          <plist version="1.0"><dict><key>com.apple.security.application-groups</key><array><string>group.com.sassy200.vst3host</string></array></dict></plist>
-          EOF
-          for f in $APP/Frameworks/*.framework; do ldid -S $f/$(basename $f .framework); done
-          for x in $APP/PlugIns/*.appex; do ldid -Sbuild/ent.plist $x/$(basename $x .appex); done
-          ldid -Sbuild/ent.plist $APP/Vst3Host
-          (cd build/ipa && zip -qry ../../Vst3Host-unsigned.ipa Payload)
+      - run: bash ci/build.sh
       - uses: actions/upload-artifact@v4
         with:
           name: Vst3Host-unsigned
           path: Vst3Host-unsigned.ipa
-      - name: Report errors on the PR
-        if: failure() && github.event_name == 'pull_request'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          touch build.log
-          { echo '```'; grep -E 'error|Undefined symbol|ld:' build.log | sort -u | head -60; tail -15 build.log; echo '```'; } > report.md
-          gh pr comment ${{ github.event.pull_request.number }} --body-file report.md
