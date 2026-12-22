@@ -1,0 +1,76 @@
+#pragma once
+#include "pluginterfaces/base/ipluginbase.h"
+#include "pluginterfaces/base/ibstream.h"
+#include "pluginterfaces/vst/ivstaudioprocessor.h"
+#include "pluginterfaces/vst/ivstattributes.h"
+#include "pluginterfaces/vst/ivstcomponent.h"
+#include "pluginterfaces/vst/ivsteditcontroller.h"
+#include "pluginterfaces/vst/ivstevents.h"
+#include "pluginterfaces/vst/ivsthostapplication.h"
+#include "pluginterfaces/vst/ivstmessage.h"
+#include "pluginterfaces/vst/ivstmidicontrollers.h"
+#include "pluginterfaces/vst/ivstparameterchanges.h"
+#include "pluginterfaces/vst/vstspeaker.h"
+#include <atomic>
+#include <functional>
+#include <string>
+#include <vector>
+
+namespace host {
+using namespace Steinberg;
+
+struct Msg { bool midi; uint32_t id; double value; uint8_t bytes[3]; int32 offset; };
+
+// Single consumer (audio thread). Producers must serialise among themselves.
+struct Ring {
+    static const uint32_t N = 2048;
+    Msg data[N];
+    std::atomic<uint32_t> head{0}, tail{0};
+    bool push(const Msg &m) {
+        uint32_t h = head.load(std::memory_order_relaxed);
+        if (h - tail.load(std::memory_order_acquire) >= N) return false;
+        data[h % N] = m; head.store(h + 1, std::memory_order_release); return true;
+    }
+    bool pop(Msg &m) {
+        uint32_t t = tail.load(std::memory_order_relaxed);
+        if (t == head.load(std::memory_order_acquire)) return false;
+        m = data[t % N]; tail.store(t + 1, std::memory_order_release); return true;
+    }
+};
+
+class Instance {
+public:
+    static Instance *load(const std::string &binary, const std::string &bundleDir, double rate, int maxFrames, std::string &log);
+    ~Instance();
+    // Audio thread: queue events, then process. No allocation or locks in host code.
+    void event(const Msg &m);
+    void process(float **in, float **out, int frames);
+
+    Vst::IEditController *controller() const { return ctl; }
+    std::vector<uint8_t> componentState() const;
+    std::vector<uint8_t> controllerState() const;
+    void restore(const std::vector<uint8_t> &comp, const std::vector<uint8_t> &ctrl);
+    std::function<void(uint32_t, double)> onEdit;
+
+    struct Events;
+    struct Changes;
+    struct Context;
+private:
+    Instance() = default;
+    bool setup(double rate, int maxFrames, std::string &log);
+    void *lib = nullptr;
+    void *bundle = nullptr;
+    IPluginFactory *factory = nullptr;
+    Vst::IComponent *comp = nullptr;
+    Vst::IAudioProcessor *proc = nullptr;
+    Vst::IEditController *ctl = nullptr;
+    bool separate = false;
+    Events *events = nullptr;
+    Changes *changes = nullptr;
+    Context *context = nullptr;
+    std::vector<Vst::AudioBusBuffers> inBus, outBus;
+    std::vector<std::vector<float *>> inPtr, outPtr;
+    std::vector<float> silence, trash;
+    std::vector<int64_t> midiMap;
+};
+}

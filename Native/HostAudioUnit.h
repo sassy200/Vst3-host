@@ -1,0 +1,12 @@
+#import <AudioToolbox/AudioToolbox.h>
+
+NS_ASSUME_NONNULL_BEGIN
+@interface HostAudioUnit : AUAudioUnit
+@property (nonatomic, readonly) NSString *diagnostics;
+@property (nonatomic, readonly, nullable) NSString *pluginPath;
+/// Maps a saved plug-in name back to a path; set by the Swift layer.
+@property (nonatomic, copy, nullable) NSString * _Nullable (^resolver)(NSString *name);
+- (BOOL)loadPluginAt:(NSString *)path;
+- (void)sendMIDI:(uint8_t)status data1:(uint8_t)d1 data2:(uint8_t)d2;
+@end
+NS_ASSUME_NONNULL_END
