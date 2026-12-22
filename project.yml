@@ -1,0 +1,120 @@
+name: Vst3Host
+options:
+  deploymentTarget:
+    iOS: "16.0"
+settings:
+  base:
+    CLANG_CXX_LANGUAGE_STANDARD: c++17
+    CLANG_ENABLE_OBJC_ARC: YES
+    SWIFT_VERSION: "5.0"
+    HEADER_SEARCH_PATHS: "$(SRCROOT)/third_party/vst3sdk $(SRCROOT)/Native"
+    GCC_PREPROCESSOR_DEFINITIONS: "$(inherited) RELEASE=1 NDEBUG=1"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  MacOSShim:
+    type: framework
+    platform: iOS
+    sources: [MacOSShim]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.sassy200.vst3host.shim
+        GENERATE_INFOPLIST_FILE: YES
+        APPLICATION_EXTENSION_API_ONLY: YES
+        DEAD_CODE_STRIPPING: NO
+    dependencies:
+      - sdk: UIKit.framework
+  Vst3Host:
+    type: application
+    platform: iOS
+    scheme: {}
+    sources: &src
+      - Shared
+      - Native
+      - third_party/vst3sdk/pluginterfaces/base/funknown.cpp
+      - third_party/vst3sdk/pluginterfaces/base/coreiids.cpp
+      - third_party/vst3sdk/public.sdk/source/vst/vstinitiids.cpp
+    info:
+      path: Generated/App-Info.plist
+      properties:
+        CFBundleDisplayName: VST3 Host
+        UILaunchScreen: {}
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
+        UIBackgroundModes: [audio]
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.sassy200.vst3host
+        TARGETED_DEVICE_FAMILY: "2"
+        SWIFT_OBJC_BRIDGING_HEADER: Native/Bridge.h
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks"
+    dependencies:
+      - target: MacOSShim
+        embed: true
+      - target: Vst3InstrumentExtension
+      - target: Vst3EffectExtension
+  Vst3InstrumentExtension:
+    type: app-extension
+    platform: iOS
+    sources: *src
+    info:
+      path: Generated/Instrument-Info.plist
+      properties:
+        CFBundleDisplayName: VST3 Instrument
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.AudioUnit-UI
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).AudioUnitViewController
+          NSExtensionAttributes:
+            AudioComponents:
+              - type: aumu
+                subtype: v3in
+                manufacturer: Sass
+                name: "Sassy: VST3 Instrument"
+                description: VST3 Instrument
+                version: 1
+                sandboxSafe: true
+                tags: [Synth]
+                factoryFunction: $(PRODUCT_MODULE_NAME).AudioUnitViewController
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.sassy200.vst3host.instrument
+        SWIFT_OBJC_BRIDGING_HEADER: Native/Bridge.h
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: APPEX
+        APPLICATION_EXTENSION_API_ONLY: YES
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/../../Frameworks"
+    dependencies:
+      - target: MacOSShim
+        embed: false
+  Vst3EffectExtension:
+    type: app-extension
+    platform: iOS
+    sources: *src
+    info:
+      path: Generated/Effect-Info.plist
+      properties:
+        CFBundleDisplayName: VST3 Effect
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.AudioUnit-UI
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).AudioUnitViewController
+          NSExtensionAttributes:
+            AudioComponents:
+              - type: aufx
+                subtype: v3fx
+                manufacturer: Sass
+                name: "Sassy: VST3 Effect"
+                description: VST3 Effect
+                version: 1
+                sandboxSafe: true
+                tags: [Effects]
+                factoryFunction: $(PRODUCT_MODULE_NAME).AudioUnitViewController
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.sassy200.vst3host.effect
+        SWIFT_OBJC_BRIDGING_HEADER: Native/Bridge.h
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: APPEX
+        APPLICATION_EXTENSION_API_ONLY: YES
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/../../Frameworks"
+    dependencies:
+      - target: MacOSShim
+        embed: false
