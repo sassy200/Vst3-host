@@ -1,0 +1,163 @@
+#!/usr/bin/env python3
+"""collect: unpack BundledPlugins/ installers and reference releases into build/collected/.
+   smoke <binary>: run Vst3SmokeTest on each collected (unpatched, macOS) bundle."""
+import json, os, plistlib, re, shutil, subprocess, sys, urllib.request
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+OUT = ROOT / "build" / "collected"
+DOWNLOADS = ROOT / "build" / "downloads"
+REFERENCE = [("asb2m10/dexed", "instruments"), ("michaelwillis/dragonfly-reverb", "effects")]
+INSTALLERS = (".dmg", ".pkg", ".zip")
+found = []
+
+def warn(msg):
+    print(f"::warning::{msg}", flush=True)
+
+def executable(bundle):
+    macos = bundle / "Contents" / "MacOS"
+    try:
+        with open(bundle / "Contents" / "Info.plist", "rb") as f:
+            exe = macos / plistlib.load(f)["CFBundleExecutable"]
+        if exe.is_file():
+            return exe
+    except Exception:
+        pass
+    return next((p for p in sorted(macos.glob("*")) if p.is_file()), None)
+
+def add(bundle, name, kind):
+    key = re.sub(r"[^A-Za-z0-9]", "", name)
+    if not executable(bundle):
+        return warn(f"{name}: no Mach-O in Contents/MacOS, skipped")
+    if any(p["key"] == key for p in found):
+        return warn(f"{name}: duplicate name, second copy skipped")
+    dest = OUT / (kind or "unsorted") / f"{name}.vst3"
+    shutil.copytree(bundle, dest, symlinks=True)
+    found.append({"key": key, "path": str(dest), "kind": kind})
+    print(f"collected {name}.vst3", flush=True)
+
+def payload_bundles(tree, kind):
+    """pkg components whose install-location is the .vst3 itself leave a bare Payload/Contents."""
+    for info in tree.rglob("PackageInfo"):
+        location = ET.parse(info).getroot().get("install-location", "").rstrip("/")
+        payload = info.parent / "Payload"
+        if location.endswith(".vst3") and (payload / "Contents" / "MacOS").is_dir():
+            add(payload, Path(location).stem, kind)
+
+def walk(tree, kind, depth):
+    for dirpath, dirs, files in os.walk(tree):
+        here = Path(dirpath)
+        for d in list(dirs):
+            if d.endswith(".vst3"):
+                add(here / d, d[:-5], kind)
+            if d.endswith((".vst3", ".vst", ".component", ".aaxplugin", ".app")) or d == "__MACOSX":
+                dirs.remove(d)
+        for f in files:
+            p = here / f
+            if f.lower().endswith(INSTALLERS) and p.is_file() and not p.is_symlink():
+                unpack(p, kind, depth + 1)
+
+def scratch(name, depth):
+    path = Path(f"/tmp/{name}" + (f"_{depth}" if depth else ""))
+    shutil.rmtree(path, ignore_errors=True)
+    return path
+
+def unpack(archive, kind, depth=0):
+    if depth > 3:
+        return
+    ext = archive.suffix.lower()
+    print(f"unpacking {archive.name}", flush=True)
+    try:
+        if ext == ".dmg":
+            mount = scratch("vst3_dmg", depth)
+            mount.mkdir()
+            try:
+                # "yes" answers licence prompts; PAGER=cat stops the licence opening in a pager.
+                subprocess.run(["bash", "-c", 'yes | hdiutil attach -nobrowse -readonly -mountpoint "$1" "$2" >/dev/null',
+                                "attach", str(mount), str(archive)], check=True, timeout=300, env={**os.environ, "PAGER": "cat"})
+                walk(mount, kind, depth)
+            finally:
+                subprocess.run(["hdiutil", "detach", str(mount)]).returncode and \
+                    subprocess.run(["hdiutil", "detach", "-force", str(mount)])
+        elif ext == ".pkg":
+            dest = scratch("vst3_pkg_expanded", depth)
+            subprocess.run(["pkgutil", "--expand-full", str(archive), str(dest)], check=True, timeout=600)
+            payload_bundles(dest, kind)
+            walk(dest, kind, depth)
+        else:
+            dest = scratch("vst3_zip_expanded", depth)
+            subprocess.run(["unzip", "-q", "-o", str(archive), "-d", str(dest)], check=True, timeout=300)
+            walk(dest, kind, depth)
+    except Exception as e:
+        warn(f"could not unpack {archive.name}: {e}")
+
+def download(repo):
+    headers = {"Accept": "application/vnd.github+json"}
+    if os.environ.get("GH_TOKEN"):
+        headers["Authorization"] = f"Bearer {os.environ['GH_TOKEN']}"
+    request = urllib.request.Request(f"https://api.github.com/repos/{repo}/releases/latest", headers=headers)
+    release = json.load(urllib.request.urlopen(request, timeout=60))
+    names = [a["name"] for a in release["assets"]]
+    mac = [a for a in release["assets"]
+           if re.search(r"mac|osx", a["name"], re.I) and a["name"].lower().endswith(INSTALLERS)]
+    if not mac:
+        raise RuntimeError(f"no macOS asset among {names}")
+    asset = min(mac, key=lambda a: ("universal" not in a["name"].lower(), INSTALLERS[::-1].index(Path(a["name"]).suffix.lower())))
+    print(f"{repo} {release['tag_name']}: {asset['name']}", flush=True)
+    DOWNLOADS.mkdir(parents=True, exist_ok=True)
+    dest = DOWNLOADS / asset["name"]
+    with urllib.request.urlopen(asset["browser_download_url"], timeout=300) as r, open(dest, "wb") as f:
+        shutil.copyfileobj(r, f)
+    return dest
+
+def collect():
+    shutil.rmtree(OUT, ignore_errors=True)
+    OUT.mkdir(parents=True)
+    bundled = ROOT / "BundledPlugins"
+    for sub in ("", "instruments", "effects"):
+        for p in sorted((bundled / sub).glob("*")):
+            if p.name.endswith(".vst3") and p.is_dir():
+                add(p, p.stem, sub or None)
+            elif p.suffix.lower() in INSTALLERS and p.is_file():
+                unpack(p, sub or None)
+    for repo, kind in REFERENCE:
+        try:
+            unpack(download(repo), kind)
+        except Exception as e:
+            warn(f"reference plug-in {repo} unavailable: {e}")
+    (OUT / "manifest.json").write_text(json.dumps(found, indent=1))
+    print(f"{len(found)} VST3 bundle(s) collected")
+    if not found:
+        warn("no VST3 bundles collected; the IPA will contain none")
+
+def smoke(binary):
+    plugins = json.loads((OUT / "manifest.json").read_text())
+    rows = []
+    for p in plugins:
+        name = Path(p["path"]).stem
+        print(f"::group::{name}", flush=True)
+        try:
+            r = subprocess.run([binary, str(executable(Path(p["path"]))), p["path"], p["kind"] or "auto"],
+                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=180)
+            text, code = r.stdout.decode(errors="replace"), r.returncode
+        except subprocess.TimeoutExpired as e:
+            text, code = (e.stdout or b"").decode(errors="replace"), "timeout"
+        print(text)
+        print("::endgroup::", flush=True)
+        if not p["kind"]:
+            m = re.search(r"^KIND (instruments|effects)$", text, re.M)
+            p["kind"] = m.group(1) if m else "effects"
+        result = {0: "PASS", 1: "LOAD FAILED", 2: "SILENT OR NON-FINITE OUTPUT", "timeout": "HUNG"}.get(code, f"CRASHED ({code})")
+        rows.append(f"| {name} | {p['kind']} | {result} |")
+        if code != 0:
+            warn(f"smoke test {name}: {result} (see its log group)")
+    (OUT / "manifest.json").write_text(json.dumps(plugins, indent=1))
+    table = "\n".join(["| Plug-in | Kind | Smoke test (macOS) |", "|---|---|---|"] + rows)
+    print(table)
+    if os.environ.get("GITHUB_STEP_SUMMARY"):
+        with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
+            f.write(table + "\n")
+
+if __name__ == "__main__":
+    collect() if sys.argv[1] == "collect" else smoke(sys.argv[2])

@@ -12,6 +12,19 @@ settings:
     MARKETING_VERSION: "1.0"
     CURRENT_PROJECT_VERSION: "1"
 targets:
+  Vst3SmokeTest:
+    type: tool
+    platform: macOS
+    deploymentTarget: "12.0"
+    scheme: {}
+    sources:
+      - tools/smoke
+      - Native/Vst3PluginInstance.cpp
+      - third_party/vst3sdk/pluginterfaces/base/funknown.cpp
+      - third_party/vst3sdk/pluginterfaces/base/coreiids.cpp
+      - third_party/vst3sdk/public.sdk/source/vst/vstinitiids.cpp
+    dependencies:
+      - sdk: Cocoa.framework
   MacOSShim:
     type: framework
     platform: iOS

@@ -47,6 +47,8 @@ public:
     void process(float **in, float **out, int frames);
 
     Vst::IEditController *controller() const { return ctl; }
+    Vst::IComponent *component() const { return comp; }
+    IPluginFactory *pluginFactory() const { return factory; }
     std::vector<uint8_t> componentState() const;
     std::vector<uint8_t> controllerState() const;
     void restore(const std::vector<uint8_t> &comp, const std::vector<uint8_t> &ctrl);

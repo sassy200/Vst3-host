@@ -1,5 +1,7 @@
 build/
+.build/
 third_party/
 Generated/
 *.xcodeproj
 *.ipa
+__pycache__/

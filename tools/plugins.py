@@ -1,17 +1,22 @@
 #!/usr/bin/env python3
-"""prepare: patch BundledPlugins/{instruments,effects}/*.vst3 and generate shim stubs.
+"""prepare: patch the bundles listed by collect.py and generate shim stubs.
    embed <App.app>: add the patched binaries to Frameworks/ so sideloaders sign them."""
 import json, plistlib, re, shutil, subprocess, sys
 from pathlib import Path
+from collect import OUT, executable, warn
 
 ROOT = Path(__file__).resolve().parent.parent
 WORK = ROOT / "build" / "plugins"
 SHIMMED = {"AppKit", "Cocoa", "Carbon", "OpenGL", "ApplicationServices", "IOKit", "DiscRecording"}
+# AppKit classes that UIKit also defines: stubbing them would be a duplicate definition.
+UIKIT_CLASSES = {"NSShadow", "NSParagraphStyle", "NSMutableParagraphStyle", "NSStringDrawingContext", "NSTextAttachment",
+                 "NSLayoutManager", "NSTextContainer", "NSTextStorage", "NSTextTab", "NSLayoutConstraint",
+                 "NSLayoutAnchor", "NSLayoutXAxisAnchor", "NSLayoutYAxisAnchor", "NSLayoutDimension", "NSDataAsset"}
 
 def run(*a):
     r = subprocess.run(a, capture_output=True, text=True)
     if r.returncode:
-        sys.exit(f"error: {a[0]} failed: {r.stderr}")
+        raise RuntimeError(f"{Path(a[0]).name} failed: {r.stderr.strip()}")
     return r.stdout
 
 def handwritten():
@@ -26,6 +31,27 @@ def tbd_tokens(sdk, lib, cache={}):
         cache[lib] = set(re.findall(r"[A-Za-z0-9_$]+", p.read_text())) if p.exists() else None
     return cache[lib]
 
+def analyse(exe, sdk, have):
+    stubs, flat = set(), set()
+    for line in run("xcrun", "nm", "-m", "-arch", "arm64", str(exe)).splitlines():
+        m = re.search(r"\(undefined\).*?external (\S+) \(from (\w+)\)", line)
+        if not m:
+            continue
+        sym, lib = m.groups()
+        short = sym.split("_$_")[-1].split(".")[0]
+        if lib in SHIMMED:
+            if short in UIKIT_CLASSES or re.match(r"_NS\w+AttributeName$", sym):
+                flat.add(sym)
+            elif sym not in have:
+                stubs.add(sym)
+            continue
+        tokens = tbd_tokens(sdk, lib)
+        if tokens is not None and sym not in tokens and short not in tokens:
+            flat.add(sym)
+            if sym not in have:
+                stubs.add(sym)
+    return stubs, flat
+
 def prepare():
     sdk = run("xcrun", "--sdk", "iphoneos", "--show-sdk-path").strip()
     shutil.rmtree(WORK, ignore_errors=True)
@@ -34,33 +60,22 @@ def prepare():
     run("xcrun", "--sdk", "macosx", "clang++", "-std=c++17", str(ROOT / "Native/MachOPatcher.cpp"),
         str(ROOT / "tools/macho_patch_main.cpp"), "-o", str(tool))
     have, stubs, manifest = handwritten(), set(), []
-    for kind in ("instruments", "effects"):
-        for bundle in sorted((ROOT / "BundledPlugins" / kind).glob("*.vst3")):
-            exe = next(p for p in (bundle / "Contents/MacOS").iterdir() if p.is_file())
-            name = re.sub(r"[^A-Za-z0-9]", "", bundle.stem)
-            flat = set()
-            for line in run("xcrun", "nm", "-m", "-arch", "arm64", str(exe)).splitlines():
-                m = re.search(r"\(undefined\).*?external (\S+) \(from (\w+)\)", line)
-                if not m:
-                    continue
-                sym, lib = m.groups()
-                if lib in SHIMMED:
-                    if sym not in have:
-                        stubs.add(sym)
-                    continue
-                tokens = tbd_tokens(sdk, lib)
-                if tokens is None:
-                    continue
-                short = sym.split("_$_")[-1].split(".")[0]
-                if sym not in tokens and short not in tokens:
-                    flat.add(sym)
-                    if sym not in have:
-                        stubs.add(sym)
+    for p in json.loads((OUT / "manifest.json").read_text()):
+        bundle, name = Path(p["path"]), p["key"]
+        try:
+            exe = executable(bundle)
+            new, flat = analyse(exe, sdk, have)
             flatfile = WORK / f"{name}.flat"
             flatfile.write_text("\n".join(sorted(flat)))
             run(str(tool), str(exe), str(WORK / name), str(flatfile))
-            manifest.append({"name": name, "kind": kind, "source": str(bundle)})
-            print(f"{name}: patched, {len(flat)} symbols moved to flat lookup")
+        except Exception as e:
+            warn(f"{name}: not patched, left out of the IPA: {e}")
+            continue
+        stubs |= new
+        manifest.append({"name": name, "kind": p["kind"] or "effects", "source": str(bundle)})
+        print(f"::group::{name}: patched ({len(new)} no-op stubs, {len(flat)} flat lookups)")
+        print("\n".join([f"stub {s}" for s in sorted(new)] + [f"flat {s}" for s in sorted(flat)]))
+        print("::endgroup::")
     (WORK / "manifest.json").write_text(json.dumps(manifest))
     write_stubs(stubs)
 
