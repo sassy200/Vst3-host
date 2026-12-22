@@ -1,0 +1,204 @@
+#import "HostAudioUnit.h"
+#import <AVFoundation/AVFoundation.h>
+#include "Vst3PluginInstance.h"
+#include <os/proc.h>
+#include <unistd.h>
+#include <mutex>
+#include <thread>
+
+extern "C" int csops(pid_t, unsigned int, void *, size_t);
+
+namespace {
+struct Engine {
+    std::atomic<bool> busy{false};
+    host::Instance *plugin = nullptr;
+    host::Ring ring;
+    std::mutex producers;
+    std::vector<float> in[2], out[2];
+    void lock() { while (busy.exchange(true, std::memory_order_acquire)) std::this_thread::yield(); }
+    void unlock() { busy.store(false, std::memory_order_release); }
+    void push(host::Msg m) { std::lock_guard<std::mutex> g(producers); ring.push(m); }
+};
+}
+
+@implementation HostAudioUnit {
+    Engine _engine;
+    AUAudioUnitBus *_inBus, *_outBus;
+    AUAudioUnitBusArray *_inArray, *_outArray;
+    AUParameterTree *_tree;
+    NSMutableString *_log;
+    NSString *_path;
+    BOOL _effect;
+}
+
+- (instancetype)initWithComponentDescription:(AudioComponentDescription)d options:(AudioComponentInstantiationOptions)o error:(NSError **)e {
+    if (!(self = [super initWithComponentDescription:d options:o error:e])) return nil;
+    _effect = d.componentType == kAudioUnitType_Effect;
+    _log = [NSMutableString string];
+    AVAudioFormat *f = [[AVAudioFormat alloc] initStandardFormatWithSampleRate:48000 channels:2];
+    _outBus = [[AUAudioUnitBus alloc] initWithFormat:f error:e];
+    _inBus = [[AUAudioUnitBus alloc] initWithFormat:f error:e];
+    _outArray = [[AUAudioUnitBusArray alloc] initWithAudioUnit:self busType:AUAudioUnitBusTypeOutput busses:@[_outBus]];
+    _inArray = [[AUAudioUnitBusArray alloc] initWithAudioUnit:self busType:AUAudioUnitBusTypeInput busses:_effect ? @[_inBus] : @[]];
+    _tree = [AUParameterTree createTreeWithChildren:@[]];
+    self.maximumFramesToRender = 1024;
+    uint32_t flags = 0; csops(getpid(), 0, &flags, sizeof flags);
+    [_log appendFormat:@"free memory %lu MB, debugger/JIT flag %@\n", (unsigned long)(os_proc_available_memory() >> 20), (flags & 0x10000000) ? @"on" : @"off"];
+    return self;
+}
+- (void)dealloc { delete _engine.plugin; }
+- (AUAudioUnitBusArray *)inputBusses { return _inArray; }
+- (AUAudioUnitBusArray *)outputBusses { return _outArray; }
+- (NSArray<NSNumber *> *)channelCapabilities { return _effect ? @[@2, @2] : @[@0, @2]; }
+- (AUParameterTree *)parameterTree { return _tree; }
+- (NSString *)diagnostics { return [_log copy]; }
+- (NSString *)pluginPath { return _path; }
+
+- (BOOL)loadPluginAt:(NSString *)path {
+    std::string log;
+    NSString *dir = [path stringByDeletingLastPathComponent];
+    host::Instance *next = host::Instance::load(path.fileSystemRepresentation, dir.fileSystemRepresentation,
+        _outBus.format.sampleRate, (int)self.maximumFramesToRender, log);
+    [_log appendFormat:@"%@: %s", path.lastPathComponent, log.c_str()];
+    if (!next) return NO;
+    _engine.lock();
+    host::Instance *old = _engine.plugin;
+    _engine.plugin = next;
+    _engine.unlock();
+    delete old;
+    _path = path;
+    [self rebuildTree];
+    return YES;
+}
+
+- (void)rebuildTree {
+    using namespace Steinberg::Vst;
+    IEditController *c = _engine.plugin ? _engine.plugin->controller() : nullptr;
+    NSMutableArray<AUParameter *> *list = [NSMutableArray array];
+    for (int i = 0; c && i < c->getParameterCount(); i++) {
+        ParameterInfo p{};
+        if (c->getParameterInfo(i, p) != Steinberg::kResultOk || (p.flags & (ParameterInfo::kIsReadOnly | ParameterInfo::kIsHidden))) continue;
+        size_t n = 0; while (n < 128 && p.title[n]) n++;
+        NSString *title = [NSString stringWithCharacters:(const unichar *)p.title length:n];
+        AUParameter *a = [AUParameterTree createParameterWithIdentifier:[NSString stringWithFormat:@"p%u", p.id] name:title
+            address:p.id min:0 max:1 unit:kAudioUnitParameterUnit_Generic unitName:nil
+            flags:kAudioUnitParameterFlag_IsReadable | kAudioUnitParameterFlag_IsWritable valueStrings:nil dependentParameters:nil];
+        a.value = c->getParamNormalized(p.id);
+        [list addObject:a];
+    }
+    AUParameterTree *tree = [AUParameterTree createTreeWithChildren:list];
+    Engine *engine = &_engine;
+    tree.implementorValueObserver = ^(AUParameter *a, AUValue v) {
+        engine->push({false, (uint32_t)a.address, v, {0, 0, 0}, 0});
+        if (engine->plugin && engine->plugin->controller()) engine->plugin->controller()->setParamNormalized((ParamID)a.address, v);
+    };
+    tree.implementorValueProvider = ^AUValue(AUParameter *a) {
+        IEditController *ec = engine->plugin ? engine->plugin->controller() : nullptr;
+        return ec ? (AUValue)ec->getParamNormalized((ParamID)a.address) : 0;
+    };
+    if (_engine.plugin) {
+        __weak HostAudioUnit *weak = self;
+        _engine.plugin->onEdit = [engine, weak](uint32_t pid, double v) {
+            engine->push({false, pid, v, {0, 0, 0}, 0});
+            HostAudioUnit *s = weak;
+            if (s) [[s.parameterTree parameterWithAddress:pid] setValue:(AUValue)v];
+        };
+    }
+    [self willChangeValueForKey:@"parameterTree"];
+    _tree = tree;
+    [self didChangeValueForKey:@"parameterTree"];
+}
+
+- (void)sendMIDI:(uint8_t)status data1:(uint8_t)d1 data2:(uint8_t)d2 {
+    _engine.push({true, 0, 0, {status, d1, d2}, 0});
+}
+
+- (BOOL)allocateRenderResourcesAndReturnError:(NSError **)e {
+    if (![super allocateRenderResourcesAndReturnError:e]) return NO;
+    for (int i = 0; i < 2; i++) { _engine.in[i].assign(self.maximumFramesToRender, 0); _engine.out[i].assign(self.maximumFramesToRender, 0); }
+    if (_path) {  // sample rate or block size may have changed
+        NSDictionary *state = self.fullState;
+        if ([self loadPluginAt:_path]) self.fullState = state;
+    }
+    return YES;
+}
+- (void)deallocateRenderResources {
+    [super deallocateRenderResources];
+    _engine.lock();
+    for (int i = 0; i < 2; i++) { std::vector<float>().swap(_engine.in[i]); std::vector<float>().swap(_engine.out[i]); }
+    _engine.unlock();
+}
+
+- (AUInternalRenderBlock)internalRenderBlock {
+    Engine *engine = &_engine;
+    BOOL effect = _effect;
+    return ^AUAudioUnitStatus(AudioUnitRenderActionFlags *flags, const AudioTimeStamp *ts, AUAudioFrameCount frames, NSInteger bus,
+                              AudioBufferList *output, const AURenderEvent *event, AURenderPullInputBlock pull) {
+        if (engine->busy.exchange(true, std::memory_order_acquire)) {
+            for (UInt32 i = 0; i < output->mNumberBuffers; i++) if (output->mBuffers[i].mData) memset(output->mBuffers[i].mData, 0, output->mBuffers[i].mDataByteSize);
+            return noErr;
+        }
+        AUAudioUnitStatus status = noErr;
+        if (frames > engine->out[0].size() || output->mNumberBuffers < 2) status = kAudioUnitErr_TooManyFramesToProcess;
+        float *in[2] = {engine->in[0].data(), engine->in[1].data()}, *out[2];
+        if (status == noErr && effect) {
+            struct { AudioBufferList list; AudioBuffer extra; } abl;
+            abl.list.mNumberBuffers = 2;
+            AudioBuffer *buffers = abl.list.mBuffers;
+            for (int i = 0; i < 2; i++) { buffers[i].mNumberChannels = 1; buffers[i].mDataByteSize = (UInt32)(frames * sizeof(float)); buffers[i].mData = in[i]; }
+            AudioUnitRenderActionFlags pf = 0;
+            status = pull ? pull(&pf, ts, frames, 0, &abl.list) : kAudioUnitErr_NoConnection;
+            for (int i = 0; i < 2; i++) in[i] = (float *)buffers[i].mData;
+        }
+        if (status == noErr) {
+            for (int i = 0; i < 2; i++) {
+                if (!output->mBuffers[i].mData) output->mBuffers[i].mData = engine->out[i].data();
+                output->mBuffers[i].mDataByteSize = frames * sizeof(float);
+                out[i] = (float *)output->mBuffers[i].mData;
+            }
+            host::Instance *p = engine->plugin;
+            host::Msg m;
+            while (engine->ring.pop(m)) if (p) p->event(m);
+            for (const AURenderEvent *e = event; e && p; e = e->head.next) {
+                int64_t off = e->head.eventSampleTime - (int64_t)ts->mSampleTime;
+                int32_t o = (int32_t)(off < 0 ? 0 : off >= frames ? frames - 1 : off);
+                if (e->head.eventType == AURenderEventMIDI) {
+                    p->event({true, 0, 0, {e->MIDI.data[0], e->MIDI.data[1], e->MIDI.data[2]}, o});
+                } else if (e->head.eventType == AURenderEventParameter || e->head.eventType == AURenderEventParameterRamp) {
+                    p->event({false, (uint32_t)e->parameter.parameterAddress, e->parameter.value, {0, 0, 0}, o});
+                }
+            }
+            if (p) p->process(effect ? in : nullptr, out, (int)frames);
+            else for (int i = 0; i < 2; i++) { if (effect) memmove(out[i], in[i], frames * sizeof(float)); else memset(out[i], 0, frames * sizeof(float)); }
+        }
+        engine->busy.store(false, std::memory_order_release);
+        return status;
+    };
+}
+
+- (NSDictionary<NSString *, id> *)fullState {
+    NSMutableDictionary *d = [([super fullState] ?: @{}) mutableCopy];
+    if (_engine.plugin && _path) {
+        auto c = _engine.plugin->componentState(), k = _engine.plugin->controllerState();
+        d[@"vst3.name"] = _path.lastPathComponent;
+        d[@"vst3.component"] = [NSData dataWithBytes:c.data() length:c.size()];
+        d[@"vst3.controller"] = [NSData dataWithBytes:k.data() length:k.size()];
+    }
+    return d;
+}
+- (void)setFullState:(NSDictionary<NSString *, id> *)state {
+    [super setFullState:state];
+    NSString *name = state[@"vst3.name"];
+    if (name && ![name isEqualToString:_path.lastPathComponent] && self.resolver) {
+        NSString *p = self.resolver(name);
+        if (p) [self loadPluginAt:p];
+    }
+    NSData *c = state[@"vst3.component"], *k = state[@"vst3.controller"];
+    if (!_engine.plugin || !c || ![name isEqualToString:_path.lastPathComponent]) return;
+    const uint8_t *cb = (const uint8_t *)c.bytes, *kb = (const uint8_t *)k.bytes;
+    _engine.lock();
+    _engine.plugin->restore(std::vector<uint8_t>(cb, cb + c.length), std::vector<uint8_t>(kb, kb + k.length));
+    _engine.unlock();
+    for (AUParameter *a in _tree.allParameters) a.value = _tree.implementorValueProvider(a);
+}
+@end
