@@ -126,6 +126,9 @@ struct Frame : Steinberg::IPlugFrame {
         _view->setFrame(&_frame);
         Steinberg::tresult result = _view->attached((__bridge void *)_holder, "NSView");
         [_log appendFormat:@"editor %dx%d attached=%d subviews=%lu\n", r.getWidth(), r.getHeight(), (int)result, (unsigned long)_holder.subviews.count];
+        for (UIView *v in _holder.subviews)
+            [_log appendFormat:@"editor view %@ flipped=%d\n", NSStringFromClass(v.class),
+                [v respondsToSelector:NSSelectorFromString(@"isFlipped")] ? [[v valueForKey:@"flipped"] boolValue] : -1];
         Mark(@"editor: open");
     } @catch (NSException *x) {
         [_log appendFormat:@"editor exception: %@ %@\n", x.name, x.reason];

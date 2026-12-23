@@ -40,7 +40,7 @@ bool thinArm64(Bytes &b) {
 // dyld rejects duplicate load paths, so each redirected library gets a distinct spelling.
 std::string mapPath(const std::string &p, int &shimCount) {
     static const char *gone[] = {"/AppKit.framework", "/Cocoa.framework", "/Carbon.framework", "/OpenGL.framework",
-        "/ApplicationServices.framework", "/IOKit.framework", "/DiscRecording.framework"};
+        "/ApplicationServices.framework", "/IOKit.framework", "/DiscRecording.framework", "/AudioUnit.framework"};
     for (auto g : gone)
         if (p.find(g) != std::string::npos) {
             std::string s = "@rpath/";

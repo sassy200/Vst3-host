@@ -33,11 +33,25 @@ def tbd_tokens(sdk, lib, cache={}):
 
 def analyse(exe, sdk, have):
     stubs, flat = set(), set()
+    for line in run("xcrun", "otool", "-arch", "arm64", "-L", str(exe)).splitlines()[1:]:
+        path = line.split(" (")[0].strip()
+        if not path.startswith(("/System/", "/usr/lib/")) or path.endswith(", weak"):
+            continue
+        short = re.sub(r"/Versions/[^/]+", "", path)
+        if Path(short).name in SHIMMED | {"AudioUnit"}:
+            continue
+        if not any(Path(sdk + short + ext).exists() for ext in ("", ".tbd")) and not Path(sdk + short).with_suffix(".tbd").exists():
+            warn(f"{exe.name}: needs {path}, which iOS does not have")
     for line in run("xcrun", "nm", "-m", "-arch", "arm64", str(exe)).splitlines():
         m = re.search(r"\(undefined\).*?external (\S+) \(from (\w+)\)", line)
         if not m:
             continue
         sym, lib = m.groups()
+        if lib == "AudioUnit":
+            flat.add(sym)
+            if sym not in (tbd_tokens(sdk, "AudioToolbox") or set()) and sym not in have:
+                stubs.add(sym)
+            continue
         short = sym.split("_$_")[-1].split(".")[0]
         if lib in SHIMMED:
             if short in UIKIT_CLASSES or re.match(r"_NS\w+AttributeName$", sym):

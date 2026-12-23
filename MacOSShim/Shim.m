@@ -57,6 +57,27 @@ FORWARDING
     __weak NSView *weak = self;
     _redraw = [NSTimer scheduledTimerWithTimeInterval:1.0 / 20 repeats:YES block:^(NSTimer *t) { [weak setNeedsDisplay]; }];
 }
+// AppKit measures from the bottom unless a view says it is flipped; UIKit always measures from the top.
+- (BOOL)isFlipped { return NO; }
+- (void)drawLayer:(CALayer *)layer inContext:(CGContextRef)context {
+    CGContextSaveGState(context);
+    if (![self isFlipped]) {
+        CGContextTranslateCTM(context, 0, CGRectGetMinY(self.bounds) + CGRectGetMaxY(self.bounds));
+        CGContextScaleCTM(context, 1, -1);
+    }
+    [super drawLayer:layer inContext:context];
+    CGContextRestoreGState(context);
+}
+// Touch positions arrive as window coordinates and need the same flip.
+- (CGPoint)convertPoint:(CGPoint)p fromView:(UIView *)view {
+    CGPoint q = [super convertPoint:p fromView:view];
+    if (!view && ![self isFlipped]) q.y = CGRectGetMinY(self.bounds) + CGRectGetMaxY(self.bounds) - q.y;
+    return q;
+}
+- (CGPoint)convertPoint:(CGPoint)p toView:(UIView *)view {
+    if (!view && ![self isFlipped]) p.y = CGRectGetMinY(self.bounds) + CGRectGetMaxY(self.bounds) - p.y;
+    return [super convertPoint:p toView:view];
+}
 - (void)setNeedsDisplay:(BOOL)flag { if (flag) [self setNeedsDisplay]; }
 - (void)setFrameSize:(CGSize)s { CGRect f = self.frame; f.size = s; self.frame = f; }
 - (void)setFrameOrigin:(CGPoint)p { CGRect f = self.frame; f.origin = p; self.frame = f; }
