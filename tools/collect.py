@@ -9,6 +9,10 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "build" / "collected"
 DOWNLOADS = ROOT / "build" / "downloads"
 REFERENCE = [("asb2m10/dexed", "instruments"), ("michaelwillis/dragonfly-reverb", "effects")]
+# Free plug-ins fetched from the publisher's own download links.
+DIRECT = [("https://www.tokyodawn.net/labs/Nova/2.2.3/TDR%20Nova.zip", "effects"),
+          ("https://www.tokyodawn.net/labs/Kotelnikov/1.6.7/TDR%20Kotelnikov.zip", "effects"),
+          ("https://www.tokyodawn.net/labs/SlickEQ/1.3.9/TDR%20VOS%20SlickEQ.zip", "effects")]
 INSTALLERS = (".dmg", ".pkg", ".zip")
 found = []
 
@@ -111,6 +115,12 @@ def download(repo):
         shutil.copyfileobj(r, f)
     return dest
 
+def fetch(url):
+    DOWNLOADS.mkdir(parents=True, exist_ok=True)
+    dest = DOWNLOADS / url.rsplit("/", 1)[-1].replace("%20", " ")
+    subprocess.run(["curl", "-fsSL", "--retry", "3", "-o", str(dest), url], check=True, timeout=600)
+    return dest
+
 def collect():
     shutil.rmtree(OUT, ignore_errors=True)
     OUT.mkdir(parents=True)
@@ -126,6 +136,11 @@ def collect():
             unpack(download(repo), kind)
         except Exception as e:
             warn(f"reference plug-in {repo} unavailable: {e}")
+    for url, kind in DIRECT:
+        try:
+            unpack(fetch(url), kind)
+        except Exception as e:
+            warn(f"download failed for {url}: {e}")
     (OUT / "manifest.json").write_text(json.dumps(found, indent=1))
     print(f"{len(found)} VST3 bundle(s) collected")
     if not found:
