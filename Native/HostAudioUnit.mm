@@ -15,6 +15,17 @@ void OnMain(dispatch_block_t block) {
     if (NSThread.isMainThread) block();
     else dispatch_sync(dispatch_get_main_queue(), block);
 }
+// The last steps are kept on disk so they can still be read after the extension crashes.
+void Mark(NSString *step) {
+    NSUserDefaults *d = NSUserDefaults.standardUserDefaults;
+    @synchronized (d) {
+        NSMutableArray *steps = [([d stringArrayForKey:@"steps"] ?: @[]) mutableCopy];
+        [steps addObject:step];
+        while (steps.count > 40) [steps removeObjectAtIndex:0];
+        [d setObject:steps forKey:@"steps"];
+        [d synchronize];
+    }
+}
 struct Engine {
     std::atomic<bool> busy{false};
     host::Instance *plugin = nullptr;
@@ -50,6 +61,7 @@ struct Frame : Steinberg::IPlugFrame {
     AUParameterTree *_tree;
     NSMutableString *_log;
     NSString *_path;
+    NSString *_history;
     BOOL _effect;
 }
 
@@ -57,6 +69,8 @@ struct Frame : Steinberg::IPlugFrame {
     if (!(self = [super initWithComponentDescription:d options:o error:e])) return nil;
     _effect = d.componentType == kAudioUnitType_Effect;
     _log = [NSMutableString string];
+    _history = [[NSUserDefaults.standardUserDefaults stringArrayForKey:@"steps"] componentsJoinedByString:@"\n"] ?: @"none";
+    Mark([NSString stringWithFormat:@"--- started %@", [NSDate date]]);
     AVAudioFormat *f = [[AVAudioFormat alloc] initStandardFormatWithSampleRate:48000 channels:2];
     _outBus = [[AUAudioUnitBus alloc] initWithFormat:f error:e];
     _inBus = [[AUAudioUnitBus alloc] initWithFormat:f error:e];
@@ -73,13 +87,14 @@ struct Frame : Steinberg::IPlugFrame {
 - (AUAudioUnitBusArray *)outputBusses { return _outArray; }
 - (NSArray<NSNumber *> *)channelCapabilities { return _effect ? @[@2, @2] : @[@0, @2]; }
 - (AUParameterTree *)parameterTree { return _tree; }
-- (NSString *)diagnostics { return [_log copy]; }
+- (NSString *)diagnostics { return [NSString stringWithFormat:@"EARLIER STEPS\n%@\n\nNOW\n%@", _history, _log]; }
 - (NSString *)pluginPath { return _path; }
 
 - (UIView *)openEditor {
     [self closeEditor];
     Steinberg::Vst::IEditController *c = _engine.plugin ? _engine.plugin->controller() : nullptr;
     if (!c) return nil;
+    Mark(@"editor: opening");
     @try {
         _view = c->createView("editor");
         Steinberg::ViewRect r;
@@ -89,8 +104,10 @@ struct Frame : Steinberg::IPlugFrame {
         _view->setFrame(&_frame);
         Steinberg::tresult result = _view->attached((__bridge void *)_holder, "NSView");
         [_log appendFormat:@"editor %dx%d attached=%d subviews=%lu\n", r.getWidth(), r.getHeight(), (int)result, (unsigned long)_holder.subviews.count];
+        Mark(@"editor: open");
     } @catch (NSException *x) {
         [_log appendFormat:@"editor exception: %@ %@\n", x.name, x.reason];
+        Mark([NSString stringWithFormat:@"editor exception: %@", x.reason]);
         _view = nullptr; _holder = nil;
     }
     return _holder;
@@ -115,8 +132,10 @@ struct Frame : Steinberg::IPlugFrame {
 - (BOOL)loadOnMainThread:(NSString *)path {
     std::string log;
     NSString *dir = [path stringByDeletingLastPathComponent];
+    Mark([NSString stringWithFormat:@"load: %@ (free %lu MB)", path.lastPathComponent, (unsigned long)(os_proc_available_memory() >> 20)]);
     host::Instance *next = host::Instance::load(path.fileSystemRepresentation, dir.fileSystemRepresentation,
         _outBus.format.sampleRate, (int)self.maximumFramesToRender, log);
+    Mark(next ? @"load: finished" : @"load: failed");
     [_log appendFormat:@"%@: %s", path.lastPathComponent, log.c_str()];
     if (!next) return NO;
     [self closeEditor];
@@ -127,6 +146,7 @@ struct Frame : Steinberg::IPlugFrame {
     delete old;
     _path = path;
     [self rebuildTree];
+    Mark(@"load: parameters ready");
     return YES;
 }
 
@@ -173,7 +193,8 @@ struct Frame : Steinberg::IPlugFrame {
 }
 
 - (BOOL)allocateRenderResourcesAndReturnError:(NSError **)e {
-    if (![super allocateRenderResourcesAndReturnError:e]) return NO;
+    Mark(@"audio: starting");
+    if (![super allocateRenderResourcesAndReturnError:e]) { Mark(@"audio: refused"); return NO; }
     for (int i = 0; i < 2; i++) { _engine.in[i].assign(self.maximumFramesToRender, 0); _engine.out[i].assign(self.maximumFramesToRender, 0); }
     if (_path) {  // sample rate or block size may have changed
         OnMain(^{
@@ -181,6 +202,7 @@ struct Frame : Steinberg::IPlugFrame {
             if ([self loadPluginAt:self->_path]) self.fullState = state;
         });
     }
+    Mark(@"audio: ready");
     return YES;
 }
 - (void)deallocateRenderResources {
@@ -248,21 +270,27 @@ struct Frame : Steinberg::IPlugFrame {
     return d;
 }
 - (void)setFullState:(NSDictionary<NSString *, id> *)state {
+    Mark([NSString stringWithFormat:@"restore: requested for %@", state[@"vst3.name"] ?: @"no plug-in"]);
     [super setFullState:state];
     OnMain(^{ [self restorePlugin:state]; });
+    Mark(@"restore: finished");
 }
 - (void)restorePlugin:(NSDictionary<NSString *, id> *)state {
+    Mark(@"restore: on main thread");
     NSString *name = state[@"vst3.name"];
     if (name && ![name isEqualToString:_path.lastPathComponent] && self.resolver) {
         NSString *p = self.resolver(name);
         if (p) [self loadPluginAt:p];
+        else Mark(@"restore: plug-in not found");
     }
     NSData *c = state[@"vst3.component"], *k = state[@"vst3.controller"];
     if (!_engine.plugin || !c || ![name isEqualToString:_path.lastPathComponent]) return;
     const uint8_t *cb = (const uint8_t *)c.bytes, *kb = (const uint8_t *)k.bytes;
+    Mark([NSString stringWithFormat:@"restore: applying settings (%lu bytes)", (unsigned long)c.length]);
     _engine.lock();
     _engine.plugin->restore(std::vector<uint8_t>(cb, cb + c.length), std::vector<uint8_t>(kb, kb + k.length));
     _engine.unlock();
+    Mark(@"restore: settings applied");
     for (AUParameter *a in _tree.allParameters) a.value = _tree.implementorValueProvider(a);
 }
 @end
