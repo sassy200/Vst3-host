@@ -13,7 +13,10 @@ REFERENCE = [("asb2m10/dexed", "instruments"), ("michaelwillis/dragonfly-reverb"
              # None: the smoke test works out whether each one is an instrument or an effect.
              ("surge-synthesizer/releases-xt", None), ("surge-synthesizer/OB-Xf", "instruments"),
              ("TheWaveWarden/odin2", "instruments"), ("Chowdhury-DSP/BYOD", "effects"),
-             ("baconpaul/airwin2rack", "effects")]
+             ("Chowdhury-DSP/ChowMatrix", "effects"), ("jatinchowdhury18/KlonCentaur", "effects"),
+             ("Chowdhury-DSP/ChowMultiTool", "effects"), ("jerryuhoo/Fire", "effects"),
+             ("ZL-Audio/ZLEqualizer", "effects"), ("ZL-Audio/ZLCompressor", "effects"),
+             ("vvvar/PeakEater", "effects")]
 # Free plug-ins fetched from the publisher's own download links.
 DIRECT = [("https://www.tokyodawn.net/labs/Nova/2.2.3/TDR%20Nova.zip", "effects"),
           ("https://www.tokyodawn.net/labs/Kotelnikov/1.6.7/TDR%20Kotelnikov.zip", "effects"),
