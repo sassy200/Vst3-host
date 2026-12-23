@@ -71,6 +71,131 @@ void retarget(Bytes &b, uint32_t off, uint32_t size, const std::set<std::string>
         if (h.imports_format == 3) base[at + 1] = 0xFF;
     }
 }
+
+// LC_DYLD_INFO binaries: the library ordinal is opcode-stream state, not a field per import.
+size_t skipLeb(const Bytes &b, size_t i) { while (i < b.size() && (b[i++] & 0x80)) {} return i; }
+
+// Points each symbol in `flat` at flat lookup. Lazy streams keep their size, because stub helpers
+// hold offsets into them; the normal bind stream is rebuilt and may grow.
+bool rebind(const Bytes &in, const std::set<std::string> &flat, bool lazy, Bytes &out) {
+    Bytes ordinal;               // the ordinal opcode in force in the original stream
+    size_t ordinalAt = 0;        // where it was written to `out`
+    bool forced = false;         // `out` is currently on flat lookup
+    const uint8_t FLAT = BIND_OPCODE_SET_DYLIB_SPECIAL_IMM | 0x0E;  // -2
+    for (size_t i = 0; i < in.size();) {
+        uint8_t op = in[i] & BIND_OPCODE_MASK;
+        size_t end = i + 1;
+        if (op == BIND_OPCODE_SET_SYMBOL_TRAILING_FLAGS_IMM) {
+            while (end < in.size() && in[end]) end++;
+            if (end >= in.size()) return false;
+            std::string name((const char *)in.data() + i + 1, end - i - 1);
+            end++;
+            bool want = flat.count(name) != 0;
+            if (lazy) {
+                if (want) {
+                    if (ordinal.empty()) return false;
+                    out[ordinalAt] = FLAT;
+                    for (size_t k = 1; k < ordinal.size(); k++) out[ordinalAt + k] = BIND_OPCODE_SET_TYPE_IMM | BIND_TYPE_POINTER;
+                }
+            } else if (want && !forced) {
+                out.push_back(FLAT); forced = true;
+            } else if (!want && forced) {
+                out.insert(out.end(), ordinal.begin(), ordinal.end()); forced = false;
+            }
+        } else if (op == BIND_OPCODE_SET_DYLIB_ORDINAL_ULEB || op == BIND_OPCODE_SET_ADDEND_SLEB ||
+                   op == BIND_OPCODE_SET_SEGMENT_AND_OFFSET_ULEB || op == BIND_OPCODE_ADD_ADDR_ULEB ||
+                   op == BIND_OPCODE_DO_BIND_ADD_ADDR_ULEB) {
+            end = skipLeb(in, end);
+        } else if (op == BIND_OPCODE_DO_BIND_ULEB_TIMES_SKIPPING_ULEB) {
+            end = skipLeb(in, skipLeb(in, end));
+        } else if (op > BIND_OPCODE_DO_BIND_ULEB_TIMES_SKIPPING_ULEB) {
+            return false;        // threaded binds (arm64e) are not handled
+        }
+        if (op == BIND_OPCODE_SET_DYLIB_ORDINAL_IMM || op == BIND_OPCODE_SET_DYLIB_ORDINAL_ULEB ||
+            op == BIND_OPCODE_SET_DYLIB_SPECIAL_IMM) {
+            ordinal.assign(in.begin() + i, in.begin() + end);
+            ordinalAt = out.size(); forced = false;
+        }
+        out.insert(out.end(), in.begin() + i, in.begin() + end);
+        i = end;
+    }
+    return true;
+}
+
+// Rewrites the bind streams, shifting everything after them in __LINKEDIT if the bind stream grew.
+// Also drops the old code signature; the bundle is signed again at packaging time.
+const char *retargetOpcodes(Bytes &b, const std::set<std::string> &flat) {
+    mach_header_64 h; memcpy(&h, b.data(), sizeof h);
+    size_t info = 0, linkedit = 0, sig = 0;
+    for (size_t p = sizeof h, i = 0; i < h.ncmds; i++) {
+        load_command lc; memcpy(&lc, b.data() + p, sizeof lc);
+        if (lc.cmd == LC_DYLD_INFO || lc.cmd == LC_DYLD_INFO_ONLY) info = p;
+        if (lc.cmd == LC_CODE_SIGNATURE) sig = p;
+        if (lc.cmd == LC_SEGMENT_64 && !strncmp((const char *)b.data() + p + 8, "__LINKEDIT", 16)) linkedit = p;
+        p += lc.cmdsize;
+    }
+    if (!info || !linkedit) return "symbols need flat lookup but binary has no bind information";
+
+    dyld_info_command d; memcpy(&d, b.data() + info, sizeof d);
+    if ((uint64_t)d.bind_off + d.bind_size > b.size() || (uint64_t)d.lazy_bind_off + d.lazy_bind_size > b.size())
+        return "bind information out of range";
+    Bytes bind, lazy;
+    if (!rebind(Bytes(b.begin() + d.bind_off, b.begin() + d.bind_off + d.bind_size), flat, false, bind) ||
+        !rebind(Bytes(b.begin() + d.lazy_bind_off, b.begin() + d.lazy_bind_off + d.lazy_bind_size), flat, true, lazy))
+        return "unsupported bind opcodes";
+    std::copy(lazy.begin(), lazy.end(), b.begin() + d.lazy_bind_off);
+
+    segment_command_64 seg; memcpy(&seg, b.data() + linkedit, sizeof seg);
+    if (sig) {
+        linkedit_data_command s; memcpy(&s, b.data() + sig, sizeof s);
+        if (s.dataoff < seg.fileoff || s.dataoff > b.size()) return "bad code signature offset";
+        b.resize(s.dataoff);
+        // Remove the load command: close the gap and zero the freed tail.
+        size_t end = sizeof h + h.sizeofcmds;
+        memmove(b.data() + sig, b.data() + sig + s.cmdsize, end - sig - s.cmdsize);
+        memset(b.data() + end - s.cmdsize, 0, s.cmdsize);
+        h.ncmds--; h.sizeofcmds -= s.cmdsize;
+        memcpy(b.data(), &h, sizeof h);
+        if (info > sig) info -= s.cmdsize;
+        if (linkedit > sig) linkedit -= s.cmdsize;
+    }
+
+    uint32_t start = d.bind_off, oldEnd = d.bind_off + d.bind_size, delta = 0;
+    if (bind.size() > d.bind_size) delta = (uint32_t)((bind.size() - d.bind_size + 7) & ~size_t(7));
+    bind.resize(d.bind_size + delta, 0);
+    b.erase(b.begin() + start, b.begin() + oldEnd);
+    b.insert(b.begin() + start, bind.begin(), bind.end());
+
+    auto shift = [&](uint32_t &off) { if (off >= oldEnd) off += delta; };
+    size_t stringsEnd = 0;
+    for (size_t p = sizeof h, i = 0; i < h.ncmds; i++) {
+        load_command lc; memcpy(&lc, b.data() + p, sizeof lc);
+        uint8_t *at = b.data() + p;
+        if (p == info) {
+            d.bind_size += delta;
+            shift(d.rebase_off); shift(d.weak_bind_off); shift(d.lazy_bind_off); shift(d.export_off);
+            memcpy(at, &d, sizeof d);
+        } else if (lc.cmd == LC_SYMTAB) {
+            symtab_command s; memcpy(&s, at, sizeof s);
+            shift(s.symoff); shift(s.stroff); memcpy(at, &s, sizeof s);
+            stringsEnd = (size_t)s.stroff + s.strsize;
+        } else if (lc.cmd == LC_DYSYMTAB) {
+            dysymtab_command s; memcpy(&s, at, sizeof s);
+            shift(s.tocoff); shift(s.modtaboff); shift(s.extrefsymoff); shift(s.indirectsymoff);
+            shift(s.extreloff); shift(s.locreloff); memcpy(at, &s, sizeof s);
+        } else if (lc.cmd == LC_FUNCTION_STARTS || lc.cmd == LC_DATA_IN_CODE || lc.cmd == LC_SEGMENT_SPLIT_INFO) {
+            linkedit_data_command s; memcpy(&s, at, sizeof s);
+            shift(s.dataoff); memcpy(at, &s, sizeof s);
+        }
+        p += lc.cmdsize;
+    }
+    // Drop the padding that preceded the signature: the string table must end __LINKEDIT.
+    if (sig && stringsEnd && stringsEnd < b.size() && b.size() - stringsEnd < 16) b.resize(stringsEnd);
+    seg.filesize = b.size() - seg.fileoff;
+    seg.vmsize = (seg.filesize + 0x3fff) & ~uint64_t(0x3fff);
+    memcpy(b.data() + linkedit, &seg, sizeof seg);
+    return nullptr;
+}
 }
 
 extern "C" int mp_patch(const char *in, const char *out, const char *flatList, char *err, size_t errLen) {
@@ -126,13 +251,14 @@ extern "C" int mp_patch(const char *in, const char *out, const char *flatList, c
         p += lc.cmdsize;
     }
     if (!tagged) return fail(err, errLen, "no platform load command");
-    if (!flat.empty() && !chained) return fail(err, errLen, "symbols need flat lookup but binary has no chained fixups");
     if (sizeof h + cmds.size() > limit) return fail(err, errLen, "not enough header padding");
     size_t oldEnd = sizeof h + h.sizeofcmds;
     if (oldEnd > sizeof h + cmds.size()) memset(b.data() + sizeof h + cmds.size(), 0, oldEnd - sizeof h - cmds.size());
     h.sizeofcmds = (uint32_t)cmds.size();
     memcpy(b.data(), &h, sizeof h);
     memcpy(b.data() + sizeof h, cmds.data(), cmds.size());
+    if (!flat.empty() && !chained)
+        if (const char *e = retargetOpcodes(b, flat)) return fail(err, errLen, e);
     std::ofstream o(out, std::ios::binary | std::ios::trunc);
     o.write((const char *)b.data(), b.size());
     return o ? 0 : fail(err, errLen, "write failed");
