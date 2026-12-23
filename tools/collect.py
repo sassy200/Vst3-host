@@ -9,12 +9,18 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "build" / "collected"
 DOWNLOADS = ROOT / "build" / "downloads"
 REFERENCE = [("asb2m10/dexed", "instruments"), ("michaelwillis/dragonfly-reverb", "effects"),
-             ("jatinchowdhury18/AnalogTapeModel", "effects")]
+             ("jatinchowdhury18/AnalogTapeModel", "effects"),
+             # None: the smoke test works out whether each one is an instrument or an effect.
+             ("surge-synthesizer/releases-xt", None), ("surge-synthesizer/OB-Xf", "instruments"),
+             ("TheWaveWarden/odin2", "instruments"), ("Chowdhury-DSP/BYOD", "effects"),
+             ("baconpaul/airwin2rack", "effects")]
 # Free plug-ins fetched from the publisher's own download links.
 DIRECT = [("https://www.tokyodawn.net/labs/Nova/2.2.3/TDR%20Nova.zip", "effects"),
           ("https://www.tokyodawn.net/labs/Kotelnikov/1.6.7/TDR%20Kotelnikov.zip", "effects"),
           ("https://www.tokyodawn.net/labs/SlickEQ/1.3.9/TDR%20VOS%20SlickEQ.zip", "effects"),
           ("https://tal-software.com/downloads/plugins/TAL-Reverb-4-installer_macos.zip", "effects"),
+          ("https://tal-software.com/downloads/plugins/TAL-NoiseMaker-installer_macos.zip", "instruments"),
+          ("https://tal-software.com/downloads/plugins/TAL-Chorus-LX-installer_macos.zip", "effects"),
           # This link has no file name, so one is given.
           ("https://xferrecords.com/product_downloads/24/freeware", "effects", "Install_Xfer_OTT.dmg")]
 INSTALLERS = (".dmg", ".pkg", ".zip")
