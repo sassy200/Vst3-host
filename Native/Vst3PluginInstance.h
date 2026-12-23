@@ -42,6 +42,8 @@ class Instance {
 public:
     static Instance *load(const std::string &binary, const std::string &bundleDir, double rate, int maxFrames, std::string &log);
     ~Instance();
+    // Applies a new sample rate or block size to this instance. Call only while audio is not processing it.
+    bool reconfigure(double rate, int maxFrames);
     // Audio thread: queue events, then process. No allocation or locks in host code.
     void event(const Msg &m);
     void process(float **in, float **out, int frames);

@@ -63,6 +63,7 @@ struct Frame : Steinberg::IPlugFrame {
     NSString *_path;
     NSString *_history;
     NSDictionary *_pending;  // saved project state that is still waiting to be restored
+    NSDictionary *_kept;     // saved settings we could not apply; written back so a save does not lose them
     double _loadedRate;
     AUAudioFrameCount _loadedFrames;
     BOOL _effect;
@@ -85,7 +86,19 @@ struct Frame : Steinberg::IPlugFrame {
     [_log appendFormat:@"free memory %lu MB, debugger/JIT flag %@\n", (unsigned long)(os_proc_available_memory() >> 20), (flags & 0x10000000) ? @"on" : @"off"];
     return self;
 }
-- (void)dealloc { [self closeEditor]; delete _engine.plugin; }
+- (void)dealloc {
+    Steinberg::IPlugView *view = _view;
+    UIView *holder = _holder;
+    host::Instance *plugin = _engine.plugin;
+    if (view) view->setFrame(nullptr);  // _frame goes away with this object
+    dispatch_block_t tearDown = ^{
+        if (view) { view->removed(); view->release(); }
+        [holder removeFromSuperview];
+        delete plugin;
+    };
+    // Never wait for the main thread here: the host may be blocking it.
+    if (NSThread.isMainThread) tearDown(); else dispatch_async(dispatch_get_main_queue(), tearDown);
+}
 - (AUAudioUnitBusArray *)inputBusses { return _inArray; }
 - (AUAudioUnitBusArray *)outputBusses { return _outArray; }
 - (NSArray<NSNumber *> *)channelCapabilities { return _effect ? @[@2, @2] : @[@0, @2]; }
@@ -143,7 +156,14 @@ struct Frame : Steinberg::IPlugFrame {
     [_log appendFormat:@"%@: %s", path.lastPathComponent, log.c_str()];
     if (!next) return NO;
     [self closeEditor];
+    @synchronized (self) { _kept = nil; }
     _engine.lock();
+    // The host may have changed the format while the plug-in was loading.
+    if (rate != _outBus.format.sampleRate || frames != self.maximumFramesToRender) {
+        rate = _outBus.format.sampleRate;
+        frames = self.maximumFramesToRender;
+        next->reconfigure(rate, (int)frames);
+    }
     host::Instance *old = _engine.plugin;
     _engine.plugin = next;
     _engine.unlock();
@@ -202,13 +222,14 @@ struct Frame : Steinberg::IPlugFrame {
     Mark(@"audio: starting");
     if (![super allocateRenderResourcesAndReturnError:e]) { Mark(@"audio: refused"); return NO; }
     for (int i = 0; i < 2; i++) { _engine.in[i].assign(self.maximumFramesToRender, 0); _engine.out[i].assign(self.maximumFramesToRender, 0); }
-    // Reload only when the loaded plug-in was set up for a different sample rate or block size.
-    if (_path && (_loadedRate != _outBus.format.sampleRate || _loadedFrames != self.maximumFramesToRender)) {
-        OnMain(^{
-            NSDictionary *state = self.fullState;
-            if ([self loadPluginAt:self->_path]) [self restorePlugin:state];
-        });
+    // No second load and no waiting for the main thread here: either can stall a project that is reopening.
+    _engine.lock();
+    if (_engine.plugin && (_loadedRate != _outBus.format.sampleRate || _loadedFrames != self.maximumFramesToRender)) {
+        _loadedRate = _outBus.format.sampleRate;
+        _loadedFrames = self.maximumFramesToRender;
+        if (!_engine.plugin->reconfigure(_loadedRate, (int)_loadedFrames)) Mark(@"audio: format refused by plug-in");
     }
+    _engine.unlock();
     Mark(@"audio: ready");
     return YES;
 }
@@ -269,7 +290,7 @@ struct Frame : Steinberg::IPlugFrame {
 - (NSDictionary<NSString *, id> *)fullState {
     NSMutableDictionary *d = [([super fullState] ?: @{}) mutableCopy];
     NSDictionary *pending;
-    @synchronized (self) { pending = _pending; }
+    @synchronized (self) { pending = _pending ?: _kept; }
     if (pending) {  // saving before the restore has run must not lose the saved settings
         for (NSString *key in @[@"vst3.name", @"vst3.component", @"vst3.controller"])
             if (pending[key]) d[key] = pending[key];
@@ -296,13 +317,36 @@ struct Frame : Steinberg::IPlugFrame {
 - (void)restorePlugin:(NSDictionary<NSString *, id> *)state {
     Mark(@"restore: on main thread");
     NSString *name = state[@"vst3.name"];
+    // If the extension died during the last restore, skip that step once so the track can still open.
+    NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
+    NSString *loadKey = [@"crashed.load." stringByAppendingString:name ?: @""];
+    NSString *settingsKey = [@"crashed.settings." stringByAppendingString:name ?: @""];
+    void (^guard)(NSString *, BOOL) = ^(NSString *key, BOOL on) {
+        if (on) [defaults setBool:YES forKey:key]; else [defaults removeObjectForKey:key];
+        [defaults synchronize];
+    };
+    if ([defaults boolForKey:loadKey]) {
+        guard(loadKey, NO);
+        @synchronized (self) { _kept = state; }
+        Mark(@"restore: skipped loading, it crashed last time");
+        [_log appendString:@"Loading this plug-in crashed last time. Pick it from the menu to try again.\n"];
+        return;
+    }
     if (name && ![name isEqualToString:_path.lastPathComponent] && self.resolver) {
         NSString *p = self.resolver(name);
-        if (p) [self loadPluginAt:p];
+        if (p) { guard(loadKey, YES); [self loadPluginAt:p]; guard(loadKey, NO); }
         else Mark(@"restore: plug-in not found");
     }
     NSData *c = state[@"vst3.component"], *k = state[@"vst3.controller"];
     if (!_engine.plugin || !c || ![name isEqualToString:_path.lastPathComponent]) return;
+    if ([defaults boolForKey:settingsKey]) {
+        guard(settingsKey, NO);
+        @synchronized (self) { _kept = state; }
+        Mark(@"restore: skipped settings, they crashed last time");
+        [_log appendString:@"Saved settings crashed last time, so defaults are loaded. The saved ones are kept in the project.\n"];
+        return;
+    }
+    guard(settingsKey, YES);
     const uint8_t *cb = (const uint8_t *)c.bytes, *kb = (const uint8_t *)k.bytes;
     Mark([NSString stringWithFormat:@"restore: applying settings (%lu bytes)", (unsigned long)c.length]);
     _engine.lock();
@@ -310,5 +354,6 @@ struct Frame : Steinberg::IPlugFrame {
     _engine.unlock();
     Mark(@"restore: settings applied");
     for (AUParameter *a in _tree.allParameters) a.value = _tree.implementorValueProvider(a);
+    guard(settingsKey, NO);
 }
 @end

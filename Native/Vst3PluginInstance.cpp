@@ -214,6 +214,15 @@ void Instance::restore(const std::vector<uint8_t> &c, const std::vector<uint8_t>
     Stream b; b.d = k; if (!k.empty()) ctl->setState(&b);
 }
 
+bool Instance::reconfigure(double rate, int maxFrames) {
+    proc->setProcessing(false); comp->setActive(false);
+    silence.assign(maxFrames, 0); trash.assign(maxFrames, 0);
+    ProcessSetup ps{kRealtime, kSample32, (int32)maxFrames, rate};
+    bool ok = proc->setupProcessing(ps) == kResultOk;
+    comp->setActive(true); proc->setProcessing(true);
+    return ok;
+}
+
 Instance::~Instance() {
     if (proc) proc->setProcessing(false);
     if (comp) comp->setActive(false);
