@@ -15,7 +15,6 @@ REFERENCE = [("asb2m10/dexed", "instruments"), ("michaelwillis/dragonfly-reverb"
              ("TheWaveWarden/odin2", "instruments"), ("Chowdhury-DSP/BYOD", "effects"),
              ("Chowdhury-DSP/ChowMatrix", "effects"), ("jatinchowdhury18/KlonCentaur", "effects"),
              ("Chowdhury-DSP/ChowMultiTool", "effects"), ("jerryuhoo/Fire", "effects"),
-             ("ZL-Audio/ZLEqualizer", "effects"), ("ZL-Audio/ZLCompressor", "effects"),
              ("vvvar/PeakEater", "effects")]
 # Free plug-ins fetched from the publisher's own download links.
 DIRECT = [("https://www.tokyodawn.net/labs/Nova/2.2.3/TDR%20Nova.zip", "effects"),
@@ -24,6 +23,9 @@ DIRECT = [("https://www.tokyodawn.net/labs/Nova/2.2.3/TDR%20Nova.zip", "effects"
           ("https://tal-software.com/downloads/plugins/TAL-Reverb-4-installer_macos.zip", "effects"),
           ("https://tal-software.com/downloads/plugins/TAL-NoiseMaker-installer_macos.zip", "instruments"),
           ("https://tal-software.com/downloads/plugins/TAL-Chorus-LX-installer_macos.zip", "effects"),
+          ("https://www.voxengo.com/files/VoxengoSPAN_324_Mac_AU_AAX_VST_setup.dmg", "effects"),
+          ("https://www.auburnsounds.com/downloads/Panagement-FREE-2.8.zip", "effects"),
+          ("https://klanghelm.com/free/IVGI2dl.php?id=3", "effects", "IVGI.dmg"),
           # This link has no file name, so one is given.
           ("https://xferrecords.com/product_downloads/24/freeware", "effects", "Install_Xfer_OTT.dmg")]
 INSTALLERS = (".dmg", ".pkg", ".zip")
