@@ -86,7 +86,7 @@ def prepare():
             warn(f"{name}: not patched, left out of the IPA: {e}")
             continue
         stubs |= new
-        manifest.append({"name": name, "kind": p["kind"] or "effects", "source": str(bundle)})
+        manifest.append({"name": name, "kind": p["kind"] or "effects", "source": str(bundle), "title": bundle.stem})
         print(f"::group::{name}: patched ({len(new)} no-op stubs, {len(flat)} flat lookups)")
         print("\n".join([f"stub {s}" for s in sorted(new)] + [f"flat {s}" for s in sorted(flat)]))
         print("::endgroup::")
@@ -123,7 +123,7 @@ def embed(app):
             plistlib.dump({"CFBundleExecutable": f"VST_{name}", "CFBundleIdentifier": f"com.sassy200.vst3host.p.{name}",
                            "CFBundlePackageType": "FMWK", "CFBundleShortVersionString": "1.0", "CFBundleVersion": "1",
                            "CFBundleSupportedPlatforms": ["iPhoneOS"],
-                           "MinimumOSVersion": "16.0", "Vst3Kind": p["kind"], "Vst3Name": name}, f)
+                           "MinimumOSVersion": "16.0", "Vst3Kind": p["kind"], "Vst3Name": p["title"]}, f)
 
 if __name__ == "__main__":
     prepare() if sys.argv[1] == "prepare" else embed(sys.argv[2])

@@ -10,6 +10,7 @@ final class Model: ObservableObject {
     @Published var log = ""
     @Published var tick = 0
     @Published var editor: UIView?
+    @Published var loading: String?
     private var timer: Timer?
 
     init(unit: HostAudioUnit) {
@@ -24,12 +25,26 @@ final class Model: ObservableObject {
         }
     }
     deinit { timer?.invalidate() }
+
+    var current: PluginRef? { plugins.first { $0.path == unit.pluginPath } }
+
     func refresh() {
         plugins = Storage.list().filter { $0.kind == kind || $0.kind == "imported" }
         params = unit.parameterTree?.allParameters ?? []
         log = unit.diagnostics + "storage: \(Storage.root.path)\n"
     }
-    func load(_ p: PluginRef) { closeEditor(); _ = unit.loadPlugin(at: p.path); refresh() }
+    /// Loads a plug-in picked by the user and shows its window.
+    func load(_ p: PluginRef) {
+        closeEditor()
+        loading = p.name
+        // Give the spinner a moment to appear: loading blocks the main thread.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
+            let ok = self.unit.loadPlugin(at: p.path)
+            self.refresh()
+            self.loading = nil
+            if ok { self.openEditor() }
+        }
+    }
     func openEditor() { editor = unit.openEditor(); refresh() }
     func closeEditor() { unit.closeEditor(); editor = nil }
     func add(_ url: URL) {
@@ -39,44 +54,198 @@ final class Model: ObservableObject {
 
 struct PluginView: View {
     @StateObject var model: Model
-    @State private var importing = false
+    @State private var browsing = false
+    @State private var showingInfo = false
+    @State private var search = ""
 
     var body: some View {
-        VStack(spacing: 8) {
-            HStack {
-                Menu(model.unit.pluginPath.map { ($0 as NSString).lastPathComponent } ?? "Choose plug-in") {
-                    ForEach(model.plugins) { p in Button(p.name) { model.load(p) } }
-                }
-                Spacer()
-                if model.editor != nil {
-                    Button("Sliders") { model.closeEditor() }
-                } else if model.unit.pluginPath != nil {
-                    Button("Plug-in window") { model.openEditor() }
-                }
-                Button("Import .vst3…") { importing = true }
-            }
-            if let error = model.unit.loadError {
-                Text(error).font(.caption).foregroundColor(.red).textSelection(.enabled)
-            }
-            if let editor = model.editor {
-                EditorView(content: editor).id(ObjectIdentifier(editor))
-            } else {
-                List {
-                    ForEach(model.params.indices, id: \.self) { i in
-                        ParameterRow(model: model, parameter: model.params[i])
-                    }
-                    DisclosureGroup("Diagnostics") {
-                        Text(model.log).font(.system(.caption2, design: .monospaced)).textSelection(.enabled)
-                    }
-                }
-                .listStyle(.plain)
-            }
+        VStack(spacing: 0) {
+            header
+            if let error = model.unit.loadError { banner(error) }
+            content.frame(maxWidth: .infinity, maxHeight: .infinity)
             if model.kind == "instruments" { Keyboard(unit: model.unit) }
         }
-        .padding(8)
-        .fileImporter(isPresented: $importing, allowedContentTypes: [.folder, .zip, .bundle, .package]) { r in
-            if case .success(let u) = r { model.add(u) }
+        .background(Theme.background.ignoresSafeArea())
+        .preferredColorScheme(.dark)
+        .tint(Theme.accent)
+        .sheet(isPresented: $browsing) { PluginBrowser(model: model) }
+        .sheet(isPresented: $showingInfo) { DiagnosticsView(model: model) }
+    }
+
+    private var header: some View {
+        HStack(spacing: 10) {
+            Button { model.refresh(); browsing = true } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: model.kind == "instruments" ? "pianokeys" : "waveform")
+                    Text(model.current?.name ?? "Choose plug-in").font(.headline).lineLimit(1)
+                    Image(systemName: "chevron.down").font(.caption.bold())
+                }
+                .padding(.horizontal, 14).padding(.vertical, 9)
+                .background(Theme.panel, in: Capsule())
+            }
+            Spacer(minLength: 0)
+            if model.unit.pluginPath != nil {
+                Picker("View", selection: Binding(get: { model.editor != nil },
+                                                  set: { $0 ? model.openEditor() : model.closeEditor() })) {
+                    Text("Window").tag(true)
+                    Text("Sliders").tag(false)
+                }
+                .pickerStyle(.segmented)
+                .frame(width: 170)
+            }
+            Button { model.refresh(); showingInfo = true } label: { Image(systemName: "info.circle").font(.title3) }
         }
+        .padding(10)
+    }
+
+    private func banner(_ text: String) -> some View {
+        Button { showingInfo = true } label: {
+            HStack {
+                Image(systemName: "exclamationmark.triangle.fill")
+                Text(text).font(.caption).lineLimit(3).multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
+            }
+            .foregroundColor(.white)
+            .padding(10)
+            .background(Color.red.opacity(0.7), in: RoundedRectangle(cornerRadius: 10))
+        }
+        .padding(.horizontal, 10)
+    }
+
+    @ViewBuilder private var content: some View {
+        if let name = model.loading {
+            ProgressView("Loading \(name)…")
+        } else if let editor = model.editor {
+            EditorView(content: editor).id(ObjectIdentifier(editor))
+        } else if model.unit.pluginPath == nil {
+            VStack(spacing: 14) {
+                Image(systemName: "square.stack.3d.up").font(.system(size: 44)).foregroundColor(.secondary)
+                Text("No plug-in loaded").font(.title3)
+                Button("Browse plug-ins") { model.refresh(); browsing = true }.buttonStyle(.borderedProminent)
+            }
+        } else {
+            sliders
+        }
+    }
+
+    private var shownParams: [AUParameter] {
+        search.isEmpty ? model.params : model.params.filter { $0.displayName.localizedCaseInsensitiveContains(search) }
+    }
+
+    private var sliders: some View {
+        VStack(spacing: 8) {
+            HStack {
+                Image(systemName: "magnifyingglass").foregroundColor(.secondary)
+                TextField("Find a control", text: $search).disableAutocorrection(true)
+            }
+            .padding(8)
+            .background(Theme.panel, in: RoundedRectangle(cornerRadius: 10))
+            .padding(.horizontal, 10)
+            ScrollView {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 230), spacing: 10)], spacing: 10) {
+                    ForEach(shownParams, id: \.address) { ParameterRow(model: model, parameter: $0) }
+                }
+                .padding(.horizontal, 10)
+            }
+        }
+    }
+}
+
+enum Theme {
+    static let background = Color(red: 0.07, green: 0.08, blue: 0.10)
+    static let panel = Color(red: 0.13, green: 0.14, blue: 0.18)
+    static let accent = Color(red: 0.25, green: 0.78, blue: 0.85)
+}
+
+struct PluginBrowser: View {
+    @ObservedObject var model: Model
+    @Environment(\.dismiss) private var dismiss
+    @AppStorage("favourites") private var stored = ""
+    @State private var search = ""
+    @State private var importing = false
+
+    private func key(_ p: PluginRef) -> String { (p.path as NSString).lastPathComponent }
+    private var favourites: Set<String> { Set(stored.split(separator: "|").map(String.init)) }
+    private var found: [PluginRef] {
+        let all = model.plugins.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+        return search.isEmpty ? all : all.filter { $0.name.localizedCaseInsensitiveContains(search) }
+    }
+
+    var body: some View {
+        NavigationStack {
+            List {
+                let starred = found.filter { favourites.contains(key($0)) }
+                if !starred.isEmpty {
+                    Section("Favourites") { ForEach(starred) { row($0) } }
+                }
+                Section(model.kind == "instruments" ? "Instruments" : "Effects") {
+                    ForEach(found.filter { !favourites.contains(key($0)) }) { row($0) }
+                }
+            }
+            .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always))
+            .navigationTitle("Plug-ins")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .navigationBarLeading) { Button("Close") { dismiss() } }
+                ToolbarItem(placement: .navigationBarTrailing) { Button("Import…") { importing = true } }
+            }
+            .fileImporter(isPresented: $importing, allowedContentTypes: [.folder, .zip, .bundle, .package]) { r in
+                if case .success(let u) = r { model.add(u) }
+            }
+        }
+        .preferredColorScheme(.dark)
+    }
+
+    private func row(_ p: PluginRef) -> some View {
+        HStack {
+            Button {
+                dismiss()
+                model.load(p)
+            } label: {
+                HStack {
+                    Text(p.name).foregroundColor(.primary)
+                    Spacer()
+                    if p.path == model.unit.pluginPath { Image(systemName: "checkmark") }
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            Button {
+                var f = favourites
+                if f.remove(key(p)) == nil { f.insert(key(p)) }
+                stored = f.sorted().joined(separator: "|")
+            } label: {
+                Image(systemName: favourites.contains(key(p)) ? "star.fill" : "star").foregroundColor(.yellow)
+            }
+            .buttonStyle(.borderless)
+        }
+    }
+}
+
+struct DiagnosticsView: View {
+    @ObservedObject var model: Model
+    @Environment(\.dismiss) private var dismiss
+    @State private var copied = false
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                Text(model.log)
+                    .font(.system(.caption2, design: .monospaced))
+                    .textSelection(.enabled)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding()
+            }
+            .navigationTitle("Diagnostics")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .navigationBarLeading) { Button("Close") { dismiss() } }
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Button(copied ? "Copied" : "Copy all") { UIPasteboard.general.string = model.log; copied = true }
+                }
+            }
+        }
+        .preferredColorScheme(.dark)
     }
 }
 
@@ -106,19 +275,38 @@ struct ParameterRow: View {
     @ObservedObject var model: Model
     let parameter: AUParameter
     var body: some View {
-        VStack(alignment: .leading) {
-            Text(parameter.displayName).font(.caption)
+        VStack(alignment: .leading, spacing: 2) {
+            HStack {
+                Text(parameter.displayName).font(.caption).lineLimit(1)
+                Spacer()
+                Text("\(Int((parameter.value * 100).rounded()))%").font(.caption.monospacedDigit()).foregroundColor(.secondary)
+            }
             Slider(value: Binding<Double>(get: { Double(parameter.value) },
                                           set: { parameter.value = AUValue($0); model.tick &+= 1 }), in: 0...1)
         }
+        .padding(10)
+        .background(Theme.panel, in: RoundedRectangle(cornerRadius: 10))
     }
 }
 
 struct Keyboard: View {
     let unit: HostAudioUnit
+    @State private var octave = 4
     var body: some View {
-        HStack(spacing: 2) { ForEach(60..<73, id: \.self) { Key(unit: unit, note: UInt8($0)) } }
-            .frame(height: 90)
+        HStack(spacing: 8) {
+            VStack(spacing: 6) {
+                Button { octave = min(octave + 1, 7) } label: { Image(systemName: "plus").frame(width: 36, height: 30) }
+                Text("C\(octave)").font(.caption.monospacedDigit())
+                Button { octave = max(octave - 1, 1) } label: { Image(systemName: "minus").frame(width: 36, height: 30) }
+            }
+            .buttonStyle(.bordered)
+            HStack(spacing: 2) {
+                ForEach(0..<25, id: \.self) { i in Key(unit: unit, note: UInt8((octave + 1) * 12 + i)) }
+            }
+            .id(octave)
+        }
+        .frame(height: 100)
+        .padding(8)
     }
 }
 
@@ -131,9 +319,8 @@ struct Key: View {
         return [1, 3, 6, 8, 10].contains(Int(note) % 12) ? .black : .white
     }
     var body: some View {
-        Rectangle()
+        RoundedRectangle(cornerRadius: 4)
             .fill(color)
-            .border(Color.gray)
             .gesture(DragGesture(minimumDistance: 0)
                 .onChanged { _ in if !down { down = true; unit.sendMIDI(0x90, data1: note, data2: 100) } }
                 .onEnded { _ in down = false; unit.sendMIDI(0x80, data1: note, data2: 0) })
