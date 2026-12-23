@@ -10,7 +10,7 @@
 extern "C" int csops(pid_t, unsigned int, void *, size_t);
 
 namespace {
-// Hosts restore projects on background threads, but JUCE ties itself to the thread that first loads it.
+// JUCE ties itself to the thread that first loads it, so plug-ins are only loaded on the main thread.
 void OnMain(dispatch_block_t block) {
     if (NSThread.isMainThread) block();
     else dispatch_sync(dispatch_get_main_queue(), block);
@@ -62,6 +62,9 @@ struct Frame : Steinberg::IPlugFrame {
     NSMutableString *_log;
     NSString *_path;
     NSString *_history;
+    NSDictionary *_pending;  // saved project state that is still waiting to be restored
+    double _loadedRate;
+    AUAudioFrameCount _loadedFrames;
     BOOL _effect;
 }
 
@@ -132,9 +135,10 @@ struct Frame : Steinberg::IPlugFrame {
 - (BOOL)loadOnMainThread:(NSString *)path {
     std::string log;
     NSString *dir = [path stringByDeletingLastPathComponent];
+    double rate = _outBus.format.sampleRate;
+    AUAudioFrameCount frames = self.maximumFramesToRender;
     Mark([NSString stringWithFormat:@"load: %@ (free %lu MB)", path.lastPathComponent, (unsigned long)(os_proc_available_memory() >> 20)]);
-    host::Instance *next = host::Instance::load(path.fileSystemRepresentation, dir.fileSystemRepresentation,
-        _outBus.format.sampleRate, (int)self.maximumFramesToRender, log);
+    host::Instance *next = host::Instance::load(path.fileSystemRepresentation, dir.fileSystemRepresentation, rate, (int)frames, log);
     Mark(next ? @"load: finished" : @"load: failed");
     [_log appendFormat:@"%@: %s", path.lastPathComponent, log.c_str()];
     if (!next) return NO;
@@ -145,6 +149,8 @@ struct Frame : Steinberg::IPlugFrame {
     _engine.unlock();
     delete old;
     _path = path;
+    _loadedRate = rate;
+    _loadedFrames = frames;
     [self rebuildTree];
     Mark(@"load: parameters ready");
     return YES;
@@ -196,10 +202,11 @@ struct Frame : Steinberg::IPlugFrame {
     Mark(@"audio: starting");
     if (![super allocateRenderResourcesAndReturnError:e]) { Mark(@"audio: refused"); return NO; }
     for (int i = 0; i < 2; i++) { _engine.in[i].assign(self.maximumFramesToRender, 0); _engine.out[i].assign(self.maximumFramesToRender, 0); }
-    if (_path) {  // sample rate or block size may have changed
+    // Reload only when the loaded plug-in was set up for a different sample rate or block size.
+    if (_path && (_loadedRate != _outBus.format.sampleRate || _loadedFrames != self.maximumFramesToRender)) {
         OnMain(^{
             NSDictionary *state = self.fullState;
-            if ([self loadPluginAt:self->_path]) self.fullState = state;
+            if ([self loadPluginAt:self->_path]) [self restorePlugin:state];
         });
     }
     Mark(@"audio: ready");
@@ -261,7 +268,12 @@ struct Frame : Steinberg::IPlugFrame {
 
 - (NSDictionary<NSString *, id> *)fullState {
     NSMutableDictionary *d = [([super fullState] ?: @{}) mutableCopy];
-    if (_engine.plugin && _path) {
+    NSDictionary *pending;
+    @synchronized (self) { pending = _pending; }
+    if (pending) {  // saving before the restore has run must not lose the saved settings
+        for (NSString *key in @[@"vst3.name", @"vst3.component", @"vst3.controller"])
+            if (pending[key]) d[key] = pending[key];
+    } else if (_engine.plugin && _path) {
         auto c = _engine.plugin->componentState(), k = _engine.plugin->controllerState();
         d[@"vst3.name"] = _path.lastPathComponent;
         d[@"vst3.component"] = [NSData dataWithBytes:c.data() length:c.size()];
@@ -272,8 +284,14 @@ struct Frame : Steinberg::IPlugFrame {
 - (void)setFullState:(NSDictionary<NSString *, id> *)state {
     Mark([NSString stringWithFormat:@"restore: requested for %@", state[@"vst3.name"] ?: @"no plug-in"]);
     [super setFullState:state];
-    OnMain(^{ [self restorePlugin:state]; });
-    Mark(@"restore: finished");
+    if (!state[@"vst3.name"]) return;
+    @synchronized (self) { _pending = state; }
+    // Return to the host at once: waiting here for the main thread can freeze both.
+    dispatch_async(dispatch_get_main_queue(), ^{
+        NSDictionary *latest;
+        @synchronized (self) { latest = self->_pending; self->_pending = nil; }
+        if (latest) [self restorePlugin:latest];
+    });
 }
 - (void)restorePlugin:(NSDictionary<NSString *, id> *)state {
     Mark(@"restore: on main thread");
