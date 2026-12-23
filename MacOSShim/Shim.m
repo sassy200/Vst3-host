@@ -148,9 +148,14 @@ SHIM @interface NSWindow : SHStub @end
 - (void)close { [_content removeFromSuperview]; }
 - (BOOL)isVisible { return _content.superview != nil; }
 @end
+// JUCE opens temporary windows such as menus as panels.
+SHIM @interface NSPanel : NSWindow @end
+@implementation NSPanel @end
 SHIM @interface NSApplication : SHStub @end
 @implementation NSApplication
 + (instancetype)sharedApplication { static NSApplication *a; static dispatch_once_t o; dispatch_once(&o, ^{ a = [self new]; }); return a; }
+// JUCE dismisses menus when the application is not active.
+- (BOOL)isActive { return YES; }
 @end
 SHIM @interface NSColor : SHStub @end
 @implementation NSColor @end
@@ -162,6 +167,7 @@ SHIM @interface NSWorkspace : SHStub @end
 @end
 
 SHIM id NSApp = nil;
+__attribute__((constructor)) static void StartApplication(void) { NSApp = [NSApplication sharedApplication]; }
 SHIM UInt32 GetCurrentKeyModifiers(void) { return 0; }
 SHIM UInt32 GetCurrentEventKeyModifiers(void) { return 0; }
 SHIM UInt8 LMGetKbdType(void) { return 0; }
