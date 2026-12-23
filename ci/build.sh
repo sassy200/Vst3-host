@@ -42,6 +42,15 @@ package)
   APP=build/ipa/Payload/Vst3Host.app
   python3 tools/plugins.py embed $APP
 
+  # App icon: drawn here, compiled into the app and named in its Info.plist.
+  ICONS=build/Assets.xcassets/AppIcon.appiconset
+  mkdir -p $ICONS
+  swift tools/icon.swift $ICONS/icon.png
+  echo '{"images":[{"filename":"icon.png","idiom":"universal","platform":"ios","size":"1024x1024"}],"info":{"author":"xcode","version":1}}' > $ICONS/Contents.json
+  xcrun actool build/Assets.xcassets --compile $APP --platform iphoneos --minimum-deployment-target 16.0 \
+    --target-device ipad --app-icon AppIcon --output-partial-info-plist build/icon.plist
+  /usr/libexec/PlistBuddy -c "Merge build/icon.plist" $APP/Info.plist
+
   cat > build/ent.plist <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
 <plist version="1.0"><dict><key>com.apple.security.application-groups</key><array><string>group.com.sassy200.vst3host</string></array></dict></plist>

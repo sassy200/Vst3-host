@@ -8,6 +8,8 @@ from collect import OUT, executable, warn
 ROOT = Path(__file__).resolve().parent.parent
 WORK = ROOT / "build" / "plugins"
 SHIMMED = {"AppKit", "Cocoa", "Carbon", "OpenGL", "ApplicationServices", "IOKit", "DiscRecording"}
+# Missing from iOS system libraries; implemented in MacOSShim/Compat.m.
+COMPAT = {"___clear_cache", "_NSAddImage", "_NSLookupSymbolInImage", "_NSAddressOfSymbol", "_NSIsSymbolNameDefinedInImage"}
 # AppKit classes that UIKit also defines: stubbing them would be a duplicate definition.
 UIKIT_CLASSES = {"NSShadow", "NSParagraphStyle", "NSMutableParagraphStyle", "NSStringDrawingContext", "NSTextAttachment",
                  "NSLayoutManager", "NSTextContainer", "NSTextStorage", "NSTextTab", "NSLayoutConstraint",
@@ -47,6 +49,9 @@ def analyse(exe, sdk, have):
         if not m:
             continue
         sym, lib = m.groups()
+        if sym in COMPAT:
+            flat.add(sym)
+            continue
         if lib == "AudioUnit":
             flat.add(sym)
             if sym not in (tbd_tokens(sdk, "AudioToolbox") or set()) and sym not in have:
