@@ -103,10 +103,12 @@ def embed(app):
         shutil.copy(WORK / name, fw / f"VST_{name}")
         res = Path(p["source"]) / "Contents/Resources"
         if res.exists():
-            shutil.copytree(res, fw / "Resources", dirs_exist_ok=True)
+            # Never "Resources": iOS would then look for Info.plist inside it and refuse to install.
+            shutil.copytree(res, fw / "PluginResources", dirs_exist_ok=True)
         with open(fw / "Info.plist", "wb") as f:
             plistlib.dump({"CFBundleExecutable": f"VST_{name}", "CFBundleIdentifier": f"com.sassy200.vst3host.p.{name}",
                            "CFBundlePackageType": "FMWK", "CFBundleShortVersionString": "1.0", "CFBundleVersion": "1",
+                           "CFBundleSupportedPlatforms": ["iPhoneOS"],
                            "MinimumOSVersion": "16.0", "Vst3Kind": p["kind"], "Vst3Name": name}, f)
 
 if __name__ == "__main__":
