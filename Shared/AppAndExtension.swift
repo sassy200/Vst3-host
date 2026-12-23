@@ -8,6 +8,8 @@ final class AudioUnitViewController: AUViewController, AUAudioUnitFactory {
 
     func createAudioUnit(with d: AudioComponentDescription) throws -> AUAudioUnit {
         let u = try HostAudioUnit(componentDescription: d, options: [])
+        // A host can restore a saved project before it ever opens our UI.
+        u.resolver = { name in Storage.list().first { ($0.path as NSString).lastPathComponent == name }?.path }
         unit = u
         DispatchQueue.main.async { self.attach() }
         return u
