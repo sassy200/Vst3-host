@@ -1,4 +1,5 @@
 #import "ShimBase.h"
+#import <objc/runtime.h>
 #define SHIM SHIM_EXPORT
 
 static NSMethodSignature *AnySig(void) { return [NSMethodSignature signatureWithObjCTypes:"@@:"]; }
@@ -15,8 +16,14 @@ static void Swallow(NSInvocation *i) { void *zero = NULL; [i setReturnValue:&zer
 - (NSMethodSignature *)methodSignatureForSelector:(SEL)s { return [super methodSignatureForSelector:s] ?: AnySig(); } \
 - (void)forwardInvocation:(NSInvocation *)i { Swallow(i); }
 
+// The plug-in's "screen" is the editor's own coordinate space, so pop-ups land inside it and scale with it.
+static __weak UIView *editorRoot;
 static CGPoint lastPoint;
 static NSUInteger buttons;
+
+static CGFloat ScreenHeight(void) { return UIScreen.mainScreen.bounds.size.height; }
+// AppKit screen rectangles have their origin at the bottom left.
+static CGRect Flip(CGRect r) { r.origin.y = ScreenHeight() - CGRectGetMaxY(r); return r; }
 
 SHIM @interface NSEvent : SHStub
 @property CGPoint locationInWindow;
@@ -46,6 +53,7 @@ FORWARDING
     [super didMoveToWindow];
     [_redraw invalidate]; _redraw = nil;
     if (!self.window) return;
+    if (self.superview && ![self.superview isKindOfClass:[NSView class]]) editorRoot = self.superview;
     __weak NSView *weak = self;
     _redraw = [NSTimer scheduledTimerWithTimeInterval:1.0 / 20 repeats:YES block:^(NSTimer *t) { [weak setNeedsDisplay]; }];
 }
@@ -66,8 +74,10 @@ FORWARDING
 - (void)mouseUp:(id)e {}
 - (NSEvent *)eventFor:(UITouch *)t type:(NSUInteger)type {
     NSEvent *e = [NSEvent new];
-    lastPoint = [t locationInView:nil];
-    e.locationInWindow = lastPoint; e.type = type; e.clickCount = t.tapCount; e.pressure = 1; e.timestamp = t.timestamp;
+    CGPoint w = [t locationInView:nil];
+    CGPoint g = editorRoot ? [editorRoot convertPoint:w fromView:nil] : w;
+    lastPoint = CGPointMake(g.x, ScreenHeight() - g.y);
+    e.locationInWindow = w; e.type = type; e.clickCount = t.tapCount; e.pressure = 1; e.timestamp = t.timestamp;
     return e;
 }
 - (void)touchesBegan:(NSSet<UITouch *> *)t withEvent:(UIEvent *)ev { buttons = 1; [self mouseDown:[self eventFor:t.anyObject type:1]]; }
@@ -78,9 +88,11 @@ FORWARDING
 SHIM @interface NSOpenGLView : NSView @end
 @implementation NSOpenGLView @end
 
-// view.window is a real UIWindow; ignore AppKit-only messages sent to it.
+// view.window is a real UIWindow; answer the screen conversions and ignore other AppKit-only messages.
 @implementation UIWindow (Shim)
 FORWARDING
+- (CGRect)convertRectToScreen:(CGRect)r { return Flip(editorRoot ? [editorRoot convertRect:r fromView:nil] : r); }
+- (CGRect)convertRectFromScreen:(CGRect)r { CGRect g = Flip(r); return editorRoot ? [editorRoot convertRect:g toView:nil] : g; }
 @end
 
 SHIM @interface NSGraphicsContext : SHStub @end
@@ -99,8 +111,43 @@ SHIM @interface NSScreen : SHStub @end
 - (CGFloat)backingScaleFactor { return UIScreen.mainScreen.scale; }
 @end
 
+// A separate Mac window (a pop-up menu) becomes a subview of the editor.
 SHIM @interface NSWindow : SHStub @end
-@implementation NSWindow @end
+@implementation NSWindow { UIView *_content; CGRect _frame; }
+- (instancetype)initWithContentRect:(CGRect)r styleMask:(NSUInteger)m backing:(NSUInteger)b defer:(BOOL)d {
+    if ((self = [super init])) _frame = r;
+    return self;
+}
+- (UIView *)contentView { return _content; }
+- (void)setContentView:(UIView *)v { [_content removeFromSuperview]; _content = v; }
+- (CGRect)frame { return _frame; }
+- (CGRect)frameRectForContentRect:(CGRect)r { return r; }
+- (CGRect)contentRectForFrameRect:(CGRect)r { return r; }
+- (void)setFrame:(CGRect)f display:(BOOL)d { _frame = f; if (_content.superview) [self place]; }
+- (void)place {
+    CGRect r = Flip(_frame), b = editorRoot.bounds;
+    r.origin.x = MAX(0, MIN(r.origin.x, b.size.width - r.size.width));
+    r.origin.y = MAX(0, MIN(r.origin.y, b.size.height - r.size.height));
+    _content.frame = r;
+}
+- (void)show {
+    UIView *root = editorRoot;
+    if (!root || !_content) return;
+    // JUCE reorders sibling views with AppKit's setSubviews:, which UIView may not have.
+    if (![root respondsToSelector:NSSelectorFromString(@"setSubviews:")])
+        class_addMethod([root class], NSSelectorFromString(@"setSubviews:"), imp_implementationWithBlock(^(UIView *me, NSArray *views) {
+            for (UIView *v in views) [me bringSubviewToFront:v];
+        }), "v@:@");
+    [root addSubview:_content];
+    [self place];
+}
+- (void)orderFront:(id)sender { [self show]; }
+- (void)makeKeyAndOrderFront:(id)sender { [self show]; }
+- (void)orderFrontRegardless { [self show]; }
+- (void)orderOut:(id)sender { [_content removeFromSuperview]; }
+- (void)close { [_content removeFromSuperview]; }
+- (BOOL)isVisible { return _content.superview != nil; }
+@end
 SHIM @interface NSApplication : SHStub @end
 @implementation NSApplication
 + (instancetype)sharedApplication { static NSApplication *a; static dispatch_once_t o; dispatch_once(&o, ^{ a = [self new]; }); return a; }
