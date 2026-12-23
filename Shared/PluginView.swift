@@ -9,6 +9,7 @@ final class Model: ObservableObject {
     @Published var params: [AUParameter] = []
     @Published var log = ""
     @Published var tick = 0
+    @Published var editor: UIView?
     private var timer: Timer?
 
     init(unit: HostAudioUnit) {
@@ -18,7 +19,7 @@ final class Model: ObservableObject {
         refresh()
         timer = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] _ in
             guard let self = self else { return }
-            if self.params != self.unit.parameterTree?.allParameters ?? [] { self.refresh() }
+            if self.params != self.unit.parameterTree?.allParameters ?? [] { self.editor = nil; self.refresh() }
             self.tick &+= 1
         }
     }
@@ -28,7 +29,9 @@ final class Model: ObservableObject {
         params = unit.parameterTree?.allParameters ?? []
         log = unit.diagnostics + "storage: \(Storage.root.path)\n"
     }
-    func load(_ p: PluginRef) { _ = unit.loadPlugin(at: p.path); refresh() }
+    func load(_ p: PluginRef) { closeEditor(); _ = unit.loadPlugin(at: p.path); refresh() }
+    func openEditor() { editor = unit.openEditor(); refresh() }
+    func closeEditor() { unit.closeEditor(); editor = nil }
     func add(_ url: URL) {
         do { try Importer.importPlugin(from: url); refresh() } catch { log += "import: \(error.localizedDescription)\n" }
     }
@@ -45,17 +48,26 @@ struct PluginView: View {
                     ForEach(model.plugins) { p in Button(p.name) { model.load(p) } }
                 }
                 Spacer()
+                if model.editor != nil {
+                    Button("Sliders") { model.closeEditor() }
+                } else if model.unit.pluginPath != nil {
+                    Button("Plug-in window") { model.openEditor() }
+                }
                 Button("Import .vst3…") { importing = true }
             }
-            List {
-                ForEach(model.params.indices, id: \.self) { i in
-                    ParameterRow(model: model, parameter: model.params[i])
+            if let editor = model.editor {
+                EditorView(content: editor).id(ObjectIdentifier(editor))
+            } else {
+                List {
+                    ForEach(model.params.indices, id: \.self) { i in
+                        ParameterRow(model: model, parameter: model.params[i])
+                    }
+                    DisclosureGroup("Diagnostics") {
+                        Text(model.log).font(.system(.caption2, design: .monospaced)).textSelection(.enabled)
+                    }
                 }
-                DisclosureGroup("Diagnostics") {
-                    Text(model.log).font(.system(.caption2, design: .monospaced)).textSelection(.enabled)
-                }
+                .listStyle(.plain)
             }
-            .listStyle(.plain)
             if model.kind == "instruments" { Keyboard(unit: model.unit) }
         }
         .padding(8)
@@ -63,6 +75,28 @@ struct PluginView: View {
             if case .success(let u) = r { model.add(u) }
         }
     }
+}
+
+/// Scales the plug-in's fixed-size window to fit the space available.
+final class FitView: UIView {
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        guard let child = subviews.first, child.bounds.width > 0, child.bounds.height > 0 else { return }
+        let s = min(bounds.width / child.bounds.width, bounds.height / child.bounds.height)
+        child.transform = CGAffineTransform(scaleX: s, y: s)
+        child.center = CGPoint(x: bounds.midX, y: bounds.midY)
+    }
+}
+
+struct EditorView: UIViewRepresentable {
+    let content: UIView
+    func makeUIView(context: Context) -> FitView {
+        let v = FitView()
+        v.clipsToBounds = true
+        v.addSubview(content)
+        return v
+    }
+    func updateUIView(_ v: FitView, context: Context) { v.setNeedsLayout() }
 }
 
 struct ParameterRow: View {

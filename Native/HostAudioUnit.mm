@@ -1,6 +1,7 @@
 #import "HostAudioUnit.h"
 #import <AVFoundation/AVFoundation.h>
 #include "Vst3PluginInstance.h"
+#include "pluginterfaces/gui/iplugview.h"
 #include <os/proc.h>
 #include <unistd.h>
 #include <mutex>
@@ -19,10 +20,26 @@ struct Engine {
     void unlock() { busy.store(false, std::memory_order_release); }
     void push(host::Msg m) { std::lock_guard<std::mutex> g(producers); ring.push(m); }
 };
+struct Frame : Steinberg::IPlugFrame {
+    __weak UIView *holder;
+    Steinberg::tresult PLUGIN_API queryInterface(const Steinberg::TUID, void **obj) override { *obj = nullptr; return Steinberg::kNoInterface; }
+    Steinberg::uint32 PLUGIN_API addRef() override { return 1000; }
+    Steinberg::uint32 PLUGIN_API release() override { return 1000; }
+    Steinberg::tresult PLUGIN_API resizeView(Steinberg::IPlugView *v, Steinberg::ViewRect *r) override {
+        UIView *h = holder;
+        h.bounds = CGRectMake(0, 0, r->getWidth(), r->getHeight());
+        [h.superview setNeedsLayout];
+        v->onSize(r);
+        return Steinberg::kResultTrue;
+    }
+};
 }
 
 @implementation HostAudioUnit {
     Engine _engine;
+    Frame _frame;
+    Steinberg::IPlugView *_view;
+    UIView *_holder;
     AUAudioUnitBus *_inBus, *_outBus;
     AUAudioUnitBusArray *_inArray, *_outArray;
     AUParameterTree *_tree;
@@ -46,13 +63,43 @@ struct Engine {
     [_log appendFormat:@"free memory %lu MB, debugger/JIT flag %@\n", (unsigned long)(os_proc_available_memory() >> 20), (flags & 0x10000000) ? @"on" : @"off"];
     return self;
 }
-- (void)dealloc { delete _engine.plugin; }
+- (void)dealloc { [self closeEditor]; delete _engine.plugin; }
 - (AUAudioUnitBusArray *)inputBusses { return _inArray; }
 - (AUAudioUnitBusArray *)outputBusses { return _outArray; }
 - (NSArray<NSNumber *> *)channelCapabilities { return _effect ? @[@2, @2] : @[@0, @2]; }
 - (AUParameterTree *)parameterTree { return _tree; }
 - (NSString *)diagnostics { return [_log copy]; }
 - (NSString *)pluginPath { return _path; }
+
+- (UIView *)openEditor {
+    [self closeEditor];
+    Steinberg::Vst::IEditController *c = _engine.plugin ? _engine.plugin->controller() : nullptr;
+    if (!c) return nil;
+    @try {
+        _view = c->createView("editor");
+        Steinberg::ViewRect r;
+        if (!_view || _view->getSize(&r) != Steinberg::kResultOk) { [_log appendString:@"editor: no view\n"]; [self closeEditor]; return nil; }
+        _holder = [[UIView alloc] initWithFrame:CGRectMake(0, 0, r.getWidth(), r.getHeight())];
+        _frame.holder = _holder;
+        _view->setFrame(&_frame);
+        Steinberg::tresult result = _view->attached((__bridge void *)_holder, "NSView");
+        [_log appendFormat:@"editor %dx%d attached=%d subviews=%lu\n", r.getWidth(), r.getHeight(), (int)result, (unsigned long)_holder.subviews.count];
+    } @catch (NSException *x) {
+        [_log appendFormat:@"editor exception: %@ %@\n", x.name, x.reason];
+        _view = nullptr; _holder = nil;
+    }
+    return _holder;
+}
+
+- (void)closeEditor {
+    if (_view) {
+        @try { _view->setFrame(nullptr); _view->removed(); _view->release(); }
+        @catch (NSException *x) { [_log appendFormat:@"editor close: %@\n", x.reason]; }
+        _view = nullptr;
+    }
+    [_holder removeFromSuperview];
+    _holder = nil;
+}
 
 - (BOOL)loadPluginAt:(NSString *)path {
     std::string log;
@@ -61,6 +108,8 @@ struct Engine {
         _outBus.format.sampleRate, (int)self.maximumFramesToRender, log);
     [_log appendFormat:@"%@: %s", path.lastPathComponent, log.c_str()];
     if (!next) return NO;
+    if (NSThread.isMainThread) [self closeEditor];
+    else dispatch_sync(dispatch_get_main_queue(), ^{ [self closeEditor]; });
     _engine.lock();
     host::Instance *old = _engine.plugin;
     _engine.plugin = next;
