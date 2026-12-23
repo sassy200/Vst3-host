@@ -10,6 +10,11 @@
 extern "C" int csops(pid_t, unsigned int, void *, size_t);
 
 namespace {
+// Hosts restore projects on background threads, but JUCE ties itself to the thread that first loads it.
+void OnMain(dispatch_block_t block) {
+    if (NSThread.isMainThread) block();
+    else dispatch_sync(dispatch_get_main_queue(), block);
+}
 struct Engine {
     std::atomic<bool> busy{false};
     host::Instance *plugin = nullptr;
@@ -102,14 +107,19 @@ struct Frame : Steinberg::IPlugFrame {
 }
 
 - (BOOL)loadPluginAt:(NSString *)path {
+    __block BOOL loaded = NO;
+    OnMain(^{ loaded = [self loadOnMainThread:path]; });
+    return loaded;
+}
+
+- (BOOL)loadOnMainThread:(NSString *)path {
     std::string log;
     NSString *dir = [path stringByDeletingLastPathComponent];
     host::Instance *next = host::Instance::load(path.fileSystemRepresentation, dir.fileSystemRepresentation,
         _outBus.format.sampleRate, (int)self.maximumFramesToRender, log);
     [_log appendFormat:@"%@: %s", path.lastPathComponent, log.c_str()];
     if (!next) return NO;
-    if (NSThread.isMainThread) [self closeEditor];
-    else dispatch_sync(dispatch_get_main_queue(), ^{ [self closeEditor]; });
+    [self closeEditor];
     _engine.lock();
     host::Instance *old = _engine.plugin;
     _engine.plugin = next;
@@ -166,8 +176,10 @@ struct Frame : Steinberg::IPlugFrame {
     if (![super allocateRenderResourcesAndReturnError:e]) return NO;
     for (int i = 0; i < 2; i++) { _engine.in[i].assign(self.maximumFramesToRender, 0); _engine.out[i].assign(self.maximumFramesToRender, 0); }
     if (_path) {  // sample rate or block size may have changed
-        NSDictionary *state = self.fullState;
-        if ([self loadPluginAt:_path]) self.fullState = state;
+        OnMain(^{
+            NSDictionary *state = self.fullState;
+            if ([self loadPluginAt:self->_path]) self.fullState = state;
+        });
     }
     return YES;
 }
@@ -237,6 +249,9 @@ struct Frame : Steinberg::IPlugFrame {
 }
 - (void)setFullState:(NSDictionary<NSString *, id> *)state {
     [super setFullState:state];
+    OnMain(^{ [self restorePlugin:state]; });
+}
+- (void)restorePlugin:(NSDictionary<NSString *, id> *)state {
     NSString *name = state[@"vst3.name"];
     if (name && ![name isEqualToString:_path.lastPathComponent] && self.resolver) {
         NSString *p = self.resolver(name);
