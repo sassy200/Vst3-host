@@ -5,6 +5,9 @@ NS_ASSUME_NONNULL_BEGIN
 @interface HostAudioUnit : AUAudioUnit
 @property (nonatomic, readonly) NSString *diagnostics;
 @property (nonatomic, readonly, nullable) NSString *pluginPath;
+/// Why the last load failed, or nil.
+@property (nonatomic, readonly, nullable) NSString *loadError;
+- (void)note:(NSString *)step;
 /// Maps a saved plug-in name back to a path; set by the Swift layer.
 @property (nonatomic, copy, nullable) NSString * _Nullable (^resolver)(NSString *name);
 - (BOOL)loadPluginAt:(NSString *)path;

@@ -26,6 +26,10 @@ void Mark(NSString *step) {
         [d synchronize];
     }
 }
+void Crashed(NSException *x) {
+    Mark([NSString stringWithFormat:@"CRASH: %@: %@\n%@", x.name, x.reason,
+          [[x.callStackSymbols subarrayWithRange:NSMakeRange(0, MIN((NSUInteger)12, x.callStackSymbols.count))] componentsJoinedByString:@"\n"]]);
+}
 struct Engine {
     std::atomic<bool> busy{false};
     host::Instance *plugin = nullptr;
@@ -74,6 +78,7 @@ struct Frame : Steinberg::IPlugFrame {
     _effect = d.componentType == kAudioUnitType_Effect;
     _log = [NSMutableString string];
     _history = [[NSUserDefaults.standardUserDefaults stringArrayForKey:@"steps"] componentsJoinedByString:@"\n"] ?: @"none";
+    NSSetUncaughtExceptionHandler(&Crashed);
     Mark([NSString stringWithFormat:@"--- started %@", [NSDate date]]);
     AVAudioFormat *f = [[AVAudioFormat alloc] initStandardFormatWithSampleRate:48000 channels:2];
     _outBus = [[AUAudioUnitBus alloc] initWithFormat:f error:e];
@@ -105,6 +110,7 @@ struct Frame : Steinberg::IPlugFrame {
 - (AUParameterTree *)parameterTree { return _tree; }
 - (NSString *)diagnostics { return [NSString stringWithFormat:@"EARLIER STEPS\n%@\n\nNOW\n%@", _history, _log]; }
 - (NSString *)pluginPath { return _path; }
+- (void)note:(NSString *)step { Mark(step); }
 
 - (UIView *)openEditor {
     [self closeEditor];
@@ -154,7 +160,8 @@ struct Frame : Steinberg::IPlugFrame {
     host::Instance *next = host::Instance::load(path.fileSystemRepresentation, dir.fileSystemRepresentation, rate, (int)frames, log);
     Mark(next ? @"load: finished" : @"load: failed");
     [_log appendFormat:@"%@: %s", path.lastPathComponent, log.c_str()];
-    if (!next) return NO;
+    _loadError = next ? nil : [NSString stringWithFormat:@"%@ did not load. %s", path.lastPathComponent, log.c_str()];
+    if (!next) { Mark(_loadError); return NO; }
     [self closeEditor];
     @synchronized (self) { _kept = nil; }
     _engine.lock();
@@ -304,11 +311,12 @@ struct Frame : Steinberg::IPlugFrame {
 }
 - (void)setFullState:(NSDictionary<NSString *, id> *)state {
     Mark([NSString stringWithFormat:@"restore: requested for %@", state[@"vst3.name"] ?: @"no plug-in"]);
-    [super setFullState:state];
-    if (!state[@"vst3.name"]) return;
+    if (!state[@"vst3.name"]) { [super setFullState:state]; return; }
     @synchronized (self) { _pending = state; }
+    Mark(@"restore: queued");
     // Return to the host at once: waiting here for the main thread can freeze both.
     dispatch_async(dispatch_get_main_queue(), ^{
+        Mark(@"restore: main thread reached");
         NSDictionary *latest;
         @synchronized (self) { latest = self->_pending; self->_pending = nil; }
         if (latest) [self restorePlugin:latest];

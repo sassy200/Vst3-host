@@ -55,6 +55,9 @@ struct PluginView: View {
                 }
                 Button("Import .vst3…") { importing = true }
             }
+            if let error = model.unit.loadError {
+                Text(error).font(.caption).foregroundColor(.red).textSelection(.enabled)
+            }
             if let editor = model.editor {
                 EditorView(content: editor).id(ObjectIdentifier(editor))
             } else {

@@ -88,6 +88,18 @@ FORWARDING
 SHIM @interface NSOpenGLView : NSView @end
 @implementation NSOpenGLView @end
 
+// AppKit's ordered insert. JUCE sends it to the host's own plain views as well as to NSViews.
+@implementation UIView (Shim)
+- (void)addSubview:(UIView *)view positioned:(NSInteger)place relativeTo:(UIView *)other {
+    BOOL below = place < 0;
+    if (other && other != view && other.superview == self) {
+        if (below) [self insertSubview:view belowSubview:other];
+        else [self insertSubview:view aboveSubview:other];
+    } else if (below) [self insertSubview:view atIndex:0];
+    else [self addSubview:view];
+}
+@end
+
 // view.window is a real UIWindow; answer the screen conversions and ignore other AppKit-only messages.
 @implementation UIWindow (Shim)
 FORWARDING

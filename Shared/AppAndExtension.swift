@@ -18,12 +18,14 @@ final class AudioUnitViewController: AUViewController, AUAudioUnitFactory {
     private func attach() {
         guard isViewLoaded, !shown, let u = unit else { return }
         shown = true
+        u.note("ui: attaching")
         let h = UIHostingController(rootView: PluginView(model: Model(unit: u)))
         addChild(h)
         h.view.frame = view.bounds
         h.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         view.addSubview(h.view)
         h.didMove(toParent: self)
+        u.note("ui: attached")
     }
 }
 
