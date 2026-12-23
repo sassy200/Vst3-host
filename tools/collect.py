@@ -26,6 +26,7 @@ DIRECT = [("https://www.tokyodawn.net/labs/Nova/2.2.3/TDR%20Nova.zip", "effects"
           ("https://www.voxengo.com/files/VoxengoSPAN_324_Mac_AU_AAX_VST_setup.dmg", "effects"),
           ("https://www.auburnsounds.com/downloads/Panagement-FREE-2.8.zip", "effects"),
           ("https://klanghelm.com/free/IVGI2dl.php?id=3", "effects", "IVGI.dmg"),
+          ("https://www.auburnsounds.com/downloads/Graillon-FREE-3.2.zip", "effects"),
           # This link has no file name, so one is given.
           ("https://xferrecords.com/product_downloads/24/freeware", "effects", "Install_Xfer_OTT.dmg")]
 INSTALLERS = (".dmg", ".pkg", ".zip")
