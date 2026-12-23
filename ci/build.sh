@@ -22,6 +22,9 @@ setup)
   $XCODEGEN generate
   ;;
 collect)
+  # Installers too large to commit are attached to the latest GitHub release.
+  gh release download --dir BundledPlugins --clobber --pattern '*.dmg' --pattern '*.pkg' --pattern '*.zip' ||
+    echo "::warning::no installers downloaded from the latest release"
   python3 tools/collect.py collect
   ;;
 smoke)
