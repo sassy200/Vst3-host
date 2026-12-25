@@ -1,7 +1,7 @@
 // The Mac screen-refresh signal (CVDisplayLink), driven by a timer, plus the notices that go with it.
 // The function names are listed in COMPAT in tools/plugins.py so that no empty stubs are generated.
 #import "ShimBase.h"
-#import <CoreVideo/CoreVideo.h>
+#import <CoreVideo/CVBase.h>
 #import <mach/mach_time.h>
 #import <objc/runtime.h>
 
