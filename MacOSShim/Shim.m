@@ -1,5 +1,6 @@
 #import "ShimBase.h"
 #import <objc/runtime.h>
+#import <QuartzCore/QuartzCore.h>
 #define SHIM SHIM_EXPORT
 
 static NSMethodSignature *AnySig(void) { return [NSMethodSignature signatureWithObjCTypes:"@@:"]; }
@@ -42,7 +43,7 @@ SHIM @interface NSEvent : SHStub
 
 // The plug-in's own view class is created at run time as a subclass of this one.
 SHIM @interface NSView : UIView @end
-@implementation NSView { NSTimer *_redraw; }
+@implementation NSView { NSTimer *_redraw; CFTimeInterval _nextRedraw; }
 FORWARDING
 - (instancetype)initWithFrame:(CGRect)r {
     if ((self = [super initWithFrame:r])) { self.opaque = NO; self.backgroundColor = UIColor.clearColor; self.contentMode = UIViewContentModeRedraw; }
@@ -55,11 +56,13 @@ FORWARDING
     if (!self.window) return;
     if (self.superview && ![self.superview isKindOfClass:[NSView class]]) editorRoot = self.superview;
     __weak NSView *weak = self;
-    _redraw = [NSTimer scheduledTimerWithTimeInterval:1.0 / 20 repeats:YES block:^(NSTimer *t) { [weak setNeedsDisplay]; }];
+    _redraw = [NSTimer scheduledTimerWithTimeInterval:1.0 / 20 repeats:YES block:^(NSTimer *t) { [weak timedRedraw]; }];
 }
+- (void)timedRedraw { if (CACurrentMediaTime() >= _nextRedraw) [self setNeedsDisplay]; }
 // AppKit measures from the bottom unless a view says it is flipped; UIKit always measures from the top.
 - (BOOL)isFlipped { return NO; }
 - (void)drawLayer:(CALayer *)layer inContext:(CGContextRef)context {
+    CFTimeInterval start = CACurrentMediaTime();
     CGContextSaveGState(context);
     if (![self isFlipped]) {
         CGContextTranslateCTM(context, 0, CGRectGetMinY(self.bounds) + CGRectGetMaxY(self.bounds));
@@ -67,6 +70,10 @@ FORWARDING
     }
     [super drawLayer:layer inContext:context];
     CGContextRestoreGState(context);
+    // A large window drawn in software can take longer than the timer's interval. Leave the main
+    // thread free for four times as long as the last draw, or touches and loading never get a turn.
+    CFTimeInterval end = CACurrentMediaTime();
+    _nextRedraw = end + 4 * (end - start);
 }
 // Touch positions arrive as window coordinates and need the same flip.
 - (CGPoint)convertPoint:(CGPoint)p fromView:(UIView *)view {

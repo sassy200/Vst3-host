@@ -3,6 +3,8 @@
 #include "Vst3PluginInstance.h"
 #include "pluginterfaces/gui/iplugview.h"
 #include <os/proc.h>
+#include <dlfcn.h>
+#include <mach/mach.h>
 #include <unistd.h>
 #include <mutex>
 #include <thread>
@@ -29,6 +31,60 @@ void Mark(NSString *step) {
 void Crashed(NSException *x) {
     Mark([NSString stringWithFormat:@"CRASH: %@: %@\n%@", x.name, x.reason,
           [[x.callStackSymbols subarrayWithRange:NSMakeRange(0, MIN((NSUInteger)12, x.callStackSymbols.count))] componentsJoinedByString:@"\n"]]);
+}
+// If the main thread stops answering, record where it is stuck: a frozen plug-in cannot report itself.
+void ReportStall(thread_t thread) {
+#if defined(__arm64__)
+    uintptr_t frames[24];
+    int n = 0;
+    // Nothing here may allocate or lock while the thread is suspended: it may hold that lock.
+    if (thread_suspend(thread) != KERN_SUCCESS) return;
+    arm_thread_state64_t s;
+    mach_msg_type_number_t count = ARM_THREAD_STATE64_COUNT;
+    if (thread_get_state(thread, ARM_THREAD_STATE64, (thread_state_t)&s, &count) == KERN_SUCCESS) {
+        frames[n++] = arm_thread_state64_get_pc(s);
+        frames[n++] = arm_thread_state64_get_lr(s);
+        uintptr_t fp = arm_thread_state64_get_fp(s);
+        while (fp && n < 24) {
+            uintptr_t pair[2];
+            vm_size_t got = 0;
+            if (vm_read_overwrite(mach_task_self(), fp, sizeof pair, (vm_address_t)pair, &got) != KERN_SUCCESS) break;
+            frames[n++] = pair[1];
+            if (pair[0] <= fp) break;
+            fp = pair[0];
+        }
+    }
+    thread_resume(thread);
+    NSMutableString *out = [NSMutableString stringWithString:@"HANG: main thread stuck for 8 s at"];
+    for (int i = 0; i < n; i++) {
+        Dl_info info = {};
+        if (!dladdr((const void *)frames[i], &info) || !info.dli_fname) continue;
+        const char *image = strrchr(info.dli_fname, '/');
+        [out appendFormat:@"\n%s %s +%lu", image ? image + 1 : info.dli_fname, info.dli_sname ?: "?",
+            (unsigned long)(frames[i] - (uintptr_t)(info.dli_saddr ?: info.dli_fbase))];
+    }
+    Mark(out);
+#endif
+}
+void WatchMainThread() {
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        dispatch_async(dispatch_get_main_queue(), ^{
+            thread_t main = mach_thread_self();
+            static std::atomic<bool> waiting{false};
+            static int missed = 0;
+            static dispatch_source_t timer = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0,
+                dispatch_get_global_queue(QOS_CLASS_UTILITY, 0));
+            dispatch_source_set_timer(timer, DISPATCH_TIME_NOW, 2 * NSEC_PER_SEC, NSEC_PER_SEC / 10);
+            dispatch_source_set_event_handler(timer, ^{
+                if (waiting) { if (++missed == 4) ReportStall(main); return; }
+                missed = 0;
+                waiting = true;
+                dispatch_async(dispatch_get_main_queue(), ^{ waiting = false; });
+            });
+            dispatch_resume(timer);
+        });
+    });
 }
 struct Engine {
     std::atomic<bool> busy{false};
@@ -79,6 +135,7 @@ struct Frame : Steinberg::IPlugFrame {
     _log = [NSMutableString string];
     _history = [[NSUserDefaults.standardUserDefaults stringArrayForKey:@"steps"] componentsJoinedByString:@"\n"] ?: @"none";
     NSSetUncaughtExceptionHandler(&Crashed);
+    WatchMainThread();
     Mark([NSString stringWithFormat:@"--- started %@", [NSDate date]]);
     AVAudioFormat *f = [[AVAudioFormat alloc] initStandardFormatWithSampleRate:48000 channels:2];
     _outBus = [[AUAudioUnitBus alloc] initWithFormat:f error:e];
