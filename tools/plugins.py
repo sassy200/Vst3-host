@@ -10,6 +10,10 @@ WORK = ROOT / "build" / "plugins"
 SHIMMED = {"AppKit", "Cocoa", "Carbon", "OpenGL", "ApplicationServices", "IOKit", "DiscRecording"}
 # Missing from iOS system libraries; implemented in MacOSShim/Compat.m.
 COMPAT = {"___clear_cache", "_NSAddImage", "_NSLookupSymbolInImage", "_NSAddressOfSymbol", "_NSIsSymbolNameDefinedInImage"}
+# Implemented in MacOSShim/DisplayLink.m.
+COMPAT |= {"_CVDisplayLink" + n for n in (
+    "CreateWithCGDisplay", "CreateWithActiveCGDisplays", "SetOutputCallback", "SetCurrentCGDisplay", "GetCurrentCGDisplay",
+    "Start", "Stop", "IsRunning", "Retain", "Release", "GetNominalOutputVideoRefreshPeriod", "GetActualOutputVideoRefreshPeriod")}
 # AppKit classes that UIKit also defines: stubbing them would be a duplicate definition.
 UIKIT_CLASSES = {"NSShadow", "NSParagraphStyle", "NSMutableParagraphStyle", "NSStringDrawingContext", "NSTextAttachment",
                  "NSLayoutManager", "NSTextContainer", "NSTextStorage", "NSTextTab", "NSLayoutConstraint",
