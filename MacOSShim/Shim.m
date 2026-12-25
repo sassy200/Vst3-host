@@ -50,8 +50,21 @@ FORWARDING
     return self;
 }
 // Mac display links are stubbed, so repaint on a timer while on screen.
+- (void)willMoveToWindow:(UIWindow *)window {
+    [super willMoveToWindow:window];
+    [self tell:@"viewWillMoveToWindow:" with:window];
+}
+// AppKit's names for these differ. JUCE only learns which window it is in from them.
+- (void)tell:(NSString *)name with:(id)argument {
+    SEL s = NSSelectorFromString(name);
+    if (![self respondsToSelector:s]) return;
+    IMP f = [self methodForSelector:s];
+    if ([name hasSuffix:@":"]) ((void (*)(id, SEL, id))f)(self, s, argument);
+    else ((void (*)(id, SEL))f)(self, s);
+}
 - (void)didMoveToWindow {
     [super didMoveToWindow];
+    [self tell:@"viewDidMoveToWindow" with:nil];
     [_redraw invalidate]; _redraw = nil;
     if (!self.window) return;
     if (self.superview && ![self.superview isKindOfClass:[NSView class]]) editorRoot = self.superview;
@@ -158,6 +171,17 @@ SHIM @interface NSScreen : SHStub @end
 - (CGRect)visibleFrame { return UIScreen.mainScreen.bounds; }
 - (CGFloat)backingScaleFactor { return UIScreen.mainScreen.scale; }
 @end
+
+// A real window's screen is a UIScreen, which lacks NSScreen's names.
+static CGRect ScreenFrame(UIScreen *me, SEL cmd) { return me.bounds; }
+static CGFloat ScreenScale(UIScreen *me, SEL cmd) { return me.scale; }
+__attribute__((constructor)) static void NameScreenSizes(void) {
+    const char *rect = @encode(CGRect);
+    NSString *frameTypes = [NSString stringWithFormat:@"%s@:", rect];
+    class_addMethod([UIScreen class], NSSelectorFromString(@"frame"), (IMP)ScreenFrame, frameTypes.UTF8String);
+    class_addMethod([UIScreen class], NSSelectorFromString(@"visibleFrame"), (IMP)ScreenFrame, frameTypes.UTF8String);
+    class_addMethod([UIScreen class], NSSelectorFromString(@"backingScaleFactor"), (IMP)ScreenScale, "d@:");
+}
 
 // A separate Mac window (a pop-up menu) becomes a subview of the editor.
 SHIM @interface NSWindow : SHStub @end
