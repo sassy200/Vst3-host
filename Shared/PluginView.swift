@@ -57,13 +57,32 @@ struct PluginView: View {
     @State private var browsing = false
     @State private var showingInfo = false
     @State private var search = ""
+    /// Plug-ins whose keyboard setting the user has switched away from the default.
+    @AppStorage("keyboardToggled") private var toggled = ""
+
+    /// These draw a keyboard of their own, so ours starts hidden.
+    private static let ownKeyboard: Set<String> = ["Vital", "Dexed"]
+    private var toggledNames: Set<String> { Set(toggled.split(separator: "|").map(String.init)) }
+    private var wantsKeyboard: Bool {
+        let name = model.current?.name ?? ""
+        return Self.ownKeyboard.contains(name) == toggledNames.contains(name)
+    }
+    // The sliders page has no other way to play, so it always gets the keyboard.
+    private var showsKeyboard: Bool { model.kind == "instruments" && (model.editor == nil || wantsKeyboard) }
+
+    private func toggleKeyboard() {
+        guard let name = model.current?.name else { return }
+        var names = toggledNames
+        if names.remove(name) == nil { names.insert(name) }
+        toggled = names.sorted().joined(separator: "|")
+    }
 
     var body: some View {
         VStack(spacing: 0) {
             header
             if let error = model.unit.loadError { banner(error) }
             content.frame(maxWidth: .infinity, maxHeight: .infinity)
-            if model.kind == "instruments" { Keyboard(unit: model.unit) }
+            if showsKeyboard { Keyboard(unit: model.unit) }
         }
         .background(Theme.background.ignoresSafeArea())
         .preferredColorScheme(.dark)
@@ -92,6 +111,12 @@ struct PluginView: View {
                 }
                 .pickerStyle(.segmented)
                 .frame(width: 170)
+            }
+            if model.kind == "instruments" && model.editor != nil {
+                Button(action: toggleKeyboard) {
+                    Image(systemName: "pianokeys").font(.title3).opacity(wantsKeyboard ? 1 : 0.4)
+                }
+                .accessibilityLabel(wantsKeyboard ? "Hide keyboard" : "Show keyboard")
             }
             Button { model.refresh(); showingInfo = true } label: { Image(systemName: "info.circle").font(.title3) }
         }
@@ -294,10 +319,10 @@ struct Keyboard: View {
     @State private var octave = 4
     var body: some View {
         HStack(spacing: 8) {
-            VStack(spacing: 6) {
-                Button { octave = min(octave + 1, 7) } label: { Image(systemName: "plus").frame(width: 36, height: 30) }
+            HStack(spacing: 4) {
+                Button { octave = max(octave - 1, 1) } label: { Image(systemName: "minus").frame(width: 20, height: 28) }
                 Text("C\(octave)").font(.caption.monospacedDigit())
-                Button { octave = max(octave - 1, 1) } label: { Image(systemName: "minus").frame(width: 36, height: 30) }
+                Button { octave = min(octave + 1, 7) } label: { Image(systemName: "plus").frame(width: 20, height: 28) }
             }
             .buttonStyle(.bordered)
             HStack(spacing: 2) {
@@ -305,8 +330,9 @@ struct Keyboard: View {
             }
             .id(octave)
         }
-        .frame(height: 100)
-        .padding(8)
+        .frame(height: 48)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 4)
     }
 }
 
