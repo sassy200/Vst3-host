@@ -31,16 +31,20 @@ def callers(pattern):
     return found
 
 print(f"PROBE functions: {len(bodies)}")
-engine = callers(r"^__ZN4bgfx(4init|5reset|5frame|11setViewRect|15setPlatformData|11renderFrame)E")
+engine = callers(r"^__ZN4bgfx(4init|5reset|5frame|11setViewRect|15setPlatformData|11renderFrame|17createFrameBuffer)E")
 ours = {f: c for f, c in engine.items() if not f.startswith("__ZN4bgfx")}
 for f, c in list(ours.items())[:20]:
     print("PROBE uses " + " | ".join(demangle([f] + sorted(c))))
 for f in list(ours)[:8]:
     above = callers("^" + re.escape(f) + "$")
     print("PROBE called by " + " | ".join(demangle([f] + list(above)[:8])))
-budget = 700
-for f in list(ours)[:6]:
-    body = bodies[f][:min(180, budget)]
+names = dict(zip(bodies, demangle(list(bodies))))
+wanted = [f for f in bodies if f in ours or names[f].startswith("Renderer::")]
+budget = 2500
+for f in wanted:
+    body = bodies[f][:min(900, budget)]
     budget -= len(body)
-    print("PROBE code of " + demangle([f])[0])
+    if not body:
+        break
+    print(f"PROBE code of {names[f]} ({len(bodies[f])} instructions)")
     print("\n".join(demangle(body)))

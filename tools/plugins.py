@@ -37,6 +37,18 @@ def tbd_tokens(sdk, lib, cache={}):
         cache[lib] = set(re.findall(r"[A-Za-z0-9_$]+", p.read_text())) if p.exists() else None
     return cache[lib]
 
+def system_symbols(sdk, cache={}):
+    """What iOS's own C library exports. A Mac binary can import these through a framework we
+    replace (ApplicationServices, say), and an empty stub would then take the real function's place."""
+    if sdk not in cache:
+        lib = Path(sdk) / "usr/lib"
+        cache[sdk] = {t for p in [*lib.glob("libSystem*.tbd"), *lib.glob("system/*.tbd")]
+                      for t in re.findall(r"[A-Za-z0-9_$]+", p.read_text())}
+        missing = {"_exp2", "_log2", "_modff"} - cache[sdk]
+        if missing:
+            raise SystemExit(f"cannot read the iOS C library's exports, missing {sorted(missing)}")
+    return cache[sdk]
+
 def analyse(exe, sdk, have):
     stubs, flat = set(), set()
     for line in run("xcrun", "otool", "-arch", "arm64", "-L", str(exe)).splitlines()[1:]:
@@ -53,7 +65,7 @@ def analyse(exe, sdk, have):
         if not m:
             continue
         sym, lib = m.groups()
-        if sym in COMPAT:
+        if sym in COMPAT or (lib in SHIMMED | {"AudioUnit"} and sym in system_symbols(sdk)):
             flat.add(sym)
             continue
         if lib == "AudioUnit":
