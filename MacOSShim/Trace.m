@@ -73,7 +73,33 @@ __attribute__((ns_returns_retained)) static id SHReflect(id self, SEL cmd, id de
     Result(@"pipeline", made, e); if (error) *error = e; return made;
 }
 
+// ---- What a plug-in's web requests did. The query is left out: it can carry a login token.
+static void Report(NSURLSessionTask *task, int seconds) {
+    NSURL *url = task.originalRequest.URL;
+    NSHTTPURLResponse *reply = (NSHTTPURLResponse *)task.response;
+    NSInteger status = [reply isKindOfClass:[NSHTTPURLResponse class]] ? reply.statusCode : 0;
+    Trace([NSString stringWithFormat:@"net %ds: %@%@ state %ld status %ld got %lld bytes %@", seconds, url.host, url.path,
+        (long)task.state, (long)status, task.countOfBytesReceived, task.error.localizedDescription ?: @""]);
+}
+static void WatchRequests(void) {
+    NSURLSession *session = [NSURLSession sessionWithConfiguration:NSURLSessionConfiguration.ephemeralSessionConfiguration];
+    NSURLSessionTask *sample = [session dataTaskWithURL:[NSURL URLWithString:@"https://localhost"]];
+    SEL s = @selector(resume);
+    Method m = class_getInstanceMethod(object_getClass(sample), s);
+    [session invalidateAndCancel];
+    if (!m) return;
+    void (*old)(id, SEL) = (void (*)(id, SEL))method_getImplementation(m);
+    class_replaceMethod(object_getClass(sample), s, imp_implementationWithBlock(^(NSURLSessionTask *task) {
+        old(task, s);
+        for (NSNumber *after in @[@5, @30])
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, after.intValue * NSEC_PER_SEC), dispatch_get_global_queue(0, 0), ^{
+                Report(task, after.intValue);
+            });
+    }), method_getTypeEncoding(m));
+}
+
 __attribute__((constructor)) static void StartTracing(void) {
+    WatchRequests();
     Class view = NSClassFromString(@"NSView");
     SEL setLayer = NSSelectorFromString(@"setLayer:");
     __block IMP oldSetLayer = Swap(view, setLayer, imp_implementationWithBlock(^(id me, CALayer *layer) {
