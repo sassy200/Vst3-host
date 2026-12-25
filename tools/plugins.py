@@ -65,7 +65,12 @@ def analyse(exe, sdk, have):
         if not m:
             continue
         sym, lib = m.groups()
-        if sym in COMPAT or (lib in SHIMMED | {"AudioUnit"} and sym in system_symbols(sdk)):
+        if sym in COMPAT:
+            flat.add(sym)
+            continue
+        if lib != "libSystem" and sym in system_symbols(sdk) and (
+                lib in SHIMMED | {"AudioUnit"} or sym not in (tbd_tokens(sdk, lib) or set())):
+            print(f"system {sym} imported via {lib}", flush=True)
             flat.add(sym)
             continue
         if lib == "AudioUnit":
