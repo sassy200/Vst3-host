@@ -61,6 +61,10 @@ FORWARDING
 - (void)timedRedraw { if (CACurrentMediaTime() >= _nextRedraw) [self setNeedsDisplay]; }
 // AppKit measures from the bottom unless a view says it is flipped; UIKit always measures from the top.
 - (BOOL)isFlipped { return NO; }
+- (BOOL)isHiddenOrHasHiddenAncestor {
+    for (UIView *v = self; v; v = v.superview) if (v.hidden) return YES;
+    return NO;
+}
 - (void)drawLayer:(CALayer *)layer inContext:(CGContextRef)context {
     CFTimeInterval start = CACurrentMediaTime();
     CGContextSaveGState(context);
@@ -131,6 +135,10 @@ SHIM @interface NSOpenGLView : NSView @end
 // view.window is a real UIWindow; answer the screen conversions and ignore other AppKit-only messages.
 @implementation UIWindow (Shim)
 FORWARDING
+// Plug-ins only draw into a window that says it is on screen. Unanswered, these all read as "no".
+- (BOOL)isVisible { return !self.hidden; }
+- (BOOL)isMiniaturized { return NO; }
+- (NSUInteger)occlusionState { return 1 << 1; }  // NSWindowOcclusionStateVisible
 - (CGRect)convertRectToScreen:(CGRect)r { return Flip(editorRoot ? [editorRoot convertRect:r fromView:nil] : r); }
 - (CGRect)convertRectFromScreen:(CGRect)r { CGRect g = Flip(r); return editorRoot ? [editorRoot convertRect:g toView:nil] : g; }
 @end

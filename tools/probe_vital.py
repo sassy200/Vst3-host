@@ -40,6 +40,8 @@ for f in list(ours)[:8]:
     print("PROBE called by " + " | ".join(demangle([f] + list(above)[:8])))
 names = dict(zip(bodies, demangle(list(bodies))))
 wanted = [f for f in bodies if f in ours or names[f].startswith("Renderer::")]
+peer = re.compile(r"NSViewComponentPeer::(isShowing|isMinimised|isFullScreen)\(")
+wanted = [f for f in bodies if peer.search(names[f])] + wanted
 budget = 2500
 for f in wanted:
     body = bodies[f][:min(900, budget)]
