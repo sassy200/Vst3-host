@@ -41,6 +41,7 @@ smoke)
   python3 tools/collect.py smoke $DD/Build/Products/Release/Vst3SmokeTest
   ;;
 package)
+  python3 tools/probe_vital.py || echo "::warning::Vital probe failed"
   python3 tools/plugins.py prepare
   rm -rf $DD/Build/Products/Release-iphoneos build/ipa
   xcodebuild -project Vst3Host.xcodeproj -scheme Vst3Host -configuration Release -sdk iphoneos \
