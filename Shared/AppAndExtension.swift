@@ -2,6 +2,21 @@ import SwiftUI
 import AVFoundation
 import CoreAudioKit
 
+// Shows a link a plug-in asked to open. Extensions may not launch Safari, so there it is offered for copying.
+private func watchLinks(_ vc: UIViewController) {
+    NotificationCenter.default.addObserver(forName: Notification.Name("SHOpenLink"), object: nil, queue: .main) { [weak vc] note in
+        guard let vc = vc, vc.view.window != nil, vc.presentedViewController == nil, let url = note.object as? URL else { return }
+        #if APPEX
+        let alert = UIAlertController(title: "Plug-in link", message: url.absoluteString, preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "Copy", style: .default) { _ in UIPasteboard.general.url = url })
+        alert.addAction(UIAlertAction(title: "Close", style: .cancel))
+        vc.present(alert, animated: true)
+        #else
+        UIApplication.shared.open(url)
+        #endif
+    }
+}
+
 final class AudioUnitViewController: AUViewController, AUAudioUnitFactory {
     private var unit: HostAudioUnit?
     private var pill: ViewPill?
@@ -17,7 +32,11 @@ final class AudioUnitViewController: AUViewController, AUAudioUnitFactory {
         DispatchQueue.main.async { self.attach() }
         return u
     }
-    override func viewDidLoad() { super.viewDidLoad(); attach() }
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        watchLinks(self)
+        attach()
+    }
     private func attach() {
         guard isViewLoaded, pill == nil, let u = unit else { return }
         u.note("ui: attaching")
@@ -61,6 +80,7 @@ final class RootViewController: UIViewController {
     override var editingInteractionConfiguration: UIEditingInteractionConfiguration { .none }
     override func viewDidLoad() {
         super.viewDidLoad()
+        watchLinks(self)
         pill = embedPluginView(model, in: self)
     }
 }
