@@ -43,6 +43,11 @@ smoke)
   python3 tools/collect.py smoke $DD/Build/Products/Release/Vst3SmokeTest
   ;;
 package)
+  # Temporary: show what OTT and SPAN do around the Mac calls now answered by the shim.
+  for f in build/collected/*/{OTT,SPAN}.vst3/Contents/MacOS/*; do
+    echo "== $f"
+    xcrun otool -arch arm64 -tV "$f" | grep -B6 -A14 'symbol stub for: _CGEventCreate$' | head -80 || true
+  done
   python3 tools/probe_vital.py || echo "::warning::Vital probe failed"
   python3 tools/plugins.py prepare
   rm -rf $DD/Build/Products/Release-iphoneos build/ipa

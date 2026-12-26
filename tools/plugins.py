@@ -16,6 +16,10 @@ COMPAT |= {"_CVDisplayLink" + n for n in (
     "Start", "Stop", "IsRunning", "Retain", "Release", "GetNominalOutputVideoRefreshPeriod", "GetActualOutputVideoRefreshPeriod")}
 # Carbon timers, which some plug-ins redraw from: implemented in MacOSShim/Timers.m.
 COMPAT |= {"_GetMainEventLoop", "_InstallEventLoopTimer", "_RemoveEventLoopTimer"}
+# Quartz events and Carbon folders, where an empty stub makes a plug-in release a null object and crash:
+# implemented in MacOSShim/Compat.m. _CFURLCreateFromFSRef is renamed by the patcher to reach the shim.
+COMPAT |= {"_CGEventCreate", "_CGEventCreateMouseEvent", "_CGEventGetLocation", "_CGDisplayBounds",
+           "_FSFindFolder", "_CFURLCreateFromFSRef"}
 # AppKit classes that UIKit also defines: stubbing them would be a duplicate definition.
 UIKIT_CLASSES = {"NSShadow", "NSParagraphStyle", "NSMutableParagraphStyle", "NSStringDrawingContext", "NSTextAttachment",
                  "NSLayoutManager", "NSTextContainer", "NSTextStorage", "NSTextTab", "NSLayoutConstraint",

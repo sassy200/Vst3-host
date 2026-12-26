@@ -37,6 +37,11 @@ bool thinArm64(Bytes &b) {
     return h.magic == MH_MAGIC_64 && h.cputype == CPU_TYPE_ARM64;
 }
 
+// A function iOS also has, under a name only the shim answers. Both names are the same length.
+void rename(uint8_t *at, const std::string &name) {
+    if (name == "_CFURLCreateFromFSRef") memcpy(at, "_SHURLCreateFromFSRef", name.size());
+}
+
 // dyld rejects duplicate load paths, so each redirected library gets a distinct spelling.
 std::string mapPath(const std::string &p, int &shimCount) {
     static const char *gone[] = {"/AppKit.framework", "/Cocoa.framework", "/Carbon.framework", "/OpenGL.framework",
@@ -67,6 +72,7 @@ void retarget(Bytes &b, uint32_t off, uint32_t size, const std::set<std::string>
         if (s >= size) continue;
         std::string name((const char *)base + s, strnlen((const char *)base + s, size - s));
         if (!flat.count(name)) continue;
+        rename(base + s, name);
         base[at] = 0xFE;  // BIND_SPECIAL_DYLIB_FLAT_LOOKUP (-2)
         if (h.imports_format == 3) base[at + 1] = 0xFF;
     }
@@ -117,6 +123,10 @@ bool rebind(const Bytes &in, const std::set<std::string> &flat, bool lazy, Bytes
             ordinalAt = out.size(); forced = false;
         }
         out.insert(out.end(), in.begin() + i, in.begin() + end);
+        if (op == BIND_OPCODE_SET_SYMBOL_TRAILING_FLAGS_IMM) {
+            std::string name((const char *)in.data() + i + 1);
+            if (flat.count(name)) rename(out.data() + out.size() - (end - i) + 1, name);
+        }
         i = end;
     }
     return true;
