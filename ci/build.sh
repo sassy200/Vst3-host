@@ -26,12 +26,6 @@ collect)
   gh release download --dir BundledPlugins --clobber --pattern '*.dmg' --pattern '*.pkg' --pattern '*.zip' ||
     echo "::warning::no installers downloaded from the latest release"
   python3 tools/collect.py collect
-  # Pianoteq is left out of the app.
-  python3 - <<'PY'
-import json, pathlib
-f = pathlib.Path("build/collected/manifest.json")
-f.write_text(json.dumps([p for p in json.loads(f.read_text()) if "pianoteq" not in p["key"].lower()], indent=1))
-PY
   ;;
 smoke)
   # Runs on the unpatched bundles: macOS cannot dlopen a PLATFORM_IOS binary.
