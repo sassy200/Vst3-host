@@ -150,6 +150,18 @@ struct Frame : Steinberg::IPlugFrame {
     if ([app.pathExtension isEqualToString:@"appex"]) app = app.stringByDeletingLastPathComponent.stringByDeletingLastPathComponent;
     NSString *surge = [app stringByAppendingPathComponent:@"SurgeData"];
     if ([NSFileManager.defaultManager fileExistsAtPath:surge]) setenv("SURGE_DATA_HOME", surge.fileSystemRepresentation, 1);
+    // Files a Mac installer would put in Application Support, such as VOCALETTE's voice models, also sit in
+    // the app. Link them into place, again each time because the app's path changes when it is reinstalled.
+    NSFileManager *files = NSFileManager.defaultManager;
+    NSString *shipped = [app stringByAppendingPathComponent:@"SupportData"];
+    NSString *support = NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory, NSUserDomainMask, YES).firstObject;
+    for (NSString *item in [files enumeratorAtPath:shipped].allObjects) {
+        if (item.pathComponents.count != 3) continue;  // maker / product / folder
+        NSString *link = [support stringByAppendingPathComponent:item];
+        [files createDirectoryAtPath:link.stringByDeletingLastPathComponent withIntermediateDirectories:YES attributes:nil error:NULL];
+        if ([files destinationOfSymbolicLinkAtPath:link error:NULL]) [files removeItemAtPath:link error:NULL];
+        [files createSymbolicLinkAtPath:link withDestinationPath:[shipped stringByAppendingPathComponent:item] error:NULL];
+    }
     Mark([NSString stringWithFormat:@"--- started %@", [NSDate date]]);
     AVAudioFormat *f = [[AVAudioFormat alloc] initStandardFormatWithSampleRate:48000 channels:2];
     _outBus = [[AUAudioUnitBus alloc] initWithFormat:f error:e];

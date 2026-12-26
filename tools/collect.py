@@ -8,6 +8,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "build" / "collected"
 DOWNLOADS = ROOT / "build" / "downloads"
+SUPPORT = ROOT / "build" / "support"
 REFERENCE = [("asb2m10/dexed", "instruments"),
              ("jatinchowdhury18/AnalogTapeModel", "effects"),
              # None: the smoke test works out whether each one is an instrument or an effect.
@@ -77,6 +78,11 @@ def walk(tree, kind, depth):
             payload = here / d / "Contents" / "Resources" / "payload"
             if d.endswith(".app") and payload.is_dir():
                 walk(payload, kind, depth)
+                # VOCALETTE's installer also puts these in Application Support; ci/build.sh ships them.
+                if (payload / "VOCALETTE.vst3").is_dir():
+                    for extra in ("models", "dictionaries", "licences"):
+                        if (payload / extra).is_dir():
+                            shutil.copytree(payload / extra, SUPPORT / "13x Audio" / "VOCALETTE" / extra, dirs_exist_ok=True)
             if d.endswith((".vst3", ".vst", ".component", ".aaxplugin", ".app")) or d == "__MACOSX":
                 dirs.remove(d)
         for f in files:
@@ -146,6 +152,7 @@ def fetch(url, name=None):
 def collect():
     shutil.rmtree(OUT, ignore_errors=True)
     OUT.mkdir(parents=True)
+    shutil.rmtree(SUPPORT, ignore_errors=True)
     bundled = ROOT / "BundledPlugins"
     for sub in ("", "instruments", "effects"):
         for p in sorted((bundled / sub).glob("*")):

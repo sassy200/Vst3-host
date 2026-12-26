@@ -68,6 +68,15 @@ package)
   rm -rf $APP/SurgeData/patches_3rdparty $APP/SurgeData/wavetables_3rdparty
   test -d $APP/SurgeData/patches_factory
 
+  # What the plug-ins' own installers would put in Application Support (see Native/HostAudioUnit.mm).
+  if [ -d build/support ]; then
+    mkdir -p $APP/SupportData
+    cp -R build/support/. $APP/SupportData/
+    du -sh $APP/SupportData
+  else
+    echo "::warning::VOCALETTE's voice models were not found in its download"
+  fi
+
   # App icon: drawn here, compiled into the app and named in its Info.plist.
   ICONS=build/Assets.xcassets/AppIcon.appiconset
   mkdir -p $ICONS
