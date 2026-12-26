@@ -183,6 +183,15 @@ __attribute__((constructor)) static void NameScreenSizes(void) {
     class_addMethod([UIScreen class], NSSelectorFromString(@"backingScaleFactor"), (IMP)ScreenScale, "d@:");
 }
 
+// JUCE brings a view to the front, as it does when one is first touched, by handing its parent the
+// reordered list through AppKit's setSubviews:. UIView has no such method.
+@interface UIView (ShimReorder) @end
+@implementation UIView (ShimReorder)
+- (void)setSubviews:(NSArray<UIView *> *)views {
+    for (UIView *v in views) [self bringSubviewToFront:v];
+}
+@end
+
 // A separate Mac window (a pop-up menu) becomes a subview of the editor.
 SHIM @interface NSWindow : SHStub @end
 @implementation NSWindow { UIView *_content; CGRect _frame; }
@@ -205,11 +214,6 @@ SHIM @interface NSWindow : SHStub @end
 - (void)show {
     UIView *root = editorRoot;
     if (!root || !_content) return;
-    // JUCE reorders sibling views with AppKit's setSubviews:, which UIView may not have.
-    if (![root respondsToSelector:NSSelectorFromString(@"setSubviews:")])
-        class_addMethod([root class], NSSelectorFromString(@"setSubviews:"), imp_implementationWithBlock(^(UIView *me, NSArray *views) {
-            for (UIView *v in views) [me bringSubviewToFront:v];
-        }), "v@:@");
     [root addSubview:_content];
     [self place];
 }
