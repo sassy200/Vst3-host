@@ -73,29 +73,50 @@ __attribute__((ns_returns_retained)) static id SHReflect(id self, SEL cmd, id de
     Result(@"pipeline", made, e); if (error) *error = e; return made;
 }
 
+// Vital writes each pack's address and any install error here. Queries are cut off: they can carry a token.
+static void VitalLog(void) {
+    NSString *music = NSSearchPathForDirectoriesInDomains(NSMusicDirectory, NSUserDomainMask, YES).firstObject;
+    NSString *text = [NSString stringWithContentsOfFile:[music stringByAppendingPathComponent:@"Vital/errors.txt"]
+        encoding:NSUTF8StringEncoding error:NULL];
+    NSArray<NSString *> *lines = [text componentsSeparatedByCharactersInSet:NSCharacterSet.newlineCharacterSet];
+    for (NSUInteger i = lines.count > 6 ? lines.count - 6 : 0; i < lines.count; i++) {
+        NSString *line = [lines[i] componentsSeparatedByString:@"?"].firstObject;
+        if (line.length) Trace([@"vital log: " stringByAppendingString:line]);
+    }
+}
+
 // ---- What a plug-in's web requests did. The query is left out: it can carry a login token.
 static void Report(NSURLSessionTask *task, int seconds) {
     NSURL *url = task.originalRequest.URL;
     NSHTTPURLResponse *reply = (NSHTTPURLResponse *)task.response;
     NSInteger status = [reply isKindOfClass:[NSHTTPURLResponse class]] ? reply.statusCode : 0;
-    Trace([NSString stringWithFormat:@"net %ds: %@%@ state %ld status %ld got %lld bytes %@", seconds, url.host, url.path,
-        (long)task.state, (long)status, task.countOfBytesReceived, task.error.localizedDescription ?: @""]);
+    Trace([NSString stringWithFormat:@"net %ds: %@%@ state %ld status %ld got %lld bytes %@ %@", seconds, url.host, url.path,
+        (long)task.state, (long)status, task.countOfBytesReceived, NSStringFromClass([task class]),
+        task.error.localizedDescription ?: @""]);
+    VitalLog();
 }
-static void WatchRequests(void) {
-    NSURLSession *session = [NSURLSession sessionWithConfiguration:NSURLSessionConfiguration.ephemeralSessionConfiguration];
-    NSURLSessionTask *sample = [session dataTaskWithURL:[NSURL URLWithString:@"https://localhost"]];
+static void Watch(Class c) {
     SEL s = @selector(resume);
-    Method m = class_getInstanceMethod(object_getClass(sample), s);
-    [session invalidateAndCancel];
+    Method m = c ? class_getInstanceMethod(c, s) : NULL;
     if (!m) return;
     void (*old)(id, SEL) = (void (*)(id, SEL))method_getImplementation(m);
-    class_replaceMethod(object_getClass(sample), s, imp_implementationWithBlock(^(NSURLSessionTask *task) {
+    class_replaceMethod(c, s, imp_implementationWithBlock(^(NSURLSessionTask *task) {
         old(task, s);
         for (NSNumber *after in @[@5, @30])
             dispatch_after(dispatch_time(DISPATCH_TIME_NOW, after.intValue * NSEC_PER_SEC), dispatch_get_global_queue(0, 0), ^{
                 Report(task, after.intValue);
             });
     }), method_getTypeEncoding(m));
+}
+static void WatchRequests(void) {
+    NSURLSession *session = [NSURLSession sessionWithConfiguration:NSURLSessionConfiguration.ephemeralSessionConfiguration];
+    NSURLSessionTask *sample = [session dataTaskWithURL:[NSURL URLWithString:@"https://localhost"]];
+    Class data = object_getClass(sample);
+    [session invalidateAndCancel];
+    Watch(data);
+    // File downloads use their own task classes, with and without a background session.
+    Watch(NSClassFromString(@"__NSCFLocalDownloadTask"));
+    Watch(NSClassFromString(@"__NSCFBackgroundDownloadTask"));
 }
 
 __attribute__((constructor)) static void StartTracing(void) {
