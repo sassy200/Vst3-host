@@ -52,7 +52,7 @@ static char HostedLayer;
 - (void)keyUp:(id)event {}
 @end
 
-// ---- Typing: double-tap shows the keyboard and each key reaches the plug-in as a Mac key event.
+// ---- Typing, off unless switched on in the info popover: double-tap then shows the keyboard and each key reaches the plug-in as a Mac key event.
 @interface SHKeyEvent : NSEvent
 @property (copy) NSString *characters;
 @property (copy) NSString *charactersIgnoringModifiers;
@@ -99,6 +99,8 @@ static char HostedLayer;
 - (void)sh_touchesEnded:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
     [self sh_touchesEnded:touches withEvent:event];  // the original, after the exchange
     if (touches.anyObject.phase != UITouchPhaseEnded || touches.anyObject.tapCount != 2) return;
+    // Knobs are often double-tapped to reset them, so typing has to be asked for.
+    if (![NSUserDefaults.standardUserDefaults boolForKey:@"typingKeyboard"]) return;
     UIView *root = self;
     while ([root isKindOfClass:[NSView class]] && root.superview) root = root.superview;
     SHKeys *keys = nil;

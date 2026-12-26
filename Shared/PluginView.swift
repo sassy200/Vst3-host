@@ -287,6 +287,7 @@ struct InfoPanel: View {
     /// Closes the popover, then opens the plug-in list.
     let choose: () -> Void
     @AppStorage("keyboardToggled") private var toggled = ""
+    @AppStorage("typingKeyboard") private var typing = false
     @State private var copied = false
 
     var body: some View {
@@ -317,6 +318,14 @@ struct InfoPanel: View {
                         .padding(.horizontal, 12).padding(.vertical, 8)
                         .card()
                 }
+                Toggle(isOn: $typing) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Typing keyboard")
+                        Text("Double-tap a text box in the plug-in to type").font(.caption2).foregroundColor(.secondary)
+                    }
+                }
+                .padding(.horizontal, 12).padding(.vertical, 8)
+                .card()
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {
                         Text("DIAGNOSTICS").font(.system(.caption2, design: .monospaced)).tracking(2).foregroundColor(.secondary)
