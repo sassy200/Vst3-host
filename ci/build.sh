@@ -43,6 +43,10 @@ smoke)
   python3 tools/collect.py smoke $DD/Build/Products/Release/Vst3SmokeTest
   ;;
 package)
+  # Temporary: show what OTT calls while finding its settings file.
+  for f in build/collected/*/OTT.vst3/Contents/MacOS/*; do
+    xcrun otool -arch arm64 -tV "$f" | awk '/^__ZN12PrefsManager(12getPrefsFileEv|7StartupEv):/{p=1;n=0} p{print; n++} n>90{p=0}' || true
+  done
   python3 tools/probe_vital.py || echo "::warning::Vital probe failed"
   python3 tools/plugins.py prepare
   rm -rf $DD/Build/Products/Release-iphoneos build/ipa
