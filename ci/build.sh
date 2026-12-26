@@ -26,14 +26,14 @@ collect)
   gh release download --dir BundledPlugins --clobber --pattern '*.dmg' --pattern '*.pkg' --pattern '*.zip' ||
     echo "::warning::no installers downloaded from the latest release"
   python3 tools/collect.py collect
-  # Who signed the Pianoteq download, and what it ships beside its program.
-  for b in build/collected/*/Pianoteq*.vst3; do
-    [ -d "$b" ] || continue
-    find "$b" -name '*.dylib' -o -type f -path '*MacOS*'
-    codesign --verify --deep --strict --verbose=2 "$b" 2>&1 || true
-    codesign -dv --verbose=2 "$b" 2>&1 || true
-    find "$b" -name '*.dylib' -exec codesign -dv --verbose=2 {} \; 2>&1 || true
-  done
+  # Pianoteq is left out: the copy on the release is not signed by its maker and carries an added library.
+  # Delete it before anything loads it.
+  rm -rf build/collected/*/Pianoteq*.vst3
+  python3 - <<'PY'
+import json, pathlib
+f = pathlib.Path("build/collected/manifest.json")
+f.write_text(json.dumps([p for p in json.loads(f.read_text()) if "pianoteq" not in p["key"].lower()], indent=1))
+PY
   ;;
 smoke)
   # Runs on the unpatched bundles: macOS cannot dlopen a PLATFORM_IOS binary.
