@@ -2,8 +2,14 @@ import SwiftUI
 import AVFoundation
 import CoreAudioKit
 
-// Shows a link a plug-in asked to open. Extensions may not launch Safari, so there it is offered for copying.
-private func watchLinks(_ vc: UIViewController) {
+// Shows what a plug-in asks for: its file pickers, and links. Extensions may not launch Safari, so there
+// a link is offered for copying.
+private func watchPlugin(_ vc: UIViewController) {
+    NotificationCenter.default.addObserver(forName: Notification.Name("SHPresent"), object: nil, queue: .main) { [weak vc] note in
+        guard let vc = vc, vc.view.window != nil, vc.presentedViewController == nil,
+              let picker = note.object as? UIViewController, picker.presentingViewController == nil else { return }
+        vc.present(picker, animated: true)
+    }
     NotificationCenter.default.addObserver(forName: Notification.Name("SHOpenLink"), object: nil, queue: .main) { [weak vc] note in
         guard let vc = vc, vc.view.window != nil, vc.presentedViewController == nil, let url = note.object as? URL else { return }
         #if APPEX
@@ -35,7 +41,7 @@ final class AudioUnitViewController: AUViewController, AUAudioUnitFactory {
     }
     override func viewDidLoad() {
         super.viewDidLoad()
-        watchLinks(self)
+        watchPlugin(self)
         attach()
     }
     private func attach() {
@@ -82,7 +88,7 @@ final class RootViewController: UIViewController {
     override var editingInteractionConfiguration: UIEditingInteractionConfiguration { .none }
     override func viewDidLoad() {
         super.viewDidLoad()
-        watchLinks(self)
+        watchPlugin(self)
         pill = embedPluginView(model, in: self)
     }
 }

@@ -32,8 +32,9 @@ def run(*a):
     return r.stdout
 
 def handwritten():
-    text = (ROOT / "MacOSShim" / "Shim.m").read_text()
-    classes = re.findall(r"@implementation (\w+)", text)
+    text = "\n".join(p.read_text() for p in sorted((ROOT / "MacOSShim").glob("*.m")) if p.name != "Generated.m")
+    # Categories are left out: they add to a class but do not define it.
+    classes = re.findall(r"@implementation (\w+)\b(?!\s*\()", text)
     names = {p + n for n in classes for p in ("_OBJC_CLASS_$_", "_OBJC_METACLASS_$_")}
     return names | {"_NSApp"} | {"_" + n for n in re.findall(r"^SHIM .*?(\w+)\(void\)", text, re.M)}
 
