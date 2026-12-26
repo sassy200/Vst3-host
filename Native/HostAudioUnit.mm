@@ -178,7 +178,7 @@ struct Frame : Steinberg::IPlugFrame {
 - (NSString *)pluginPath { return _path; }
 - (HostTelemetry)telemetry {
     uint64_t last = _engine.rendered.load();
-    BOOL running = last && (mach_absolute_time() - last) * _engine.secondsPerTick < 1;
+    bool running = last && (mach_absolute_time() - last) * _engine.secondsPerTick < 1;
     uint32_t frames = _engine.frames.load();
     return (HostTelemetry){running ? _engine.load.load() : 0, _outBus.format.sampleRate,
                            frames ?: (uint32_t)self.maximumFramesToRender, running};

@@ -7,7 +7,7 @@ typedef struct {
     double load;        ///< This plug-in's processing time as a fraction of the time one buffer lasts.
     double sampleRate;
     uint32_t frames;    ///< Size of the last buffer rendered.
-    BOOL running;       ///< Audio was rendered within the last second.
+    bool running;       ///< Audio was rendered within the last second.
 } HostTelemetry;
 
 @interface HostAudioUnit : AUAudioUnit
