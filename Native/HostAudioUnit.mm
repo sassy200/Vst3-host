@@ -145,6 +145,11 @@ struct Frame : Steinberg::IPlugFrame {
     _history = [[NSUserDefaults.standardUserDefaults stringArrayForKey:@"steps"] componentsJoinedByString:@"\n"] ?: @"none";
     NSSetUncaughtExceptionHandler(&Crashed);
     WatchMainThread();
+    // Surge looks for its factory presets here. They sit in the app, which the extensions are inside.
+    NSString *app = NSBundle.mainBundle.bundlePath;
+    if ([app.pathExtension isEqualToString:@"appex"]) app = app.stringByDeletingLastPathComponent.stringByDeletingLastPathComponent;
+    NSString *surge = [app stringByAppendingPathComponent:@"SurgeData"];
+    if ([NSFileManager.defaultManager fileExistsAtPath:surge]) setenv("SURGE_DATA_HOME", surge.fileSystemRepresentation, 1);
     Mark([NSString stringWithFormat:@"--- started %@", [NSDate date]]);
     AVAudioFormat *f = [[AVAudioFormat alloc] initStandardFormatWithSampleRate:48000 channels:2];
     _outBus = [[AUAudioUnitBus alloc] initWithFormat:f error:e];

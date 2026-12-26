@@ -52,6 +52,17 @@ package)
   APP=build/ipa/Payload/Vst3Host.app
   python3 tools/plugins.py embed $APP
 
+  # Surge XT's factory presets and wavetables: its plug-ins-only download has none.
+  # The tag must match the plug-in version. The third-party banks (about 340 MB) are left out.
+  rm -rf build/surge
+  git clone -q --depth 1 --branch release_xt_1.3.4 --filter=blob:none --sparse \
+    https://github.com/surge-synthesizer/surge.git build/surge
+  git -C build/surge sparse-checkout set resources/data
+  mkdir -p $APP/SurgeData
+  cp -R build/surge/resources/data/. $APP/SurgeData/
+  rm -rf $APP/SurgeData/patches_3rdparty $APP/SurgeData/wavetables_3rdparty
+  test -d $APP/SurgeData/patches_factory
+
   # App icon: drawn here, compiled into the app and named in its Info.plist.
   ICONS=build/Assets.xcassets/AppIcon.appiconset
   mkdir -p $ICONS

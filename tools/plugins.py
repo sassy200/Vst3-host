@@ -14,6 +14,8 @@ COMPAT = {"___clear_cache", "_NSAddImage", "_NSLookupSymbolInImage", "_NSAddress
 COMPAT |= {"_CVDisplayLink" + n for n in (
     "CreateWithCGDisplay", "CreateWithActiveCGDisplays", "SetOutputCallback", "SetCurrentCGDisplay", "GetCurrentCGDisplay",
     "Start", "Stop", "IsRunning", "Retain", "Release", "GetNominalOutputVideoRefreshPeriod", "GetActualOutputVideoRefreshPeriod")}
+# Carbon timers, which some plug-ins redraw from: implemented in MacOSShim/Timers.m.
+COMPAT |= {"_GetMainEventLoop", "_InstallEventLoopTimer", "_RemoveEventLoopTimer"}
 # AppKit classes that UIKit also defines: stubbing them would be a duplicate definition.
 UIKIT_CLASSES = {"NSShadow", "NSParagraphStyle", "NSMutableParagraphStyle", "NSStringDrawingContext", "NSTextAttachment",
                  "NSLayoutManager", "NSTextContainer", "NSTextStorage", "NSTextTab", "NSLayoutConstraint",

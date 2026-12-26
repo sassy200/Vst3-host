@@ -8,7 +8,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "build" / "collected"
 DOWNLOADS = ROOT / "build" / "downloads"
-REFERENCE = [("asb2m10/dexed", "instruments"), ("michaelwillis/dragonfly-reverb", "effects"),
+REFERENCE = [("asb2m10/dexed", "instruments"),
              ("jatinchowdhury18/AnalogTapeModel", "effects"),
              # None: the smoke test works out whether each one is an instrument or an effect.
              ("surge-synthesizer/releases-xt", None), ("surge-synthesizer/OB-Xf", "instruments"),
