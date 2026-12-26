@@ -1,0 +1,22 @@
+name: probe
+on:
+  push:
+    branches: [probe/13x]
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 30
+    steps:
+      - run: |
+          for n in aurora colony loft moi meltdown throwback heatwave-mb zgr vocalette; do
+            echo "=== $n"
+            mkdir -p /tmp/p/$n && cd /tmp/p/$n
+            curl -sSL --retry 2 -D headers.txt -o file.bin -w 'code %{http_code} bytes %{size_download} type %{content_type}\n' "https://13x.audio/api/download/$n?os=macos" || true
+            grep -i -E '^(content-disposition|location)' headers.txt || true
+            file file.bin
+            case "$(file -b file.bin)" in
+              Zip*) unzip -l file.bin | grep -E 'vst3/?$|vst3/Contents/MacOS/.|\.(pkg|dmg|zip)$|app/Contents/(MacOS|Resources)/[^/]*/?$' | head -40 ;;
+              *xar*) pkgutil --payload-files file.bin 2>/dev/null | head -20; pkgutil --expand file.bin x && ls x ;;
+              *) head -c 300 file.bin; hdiutil imageinfo file.bin 2>/dev/null | head -3 ;;
+            esac
+          done
