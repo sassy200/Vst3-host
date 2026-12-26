@@ -43,13 +43,11 @@ smoke)
   python3 tools/collect.py smoke $DD/Build/Products/Release/Vst3SmokeTest
   ;;
 package)
-  # Temporary: show what OTT and SPAN do around the Mac calls now answered by the shim.
-  for f in build/collected/*/{OTT,SPAN}.vst3/Contents/MacOS/*; do
-    echo "== $f"
-    xcrun otool -arch arm64 -tV "$f" | grep -B6 -A14 'symbol stub for: _CGEventCreate$' | head -80 || true
-  done
   python3 tools/probe_vital.py || echo "::warning::Vital probe failed"
   python3 tools/plugins.py prepare
+  # OTT only starts if the patcher renamed its folder call to the shim's.
+  [ ! -f build/plugins/OTT ] || grep -qa _SHURLCreateFromFSRef build/plugins/OTT ||
+    echo "::warning::OTT: the folder call was not redirected to the shim"
   rm -rf $DD/Build/Products/Release-iphoneos build/ipa
   xcodebuild -project Vst3Host.xcodeproj -scheme Vst3Host -configuration Release -sdk iphoneos \
     -destination 'generic/platform=iOS' -derivedDataPath $DD CODE_SIGNING_ALLOWED=NO build
