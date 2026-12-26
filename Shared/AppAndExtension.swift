@@ -4,7 +4,10 @@ import CoreAudioKit
 
 final class AudioUnitViewController: AUViewController, AUAudioUnitFactory {
     private var unit: HostAudioUnit?
-    private var shown = false
+    private var pill: ViewPill?
+
+    // Keeps the system's three-finger editing gestures from competing with ours.
+    override var editingInteractionConfiguration: UIEditingInteractionConfiguration { .none }
 
     func createAudioUnit(with d: AudioComponentDescription) throws -> AUAudioUnit {
         let u = try HostAudioUnit(componentDescription: d, options: [])
@@ -16,15 +19,9 @@ final class AudioUnitViewController: AUViewController, AUAudioUnitFactory {
     }
     override func viewDidLoad() { super.viewDidLoad(); attach() }
     private func attach() {
-        guard isViewLoaded, !shown, let u = unit else { return }
-        shown = true
+        guard isViewLoaded, pill == nil, let u = unit else { return }
         u.note("ui: attaching")
-        let h = UIHostingController(rootView: PluginView(model: Model(unit: u)))
-        addChild(h)
-        h.view.frame = view.bounds
-        h.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-        view.addSubview(h.view)
-        h.didMove(toParent: self)
+        pill = embedPluginView(Model(unit: u), in: self)
         u.note("ui: attached")
     }
 }
@@ -53,14 +50,36 @@ final class Player: ObservableObject {
     }
 }
 
+final class RootViewController: UIViewController {
+    private let model: Model
+    private var pill: ViewPill?
+    init(model: Model) {
+        self.model = model
+        super.init(nibName: nil, bundle: nil)
+    }
+    required init?(coder: NSCoder) { fatalError() }
+    override var editingInteractionConfiguration: UIEditingInteractionConfiguration { .none }
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        pill = embedPluginView(model, in: self)
+    }
+}
+
+struct RootView: UIViewControllerRepresentable {
+    let model: Model
+    func makeUIViewController(context: Context) -> RootViewController { RootViewController(model: model) }
+    func updateUIViewController(_ c: RootViewController, context: Context) {}
+}
+
 @main
 struct HostApp: App {
     @StateObject private var player = Player()
     var body: some Scene {
         WindowGroup {
             Group {
-                if let m = player.model { PluginView(model: m) } else { ProgressView() }
+                if let m = player.model { RootView(model: m).ignoresSafeArea() } else { ProgressView() }
             }
+            .statusBarHidden(true)
             .onAppear { player.start() }
         }
     }

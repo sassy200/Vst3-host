@@ -26,8 +26,8 @@ DIRECT = [("https://www.tokyodawn.net/labs/Nova/2.2.3/TDR%20Nova.zip", "effects"
           ("https://www.voxengo.com/files/VoxengoSPAN_324_Mac_AU_AAX_VST_setup.dmg", "effects"),
           ("https://klanghelm.com/free/IVGI2dl.php?id=3", "effects", "IVGI.dmg"),
           # This link has no file name, so one is given.
-          ("https://xferrecords.com/product_downloads/24/freeware", "effects", "Install_Xfer_OTT.dmg"),
-          ("https://xferrecords.com/product_downloads/serum-2-1-5-for-macos-80e73b6e-0018-454e-8a42-12bbdf5aaa31/demo", "instruments", "Serum2.pkg")]
+          # Serum 2 is not listed: its download link is a sign-in page, not a file.
+          ("https://xferrecords.com/product_downloads/24/freeware", "effects", "Install_Xfer_OTT.dmg")]
 INSTALLERS = (".dmg", ".pkg", ".zip")
 found = []
 

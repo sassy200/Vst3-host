@@ -11,6 +11,8 @@ final class Model: ObservableObject {
     @Published var tick = 0
     @Published var editor: UIView?
     @Published var loading: String?
+    @Published var showingInfo = false
+    var keyboardVisible = false
     private var timer: Timer?
 
     init(unit: HostAudioUnit) {
@@ -47,6 +49,11 @@ final class Model: ObservableObject {
     }
     func openEditor() { editor = unit.openEditor(); refresh() }
     func closeEditor() { unit.closeEditor(); editor = nil }
+    func toggleView() {
+        guard unit.pluginPath != nil, loading == nil else { return }
+        if editor == nil { openEditor() } else { closeEditor() }
+    }
+    func showInfo() { refresh(); showingInfo = true }
     func add(_ url: URL) {
         do { try Importer.importPlugin(from: url); refresh() } catch { log += "import: \(error.localizedDescription)\n" }
     }
@@ -55,7 +62,8 @@ final class Model: ObservableObject {
 struct PluginView: View {
     @StateObject var model: Model
     @State private var browsing = false
-    @State private var showingInfo = false
+    /// Set when the info sheet should be followed by the plug-in list.
+    @State private var browseNext = false
     @State private var search = ""
     /// Plug-ins whose keyboard setting the user has switched away from the default.
     @AppStorage("keyboardToggled") private var toggled = ""
@@ -79,7 +87,6 @@ struct PluginView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            header
             if let error = model.unit.loadError { banner(error) }
             content.frame(maxWidth: .infinity, maxHeight: .infinity)
             if showsKeyboard { Keyboard(unit: model.unit) }
@@ -87,44 +94,22 @@ struct PluginView: View {
         .background(Theme.background.ignoresSafeArea())
         .preferredColorScheme(.dark)
         .tint(Theme.accent)
+        .onAppear { model.keyboardVisible = showsKeyboard }
+        .onChange(of: showsKeyboard) { model.keyboardVisible = $0 }
         .sheet(isPresented: $browsing) { PluginBrowser(model: model) }
-        .sheet(isPresented: $showingInfo) { DiagnosticsView(model: model) }
-    }
-
-    private var header: some View {
-        HStack(spacing: 10) {
-            Button { model.refresh(); browsing = true } label: {
-                HStack(spacing: 8) {
-                    Image(systemName: model.kind == "instruments" ? "pianokeys" : "waveform")
-                    Text(model.current?.name ?? "Choose plug-in").font(.headline).lineLimit(1)
-                    Image(systemName: "chevron.down").font(.caption.bold())
-                }
-                .padding(.horizontal, 14).padding(.vertical, 9)
-                .background(Theme.panel, in: Capsule())
-            }
-            Spacer(minLength: 0)
-            if model.unit.pluginPath != nil {
-                Picker("View", selection: Binding(get: { model.editor != nil },
-                                                  set: { $0 ? model.openEditor() : model.closeEditor() })) {
-                    Text("Window").tag(true)
-                    Text("Sliders").tag(false)
-                }
-                .pickerStyle(.segmented)
-                .frame(width: 170)
-            }
-            if model.kind == "instruments" && model.editor != nil {
-                Button(action: toggleKeyboard) {
-                    Image(systemName: "pianokeys").font(.title3).opacity(wantsKeyboard ? 1 : 0.4)
-                }
-                .accessibilityLabel(wantsKeyboard ? "Hide keyboard" : "Show keyboard")
-            }
-            Button { model.refresh(); showingInfo = true } label: { Image(systemName: "info.circle").font(.title3) }
+        .sheet(isPresented: $model.showingInfo, onDismiss: {
+            if browseNext { browseNext = false; browsing = true }
+        }) {
+            DiagnosticsView(model: model,
+                            choose: { browseNext = true; model.showingInfo = false },
+                            keyboard: model.kind == "instruments" && model.editor != nil
+                                ? Binding(get: { wantsKeyboard }, set: { if $0 != wantsKeyboard { toggleKeyboard() } })
+                                : nil)
         }
-        .padding(10)
     }
 
     private func banner(_ text: String) -> some View {
-        Button { showingInfo = true } label: {
+        Button { model.showInfo() } label: {
             HStack {
                 Image(systemName: "exclamationmark.triangle.fill")
                 Text(text).font(.caption).lineLimit(3).multilineTextAlignment(.leading)
@@ -141,7 +126,7 @@ struct PluginView: View {
         if let name = model.loading {
             ProgressView("Loading \(name)…")
         } else if let editor = model.editor {
-            EditorView(content: editor).id(ObjectIdentifier(editor))
+            EditorView(content: editor).id(ObjectIdentifier(editor)).ignoresSafeArea()
         } else if model.unit.pluginPath == nil {
             VStack(spacing: 14) {
                 Image(systemName: "square.stack.3d.up").font(.system(size: 44)).foregroundColor(.secondary)
@@ -165,12 +150,14 @@ struct PluginView: View {
             }
             .padding(8)
             .background(Theme.panel, in: RoundedRectangle(cornerRadius: 10))
-            .padding(.horizontal, 10)
+            .padding(.horizontal, 90)
+            .padding(.top, 6)
             ScrollView {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 230), spacing: 10)], spacing: 10) {
                     ForEach(shownParams, id: \.address) { ParameterRow(model: model, parameter: $0) }
                 }
                 .padding(.horizontal, 10)
+                .padding(.bottom, 44)
             }
         }
     }
@@ -249,19 +236,31 @@ struct PluginBrowser: View {
 
 struct DiagnosticsView: View {
     @ObservedObject var model: Model
+    let choose: () -> Void
+    let keyboard: Binding<Bool>?
     @Environment(\.dismiss) private var dismiss
     @State private var copied = false
 
     var body: some View {
         NavigationStack {
             ScrollView {
+                VStack(spacing: 10) {
+                    Button(action: choose) {
+                        Label(model.current?.name ?? "Choose plug-in",
+                              systemImage: model.kind == "instruments" ? "pianokeys" : "waveform")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    if let keyboard = keyboard { Toggle("On-screen keyboard", isOn: keyboard) }
+                }
+                .padding([.horizontal, .top])
                 Text(model.log)
                     .font(.system(.caption2, design: .monospaced))
                     .textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding()
             }
-            .navigationTitle("Diagnostics")
+            .navigationTitle("Info")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) { Button("Close") { dismiss() } }
