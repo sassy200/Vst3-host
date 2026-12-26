@@ -5,6 +5,7 @@
 #include <os/proc.h>
 #include <dlfcn.h>
 #include <mach/mach.h>
+#include <mach/mach_time.h>
 #include <unistd.h>
 #include <mutex>
 #include <thread>
@@ -88,6 +89,11 @@ void WatchMainThread() {
 }
 struct Engine {
     std::atomic<bool> busy{false};
+    std::atomic<float> load{0};
+    std::atomic<double> rate{48000};
+    std::atomic<uint32_t> frames{0};
+    std::atomic<uint64_t> rendered{0};  // mach time of the last buffer
+    double secondsPerTick = 0;
     host::Instance *plugin = nullptr;
     host::Ring ring;
     std::mutex producers;
@@ -132,6 +138,9 @@ struct Frame : Steinberg::IPlugFrame {
 - (instancetype)initWithComponentDescription:(AudioComponentDescription)d options:(AudioComponentInstantiationOptions)o error:(NSError **)e {
     if (!(self = [super initWithComponentDescription:d options:o error:e])) return nil;
     _effect = d.componentType == kAudioUnitType_Effect;
+    mach_timebase_info_data_t timebase;
+    mach_timebase_info(&timebase);
+    _engine.secondsPerTick = 1e-9 * timebase.numer / timebase.denom;
     _log = [NSMutableString string];
     _history = [[NSUserDefaults.standardUserDefaults stringArrayForKey:@"steps"] componentsJoinedByString:@"\n"] ?: @"none";
     NSSetUncaughtExceptionHandler(&Crashed);
@@ -167,6 +176,13 @@ struct Frame : Steinberg::IPlugFrame {
 - (AUParameterTree *)parameterTree { return _tree; }
 - (NSString *)diagnostics { return [NSString stringWithFormat:@"EARLIER STEPS\n%@\n\nNOW\n%@", _history, _log]; }
 - (NSString *)pluginPath { return _path; }
+- (HostTelemetry)telemetry {
+    uint64_t last = _engine.rendered.load();
+    BOOL running = last && (mach_absolute_time() - last) * _engine.secondsPerTick < 1;
+    uint32_t frames = _engine.frames.load();
+    return (HostTelemetry){running ? _engine.load.load() : 0, _outBus.format.sampleRate,
+                           frames ?: (uint32_t)self.maximumFramesToRender, running};
+}
 - (void)note:(NSString *)step { Mark(step); }
 
 - (UIView *)openEditor {
@@ -297,6 +313,7 @@ struct Frame : Steinberg::IPlugFrame {
         if (!_engine.plugin->reconfigure(_loadedRate, (int)_loadedFrames)) Mark(@"audio: format refused by plug-in");
     }
     _engine.unlock();
+    _engine.rate.store(_outBus.format.sampleRate);
     Mark(@"audio: ready");
     return YES;
 }
@@ -334,6 +351,7 @@ struct Frame : Steinberg::IPlugFrame {
                 output->mBuffers[i].mDataByteSize = frames * sizeof(float);
                 out[i] = (float *)output->mBuffers[i].mData;
             }
+            uint64_t started = mach_absolute_time();  // after the pull, which is other units' work
             host::Instance *p = engine->plugin;
             host::Msg m;
             while (engine->ring.pop(m)) if (p) p->event(m);
@@ -348,6 +366,13 @@ struct Frame : Steinberg::IPlugFrame {
             }
             if (p) p->process(effect ? in : nullptr, out, (int)frames);
             else for (int i = 0; i < 2; i++) { if (effect) memmove(out[i], in[i], frames * sizeof(float)); else memset(out[i], 0, frames * sizeof(float)); }
+            uint64_t ended = mach_absolute_time();
+            if (frames) {
+                float now = (float)((ended - started) * engine->secondsPerTick * engine->rate.load() / frames);
+                engine->load.store(engine->load.load() * 0.9f + now * 0.1f);
+                engine->frames.store(frames);
+                engine->rendered.store(ended);
+            }
         }
         engine->busy.store(false, std::memory_order_release);
         return status;

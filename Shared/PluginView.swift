@@ -11,7 +11,9 @@ final class Model: ObservableObject {
     @Published var tick = 0
     @Published var editor: UIView?
     @Published var loading: String?
-    @Published var showingInfo = false
+    @Published var browsing = false
+    /// Set by the floating pill, which owns the info popover.
+    var openInfo: (() -> Void)?
     var keyboardVisible = false
     private var timer: Timer?
 
@@ -53,7 +55,8 @@ final class Model: ObservableObject {
         guard unit.pluginPath != nil, loading == nil else { return }
         if editor == nil { openEditor() } else { closeEditor() }
     }
-    func showInfo() { refresh(); showingInfo = true }
+    func showInfo() { refresh(); openInfo?() }
+    func browse() { refresh(); browsing = true }
     func add(_ url: URL) {
         do { try Importer.importPlugin(from: url); refresh() } catch { log += "import: \(error.localizedDescription)\n" }
     }
@@ -61,29 +64,13 @@ final class Model: ObservableObject {
 
 struct PluginView: View {
     @StateObject var model: Model
-    @State private var browsing = false
-    /// Set when the info sheet should be followed by the plug-in list.
-    @State private var browseNext = false
     @State private var search = ""
     /// Plug-ins whose keyboard setting the user has switched away from the default.
     @AppStorage("keyboardToggled") private var toggled = ""
 
-    /// These draw a keyboard of their own, so ours starts hidden.
-    private static let ownKeyboard: Set<String> = ["Vital", "Dexed"]
-    private var toggledNames: Set<String> { Set(toggled.split(separator: "|").map(String.init)) }
-    private var wantsKeyboard: Bool {
-        let name = model.current?.name ?? ""
-        return Self.ownKeyboard.contains(name) == toggledNames.contains(name)
-    }
+    private var wantsKeyboard: Bool { KeyboardPreference.wants(model.current?.name, toggled: toggled) }
     // The sliders page has no other way to play, so it always gets the keyboard.
     private var showsKeyboard: Bool { model.kind == "instruments" && (model.editor == nil || wantsKeyboard) }
-
-    private func toggleKeyboard() {
-        guard let name = model.current?.name else { return }
-        var names = toggledNames
-        if names.remove(name) == nil { names.insert(name) }
-        toggled = names.sorted().joined(separator: "|")
-    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -96,16 +83,7 @@ struct PluginView: View {
         .tint(Theme.accent)
         .onAppear { model.keyboardVisible = showsKeyboard }
         .onChange(of: showsKeyboard) { model.keyboardVisible = $0 }
-        .sheet(isPresented: $browsing) { PluginBrowser(model: model) }
-        .sheet(isPresented: $model.showingInfo, onDismiss: {
-            if browseNext { browseNext = false; browsing = true }
-        }) {
-            DiagnosticsView(model: model,
-                            choose: { browseNext = true; model.showingInfo = false },
-                            keyboard: model.kind == "instruments" && model.editor != nil
-                                ? Binding(get: { wantsKeyboard }, set: { if $0 != wantsKeyboard { toggleKeyboard() } })
-                                : nil)
-        }
+        .sheet(isPresented: $model.browsing) { PluginBrowser(model: model) }
     }
 
     private func banner(_ text: String) -> some View {
@@ -129,10 +107,28 @@ struct PluginView: View {
             EditorView(content: editor).id(ObjectIdentifier(editor)).ignoresSafeArea()
         } else if model.unit.pluginPath == nil {
             VStack(spacing: 14) {
-                Image(systemName: "square.stack.3d.up").font(.system(size: 44)).foregroundColor(.secondary)
-                Text("No plug-in loaded").font(.title3)
-                Button("Browse plug-ins") { model.refresh(); browsing = true }.buttonStyle(.borderedProminent)
+                Image(systemName: model.kind == "instruments" ? "pianokeys" : "waveform")
+                    .font(.system(size: 30, weight: .light))
+                    .foregroundColor(Theme.accent)
+                    .frame(width: 68, height: 68)
+                    .background(Theme.background, in: Circle())
+                    .overlay(Circle().strokeBorder(Theme.accent.opacity(0.35), lineWidth: 1))
+                Text("No plug-in loaded").font(.title3.weight(.semibold))
+                Text(model.kind == "instruments" ? "VST3 INSTRUMENT" : "VST3 EFFECT")
+                    .font(.system(.caption2, design: .monospaced))
+                    .tracking(2)
+                    .foregroundColor(.secondary)
+                Button { model.browse() } label: {
+                    Text("Browse plug-ins").font(.headline).foregroundColor(Theme.background)
+                        .padding(.horizontal, 22).padding(.vertical, 11)
+                        .background(Theme.accent, in: Capsule())
+                }
+                .buttonStyle(.plain)
             }
+            .padding(28)
+            .frame(maxWidth: 340)
+            .card(radius: 18)
+            .padding()
         } else {
             sliders
         }
@@ -149,7 +145,7 @@ struct PluginView: View {
                 TextField("Find a control", text: $search).disableAutocorrection(true)
             }
             .padding(8)
-            .background(Theme.panel, in: RoundedRectangle(cornerRadius: 10))
+            .card()
             .padding(.horizontal, 90)
             .padding(.top, 6)
             ScrollView {
@@ -164,9 +160,33 @@ struct PluginView: View {
 }
 
 enum Theme {
-    static let background = Color(red: 0.07, green: 0.08, blue: 0.10)
-    static let panel = Color(red: 0.13, green: 0.14, blue: 0.18)
-    static let accent = Color(red: 0.25, green: 0.78, blue: 0.85)
+    static let background = Color(red: 0x14 / 255, green: 0x15 / 255, blue: 0x18 / 255)
+    static let panel = Color(red: 0x1E / 255, green: 0x20 / 255, blue: 0x25 / 255)
+    static let border = Color.white.opacity(0.08)
+    static let accent = Color(red: 0.18, green: 0.90, blue: 0.94)
+    static let amber = Color(red: 1.0, green: 0.69, blue: 0.13)
+}
+
+extension View {
+    /// The elevated card: flat fill with a hairline border.
+    func card(radius: CGFloat = 10) -> some View {
+        background(Theme.panel, in: RoundedRectangle(cornerRadius: radius))
+            .overlay(RoundedRectangle(cornerRadius: radius).strokeBorder(Theme.border, lineWidth: 1))
+    }
+}
+
+enum KeyboardPreference {
+    /// These draw a keyboard of their own, so ours starts hidden.
+    private static let ownKeyboard: Set<String> = ["Vital", "Dexed"]
+    private static func names(_ toggled: String) -> Set<String> { Set(toggled.split(separator: "|").map(String.init)) }
+    static func wants(_ name: String?, toggled: String) -> Bool {
+        ownKeyboard.contains(name ?? "") == names(toggled).contains(name ?? "")
+    }
+    static func toggle(_ name: String, in toggled: String) -> String {
+        var set = names(toggled)
+        if set.remove(name) == nil { set.insert(name) }
+        return set.sorted().joined(separator: "|")
+    }
 }
 
 struct PluginBrowser: View {
@@ -188,12 +208,16 @@ struct PluginBrowser: View {
             List {
                 let starred = found.filter { favourites.contains(key($0)) }
                 if !starred.isEmpty {
-                    Section("Favourites") { ForEach(starred) { row($0) } }
+                    Section { ForEach(starred) { row($0) } } header: { heading("Favourites") }
                 }
-                Section(model.kind == "instruments" ? "Instruments" : "Effects") {
+                Section {
                     ForEach(found.filter { !favourites.contains(key($0)) }) { row($0) }
-                }
+                } header: { heading(model.kind == "instruments" ? "Instruments" : "Effects") }
             }
+            .scrollContentBackground(.hidden)
+            .background(Theme.background)
+            .toolbarBackground(Theme.background, for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
             .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always))
             .navigationTitle("Plug-ins")
             .navigationBarTitleDisplayMode(.inline)
@@ -206,6 +230,11 @@ struct PluginBrowser: View {
             }
         }
         .preferredColorScheme(.dark)
+        .tint(Theme.accent)
+    }
+
+    private func heading(_ text: String) -> some View {
+        Text(text.uppercased()).font(.system(.caption2, design: .monospaced)).tracking(2)
     }
 
     private func row(_ p: PluginRef) -> some View {
@@ -215,9 +244,9 @@ struct PluginBrowser: View {
                 model.load(p)
             } label: {
                 HStack {
+                    Circle().fill(p.path == model.unit.pluginPath ? Theme.accent : Theme.border).frame(width: 7, height: 7)
                     Text(p.name).foregroundColor(.primary)
                     Spacer()
-                    if p.path == model.unit.pluginPath { Image(systemName: "checkmark") }
                 }
                 .contentShape(Rectangle())
             }
@@ -227,49 +256,100 @@ struct PluginBrowser: View {
                 if f.remove(key(p)) == nil { f.insert(key(p)) }
                 stored = f.sorted().joined(separator: "|")
             } label: {
-                Image(systemName: favourites.contains(key(p)) ? "star.fill" : "star").foregroundColor(.yellow)
+                Image(systemName: favourites.contains(key(p)) ? "star.fill" : "star")
+                    .foregroundColor(favourites.contains(key(p)) ? Theme.amber : .secondary)
             }
             .buttonStyle(.borderless)
         }
+        .listRowBackground(Theme.panel)
+        .listRowSeparatorTint(Theme.border)
     }
 }
 
-struct DiagnosticsView: View {
+/// The numbers shown in the pill and the info popover.
+struct Readout {
+    let load: String, rate: String, shortRate: String, frames: String, latency: String
+    let level: Int  // 0 normal, 1 high, 2 near the limit
+
+    init(_ t: HostTelemetry) {
+        load = t.running ? "\(Int((t.load * 100).rounded()))%" : "–"
+        let k = t.sampleRate / 1000
+        shortRate = (k == k.rounded() ? String(format: "%.0f", k) : String(format: "%.1f", k)) + "k"
+        rate = String(format: "%.1f kHz", k)
+        frames = "\(t.frames)"
+        latency = String(format: "%.1f ms", Double(t.frames) / t.sampleRate * 1000)
+        level = t.load >= 0.85 ? 2 : t.load >= 0.6 ? 1 : 0
+    }
+}
+
+struct InfoPanel: View {
     @ObservedObject var model: Model
+    /// Closes the popover, then opens the plug-in list.
     let choose: () -> Void
-    let keyboard: Binding<Bool>?
-    @Environment(\.dismiss) private var dismiss
+    @AppStorage("keyboardToggled") private var toggled = ""
     @State private var copied = false
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(spacing: 10) {
-                    Button(action: choose) {
-                        Label(model.current?.name ?? "Choose plug-in",
-                              systemImage: model.kind == "instruments" ? "pianokeys" : "waveform")
-                            .frame(maxWidth: .infinity)
+        // model.tick changes four times a second, which keeps these live.
+        let r = Readout(model.unit.telemetry)
+        ScrollView {
+            VStack(spacing: 10) {
+                HStack(spacing: 8) {
+                    tile("CPU", r.load, r.level == 2 ? .red : r.level == 1 ? Theme.amber : Theme.accent)
+                    tile("RATE", r.rate, .white)
+                    tile("BUFFER", r.frames, Theme.amber, note: r.latency)
+                }
+                Button(action: choose) {
+                    HStack {
+                        Image(systemName: model.kind == "instruments" ? "pianokeys" : "waveform").foregroundColor(Theme.accent)
+                        Text(model.current?.name ?? "Choose plug-in").lineLimit(1)
+                        Spacer()
+                        Image(systemName: "chevron.right").font(.caption).foregroundColor(.secondary)
                     }
-                    .buttonStyle(.borderedProminent)
-                    if let keyboard = keyboard { Toggle("On-screen keyboard", isOn: keyboard) }
+                    .padding(12)
+                    .card()
                 }
-                .padding([.horizontal, .top])
-                Text(model.log)
-                    .font(.system(.caption2, design: .monospaced))
-                    .textSelection(.enabled)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding()
-            }
-            .navigationTitle("Info")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .navigationBarLeading) { Button("Close") { dismiss() } }
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    Button(copied ? "Copied" : "Copy all") { UIPasteboard.general.string = model.log; copied = true }
+                .buttonStyle(.plain)
+                if model.kind == "instruments", model.editor != nil, let name = model.current?.name {
+                    Toggle("On-screen keyboard", isOn: Binding(
+                        get: { KeyboardPreference.wants(name, toggled: toggled) },
+                        set: { _ in toggled = KeyboardPreference.toggle(name, in: toggled) }))
+                        .padding(.horizontal, 12).padding(.vertical, 8)
+                        .card()
                 }
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack {
+                        Text("DIAGNOSTICS").font(.system(.caption2, design: .monospaced)).tracking(2).foregroundColor(.secondary)
+                        Spacer()
+                        Button(copied ? "Copied" : "Copy all") { UIPasteboard.general.string = model.log; copied = true }
+                            .font(.caption)
+                    }
+                    Text(model.log)
+                        .font(.system(.caption2, design: .monospaced))
+                        .foregroundColor(.secondary)
+                        .textSelection(.enabled)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .padding(12)
+                .card()
             }
+            .padding(12)
         }
+        .background(Theme.background.ignoresSafeArea())
         .preferredColorScheme(.dark)
+        .tint(Theme.accent)
+    }
+
+    private func tile(_ title: String, _ value: String, _ color: Color, note: String? = nil) -> some View {
+        VStack(spacing: 3) {
+            Text(title).font(.system(size: 9, weight: .medium, design: .monospaced)).tracking(1.5).foregroundColor(.secondary)
+            Text(value).font(.system(size: 17, weight: .semibold, design: .monospaced)).foregroundColor(color)
+                .lineLimit(1).minimumScaleFactor(0.7)
+            Text(note ?? " ").font(.system(size: 9, design: .monospaced)).foregroundColor(.secondary)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 10)
+        .card()
     }
 }
 
@@ -309,7 +389,7 @@ struct ParameterRow: View {
                                           set: { parameter.value = AUValue($0); model.tick &+= 1 }), in: 0...1)
         }
         .padding(10)
-        .background(Theme.panel, in: RoundedRectangle(cornerRadius: 10))
+        .card()
     }
 }
 

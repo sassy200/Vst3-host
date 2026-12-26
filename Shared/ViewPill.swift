@@ -4,12 +4,16 @@ import Combine
 
 /// The small floating control over the plug-in: Window/Sliders and info.
 /// It is a direct subview of the root view, so every touch outside it reaches the plug-in.
-final class ViewPill: NSObject, UIGestureRecognizerDelegate {
+final class ViewPill: NSObject, UIGestureRecognizerDelegate, UIPopoverPresentationControllerDelegate {
     private static let cornerKey = "pillCorner"
     private enum Corner: Int { case topLeft, topRight, bottomLeft, bottomRight }
 
     private let model: Model
+    private weak var parent: UIViewController?
     private weak var root: UIView?
+    private let load = ViewPill.badge(width: 50)
+    private let rate = ViewPill.badge(width: 38)
+    private let frames = ViewPill.badge(width: 32)
     private let pill = UIVisualEffectView(effect: UIBlurEffect(style: .systemUltraThinMaterialDark))
     private let toggle = UIButton(type: .system)
     private let info = UIButton(type: .system)
@@ -18,13 +22,18 @@ final class ViewPill: NSObject, UIGestureRecognizerDelegate {
     private var watching = Set<AnyCancellable>()
     private var corner = Corner(rawValue: UserDefaults.standard.object(forKey: ViewPill.cornerKey) as? Int ?? 1) ?? .topRight
 
-    init(model: Model, root: UIView) {
+    init(model: Model, parent: UIViewController) {
+        let root: UIView = parent.view
         self.model = model
+        self.parent = parent
         self.root = root
         super.init()
 
         pill.layer.cornerRadius = 14
         pill.clipsToBounds = true
+        pill.layer.borderWidth = 1
+        pill.layer.borderColor = UIColor(white: 1, alpha: 0.08).cgColor
+        pill.contentView.backgroundColor = UIColor(Theme.background).withAlphaComponent(0.55)
         pill.translatesAutoresizingMaskIntoConstraints = false
 
         toggle.addAction(UIAction { [weak self] _ in self?.model.toggleView() }, for: .touchUpInside)
@@ -32,17 +41,21 @@ final class ViewPill: NSObject, UIGestureRecognizerDelegate {
         info.accessibilityLabel = "Info"
         setIcon(info, "info.circle")
         for b in [toggle, info] {
-            b.tintColor = .white
-            b.widthAnchor.constraint(equalToConstant: 36).isActive = true
+            b.tintColor = UIColor(Theme.accent)
+            b.widthAnchor.constraint(equalToConstant: 34).isActive = true
             b.addAction(UIAction { [weak self] _ in self?.wake(stay: true) }, for: .touchDown)
             b.addAction(UIAction { [weak self] _ in self?.wake() }, for: [.touchUpInside, .touchUpOutside, .touchCancel])
         }
-        let stack = UIStackView(arrangedSubviews: [toggle, info])
+        let stack = UIStackView(arrangedSubviews: [toggle, load, rate, frames, info])
+        stack.alignment = .center
+        stack.spacing = 3
         stack.translatesAutoresizingMaskIntoConstraints = false
         pill.contentView.addSubview(stack)
         root.addSubview(pill)
         NSLayoutConstraint.activate([
             pill.heightAnchor.constraint(equalToConstant: 28),
+            toggle.heightAnchor.constraint(equalToConstant: 28),
+            info.heightAnchor.constraint(equalToConstant: 28),
             stack.topAnchor.constraint(equalTo: pill.contentView.topAnchor),
             stack.bottomAnchor.constraint(equalTo: pill.contentView.bottomAnchor),
             stack.leadingAnchor.constraint(equalTo: pill.contentView.leadingAnchor),
@@ -66,9 +79,57 @@ final class ViewPill: NSObject, UIGestureRecognizerDelegate {
         model.$tick.sink { [weak self] _ in
             guard let self = self else { return }
             self.toggle.isEnabled = self.model.unit.pluginPath != nil
+            self.updateBadges()
         }.store(in: &watching)
+        model.openInfo = { [weak self] in self?.presentInfo() }
+        updateBadges()
         wake()
     }
+
+    private static func badge(width: CGFloat) -> UILabel {
+        let l = UILabel()
+        l.font = .monospacedDigitSystemFont(ofSize: 10, weight: .semibold)
+        l.textAlignment = .center
+        l.adjustsFontSizeToFitWidth = true
+        l.backgroundColor = UIColor(Theme.panel)
+        l.layer.cornerRadius = 5
+        l.clipsToBounds = true
+        l.translatesAutoresizingMaskIntoConstraints = false
+        l.widthAnchor.constraint(equalToConstant: width).isActive = true
+        l.heightAnchor.constraint(equalToConstant: 18).isActive = true
+        return l
+    }
+
+    private func updateBadges() {
+        let r = Readout(model.unit.telemetry)
+        load.text = "CPU \(r.load)"
+        load.textColor = r.level == 2 ? .systemRed : r.level == 1 ? UIColor(Theme.amber) : UIColor(Theme.accent)
+        rate.text = r.shortRate
+        rate.textColor = .white
+        frames.text = r.frames
+        frames.textColor = UIColor(Theme.amber)
+        load.accessibilityLabel = "CPU load \(r.load)"
+        rate.accessibilityLabel = "Sample rate \(r.rate)"
+        frames.accessibilityLabel = "Buffer size \(r.frames) samples"
+    }
+
+    private func presentInfo() {
+        guard let parent = parent, parent.presentedViewController == nil else { return }
+        let panel = UIHostingController(rootView: InfoPanel(model: model, choose: { [weak self] in
+            self?.parent?.dismiss(animated: true) { self?.model.browse() }
+        }))
+        panel.modalPresentationStyle = .popover
+        panel.overrideUserInterfaceStyle = .dark
+        panel.preferredContentSize = CGSize(width: 340, height: 460)
+        panel.popoverPresentationController?.sourceView = info
+        panel.popoverPresentationController?.sourceRect = info.bounds
+        panel.popoverPresentationController?.backgroundColor = UIColor(Theme.background)
+        panel.popoverPresentationController?.delegate = self
+        parent.present(panel, animated: true)
+    }
+
+    // Stay a popover in narrow AUv3 windows instead of turning into a full-screen sheet.
+    func adaptivePresentationStyle(for c: UIPresentationController, traitCollection: UITraitCollection) -> UIModalPresentationStyle { .none }
 
     private func setIcon(_ button: UIButton, _ name: String) {
         let size = UIImage.SymbolConfiguration(pointSize: 14, weight: .semibold)
@@ -153,5 +214,5 @@ func embedPluginView(_ model: Model, in parent: UIViewController) -> ViewPill {
     h.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
     parent.view.addSubview(h.view)
     h.didMove(toParent: parent)
-    return ViewPill(model: model, root: parent.view)
+    return ViewPill(model: model, parent: parent)
 }

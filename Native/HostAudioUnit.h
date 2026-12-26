@@ -2,7 +2,16 @@
 #import <UIKit/UIKit.h>
 
 NS_ASSUME_NONNULL_BEGIN
+/// Live figures from the audio thread.
+typedef struct {
+    double load;        ///< This plug-in's processing time as a fraction of the time one buffer lasts.
+    double sampleRate;
+    uint32_t frames;    ///< Size of the last buffer rendered.
+    BOOL running;       ///< Audio was rendered within the last second.
+} HostTelemetry;
+
 @interface HostAudioUnit : AUAudioUnit
+@property (nonatomic, readonly) HostTelemetry telemetry;
 @property (nonatomic, readonly) NSString *diagnostics;
 @property (nonatomic, readonly, nullable) NSString *pluginPath;
 /// Why the last load failed, or nil.
