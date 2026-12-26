@@ -1,4 +1,5 @@
 #include "Vst3PluginInstance.h"
+#include "pluginterfaces/vst/ivstprocesscontext.h"
 #include <CoreFoundation/CoreFoundation.h>
 #include <dlfcn.h>
 #include <algorithm>
@@ -7,6 +8,9 @@
 
 namespace host {
 using namespace Steinberg::Vst;
+
+// Set around each render call by Transport.mm. Null when there is no DAW to ask.
+thread_local ProcessContext *transport = nullptr;
 
 #define REFS uint32 PLUGIN_API addRef() override { return 1000; } uint32 PLUGIN_API release() override { return 1000; }
 #define QI(I) tresult PLUGIN_API queryInterface(const TUID iid, void **obj) override { \
@@ -201,6 +205,7 @@ void Instance::process(float **in, float **out, int frames) {
     d.numInputs = (int32)inBus.size(); d.numOutputs = (int32)outBus.size();
     d.inputs = inBus.data(); d.outputs = outBus.data();
     d.inputEvents = events; d.inputParameterChanges = changes;
+    d.processContext = transport;
     proc->process(d);
     events->n = 0; changes->n = 0;
 }
