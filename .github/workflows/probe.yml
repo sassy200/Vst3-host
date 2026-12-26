@@ -1,0 +1,25 @@
+name: probe
+on:
+  push:
+    branches: [probe/v31]
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 15
+    steps:
+      - run: |
+          set +e
+          mkdir -p /tmp/p && cd /tmp/p
+          curl -fsSL -o dc1a.bin -D dc1a.h "https://klanghelm.com/free/DC1A3dl.php?id=3"
+          curl -fsSL -o ivgi.bin -D ivgi.h "https://klanghelm.com/free/IVGI2dl.php?id=3"
+          curl -fsSL -o khs.dmg "https://kilohearts.com/files/releases/installer/Kilohearts%20Offline%20Installer.dmg"
+          for f in dc1a ivgi; do echo "== $f"; grep -iE '^(HTTP|content-|location)' $f.h; ls -l $f.bin; file $f.bin; head -c 300 $f.bin | strings | head; done
+          for f in dc1a ivgi; do
+            if file $f.bin | grep -qi zip; then unzip -l $f.bin | head -40
+            else hdiutil attach -nobrowse -readonly -mountpoint /tmp/p/m_$f $f.bin < <(yes) >/dev/null; find m_$f -maxdepth 4 | head -40; fi
+          done
+          ls -l khs.dmg; hdiutil attach -nobrowse -readonly -mountpoint /tmp/p/khs khs.dmg < <(yes) >/dev/null
+          find khs -maxdepth 6 | head -80; du -sh khs
+          find khs -iname '*dual*'
+          echo "== action versions"
+          for r in actions/checkout actions/cache actions/upload-artifact; do curl -fsS -o /dev/null -w "$r %{redirect_url}\n" https://github.com/$r/releases/latest; done
