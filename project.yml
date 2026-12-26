@@ -58,6 +58,13 @@ targets:
         LSSupportsOpeningDocumentsInPlace: true
         UIBackgroundModes: [audio]
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        # Lets the file picker treat a Vital bank as the zip it is.
+        UTImportedTypeDeclarations:
+          - UTTypeIdentifier: audio.vital.vitalbank
+            UTTypeDescription: Vital bank
+            UTTypeConformsTo: [public.zip-archive]
+            UTTypeTagSpecification:
+              public.filename-extension: [vitalbank]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.sassy200.vst3host

@@ -21,6 +21,54 @@ enum Storage {
         try? FileManager.default.createDirectory(at: u, withIntermediateDirectories: true)
         return u
     }
+    private static var localVital: URL {
+        FileManager.default.urls(for: .musicDirectory, in: .userDomainMask)[0].appendingPathComponent("Vital", isDirectory: true)
+    }
+    /// Where Vital keeps its presets. Resolved, so writes go through the link into the shared folder.
+    static var vital: URL {
+        try? FileManager.default.createDirectory(at: localVital, withIntermediateDirectories: true)
+        return localVital.resolvingSymlinksInPath()
+    }
+    /// The app and each Audio Unit have their own Music folder. Link Vital's to one in the App Group.
+    static func shareContent() {
+        let fm = FileManager.default
+        // Without an App Group there is nowhere all of them can reach.
+        guard root != fm.urls(for: .documentDirectory, in: .userDomainMask)[0] else { return }
+        let local = localVital
+        let shared = root.appendingPathComponent("Content/Vital", isDirectory: true)
+        try? fm.createDirectory(at: shared, withIntermediateDirectories: true)
+        if let destination = try? fm.destinationOfSymbolicLink(atPath: local.path) {
+            if destination == shared.path { return }
+            try? fm.removeItem(at: local)  // only the old link: the App Group's path can change on reinstall
+        }
+        try? fm.createDirectory(at: local.deletingLastPathComponent(), withIntermediateDirectories: true)
+        if fm.fileExists(atPath: local.path) {
+            merge(local, into: shared)
+            if isEmpty(local) {
+                try? fm.removeItem(at: local)
+            } else {
+                // Files that exist in both places are set aside, not deleted.
+                let aside = local.deletingLastPathComponent().appendingPathComponent("Vital old " + UUID().uuidString)
+                try? fm.moveItem(at: local, to: aside)
+            }
+        }
+        try? fm.createSymbolicLink(at: local, withDestinationURL: shared)
+    }
+    private static func isEmpty(_ folder: URL) -> Bool {
+        (try? FileManager.default.contentsOfDirectory(atPath: folder.path))?.isEmpty ?? false
+    }
+    private static func merge(_ from: URL, into to: URL) {
+        let fm = FileManager.default
+        for item in (try? fm.contentsOfDirectory(at: from, includingPropertiesForKeys: nil)) ?? [] {
+            let target = to.appendingPathComponent(item.lastPathComponent)
+            if !fm.fileExists(atPath: target.path) {
+                try? fm.moveItem(at: item, to: target)
+            } else if item.hasDirectoryPath {
+                merge(item, into: target)
+                if isEmpty(item) { try? fm.removeItem(at: item) }
+            }
+        }
+    }
     static var appBundle: URL {
         let u = Bundle.main.bundleURL
         return u.pathExtension == "appex" ? u.deletingLastPathComponent().deletingLastPathComponent() : u

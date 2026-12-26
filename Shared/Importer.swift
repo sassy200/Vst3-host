@@ -7,13 +7,23 @@ enum Importer {
         let scoped = src.startAccessingSecurityScopedResource()
         defer { if scoped { src.stopAccessingSecurityScopedResource() } }
         let fm = FileManager.default
+        // A Vital bank is a zip of preset and wavetable folders.
+        if src.pathExtension.lowercased() == "vitalbank" {
+            try unzip(src, to: Storage.vital)
+            return
+        }
         var bundle = src
         let temp = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? fm.removeItem(at: temp) }
         if src.pathExtension.lowercased() == "zip" {
             try unzip(src, to: temp)
             let all = fm.enumerator(at: temp, includingPropertiesForKeys: nil)?.compactMap { $0 as? URL } ?? []
-            guard let found = all.first(where: { $0.pathExtension == "vst3" }) else { throw Failure(errorDescription: "No .vst3 in zip") }
+            let banks = all.filter { $0.pathExtension.lowercased() == "vitalbank" }
+            if !banks.isEmpty {
+                for bank in banks { try unzip(bank, to: Storage.vital) }
+                return
+            }
+            guard let found = all.first(where: { $0.pathExtension == "vst3" }) else { throw Failure(errorDescription: "No .vst3 or .vitalbank in zip") }
             bundle = found
         }
         let macos = bundle.appendingPathComponent("Contents/MacOS")

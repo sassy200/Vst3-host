@@ -25,6 +25,7 @@ final class AudioUnitViewController: AUViewController, AUAudioUnitFactory {
     override var editingInteractionConfiguration: UIEditingInteractionConfiguration { .none }
 
     func createAudioUnit(with d: AudioComponentDescription) throws -> AUAudioUnit {
+        Storage.shareContent()  // before any plug-in looks for its presets
         let u = try HostAudioUnit(componentDescription: d, options: [])
         // A host can restore a saved project before it ever opens our UI.
         u.resolver = { name in Storage.list().first { ($0.path as NSString).lastPathComponent == name }?.path }
@@ -52,6 +53,7 @@ final class Player: ObservableObject {
 
     func start() {
         guard model == nil else { return }
+        Storage.shareContent()
         let d = AudioComponentDescription(componentType: kAudioUnitType_MusicDevice, componentSubType: 0x76336c63,
                                           componentManufacturer: 0x53617373, componentFlags: 0, componentFlagsMask: 0)
         AUAudioUnit.registerSubclass(HostAudioUnit.self, as: d, name: "Local VST3", version: 1)
