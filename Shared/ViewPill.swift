@@ -155,12 +155,27 @@ final class ViewPill: NSObject, UIGestureRecognizerDelegate, UIPopoverPresentati
     private func wake(stay: Bool = false) {
         fade?.cancel()
         pill.alpha = 1
+        // While a finger is down the pill keeps its size, so a button cannot move from under it.
         guard !stay else { return }
+        showBadges(true)
         let work = DispatchWorkItem { [weak self] in
+            self?.showBadges(false)
             UIView.animate(withDuration: 0.3, delay: 0, options: .allowUserInteraction) { self?.pill.alpha = 0.35 }
         }
         fade = work
         DispatchQueue.main.asyncAfter(deadline: .now() + 3, execute: work)
+    }
+
+    /// Idle, the pill shrinks to its two buttons so it covers less of the plug-in.
+    private func showBadges(_ shown: Bool) {
+        guard load.isHidden == shown else { return }
+        UIView.animate(withDuration: 0.25, delay: 0, options: [.allowUserInteraction, .beginFromCurrentState]) {
+            for badge in [self.load, self.rate, self.frames] {
+                badge.isHidden = !shown
+                badge.alpha = shown ? 1 : 0
+            }
+            self.root?.layoutIfNeeded()
+        }
     }
 
     @objc private func drag(_ pan: UIPanGestureRecognizer) {

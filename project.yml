@@ -9,8 +9,8 @@ settings:
     SWIFT_VERSION: "5.0"
     HEADER_SEARCH_PATHS: "$(SRCROOT)/third_party/vst3sdk $(SRCROOT)/Native"
     GCC_PREPROCESSOR_DEFINITIONS: "$(inherited) RELEASE=1 NDEBUG=1"
-    MARKETING_VERSION: "1.0"
-    CURRENT_PROJECT_VERSION: "1"
+    MARKETING_VERSION: "3.0"
+    CURRENT_PROJECT_VERSION: "3"
 targets:
   Vst3SmokeTest:
     type: tool
@@ -51,6 +51,8 @@ targets:
       path: Generated/App-Info.plist
       properties:
         CFBundleDisplayName: VST3 Host
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}
         UIFileSharingEnabled: true
         LSSupportsOpeningDocumentsInPlace: true
@@ -75,6 +77,8 @@ targets:
       path: Generated/Instrument-Info.plist
       properties:
         CFBundleDisplayName: VST3 Instrument
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSExtension:
           NSExtensionPointIdentifier: com.apple.AudioUnit-UI
           NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).AudioUnitViewController
@@ -107,6 +111,8 @@ targets:
       path: Generated/Effect-Info.plist
       properties:
         CFBundleDisplayName: VST3 Effect
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSExtension:
           NSExtensionPointIdentifier: com.apple.AudioUnit-UI
           NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).AudioUnitViewController

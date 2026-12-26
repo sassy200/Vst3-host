@@ -28,6 +28,9 @@ DIRECT = [("https://www.tokyodawn.net/labs/Nova/2.2.3/TDR%20Nova.zip", "effects"
           # This link has no file name, so one is given.
           # Serum 2 is not listed: its download link is a sign-in page, not a file.
           ("https://xferrecords.com/product_downloads/24/freeware", "effects", "Install_Xfer_OTT.dmg")]
+# 13x Audio's free effects. Their synth, ZGR, has no open download link.
+DIRECT += [(f"https://13x.audio/api/download/{n}?os=macos", "effects", f"13x-{n}.zip")
+           for n in ("aurora", "colony", "loft", "moi", "meltdown", "throwback", "heatwave-mb", "vocalette")]
 INSTALLERS = (".dmg", ".pkg", ".zip")
 found = []
 
@@ -70,6 +73,10 @@ def walk(tree, kind, depth):
         for d in list(dirs):
             if d.endswith(".vst3"):
                 add(here / d, d[:-5], kind)
+            # An "Install ….app" carries its plug-ins inside itself.
+            payload = here / d / "Contents" / "Resources" / "payload"
+            if d.endswith(".app") and payload.is_dir():
+                walk(payload, kind, depth)
             if d.endswith((".vst3", ".vst", ".component", ".aaxplugin", ".app")) or d == "__MACOSX":
                 dirs.remove(d)
         for f in files:

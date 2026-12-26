@@ -69,9 +69,14 @@ FORWARDING
     if (!self.window) return;
     if (self.superview && ![self.superview isKindOfClass:[NSView class]]) editorRoot = self.superview;
     __weak NSView *weak = self;
-    _redraw = [NSTimer scheduledTimerWithTimeInterval:1.0 / 20 repeats:YES block:^(NSTimer *t) { [weak timedRedraw]; }];
+    // Up to 30 a second, so meters and spectrums move smoothly. Slow drawing still backs off below.
+    _redraw = [NSTimer scheduledTimerWithTimeInterval:1.0 / 30 repeats:YES block:^(NSTimer *t) { [weak timedRedraw]; }];
+    _redraw.tolerance = 0.005;
 }
-- (void)timedRedraw { if (CACurrentMediaTime() >= _nextRedraw) [self setNeedsDisplay]; }
+- (void)timedRedraw {
+    if (CACurrentMediaTime() < _nextRedraw || self.isHiddenOrHasHiddenAncestor) return;
+    [self setNeedsDisplay];
+}
 // AppKit measures from the bottom unless a view says it is flipped; UIKit always measures from the top.
 - (BOOL)isFlipped { return NO; }
 - (BOOL)isHiddenOrHasHiddenAncestor {
@@ -103,6 +108,11 @@ FORWARDING
     return [super convertPoint:p toView:view];
 }
 - (void)setNeedsDisplay:(BOOL)flag { if (flag) [self setNeedsDisplay]; }
+// A view that measures from the bottom asks for a repaint in those terms. Unturned, the wrong strip is redrawn.
+- (void)setNeedsDisplayInRect:(CGRect)r {
+    if (![self isFlipped]) r.origin.y = CGRectGetMinY(self.bounds) + CGRectGetMaxY(self.bounds) - CGRectGetMaxY(r);
+    [super setNeedsDisplayInRect:r];
+}
 - (void)setFrameSize:(CGSize)s { CGRect f = self.frame; f.size = s; self.frame = f; }
 - (void)setFrameOrigin:(CGPoint)p { CGRect f = self.frame; f.origin = p; self.frame = f; }
 // AppKit's hitTest: takes a point in the superview's coordinates.

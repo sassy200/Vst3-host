@@ -341,6 +341,8 @@ struct InfoPanel: View {
                 }
                 .padding(12)
                 .card()
+                Text("Sassy VST3 Host \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")")
+                    .font(.system(.caption2, design: .monospaced)).foregroundColor(.secondary)
             }
             .padding(12)
         }
