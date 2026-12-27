@@ -2,8 +2,6 @@
 #import <objc/runtime.h>
 #import <QuartzCore/QuartzCore.h>
 #import <WebKit/WebKit.h>
-#import <Metal/Metal.h>
-#import <QuartzCore/CAMetalLayer.h>
 #define SHIM SHIM_EXPORT
 
 static NSMethodSignature *AnySig(void) { return [NSMethodSignature signatureWithObjCTypes:"@@:"]; }
@@ -48,21 +46,20 @@ SHIM @interface NSEvent : SHStub
 SHIM @interface NSView : UIView @end
 @implementation NSView { NSTimer *_redraw; CFTimeInterval _nextRedraw; }
 FORWARDING
-// Newer JUCE (13x MOI, ZL Inflator) draws in displayLayer: straight into a Metal layer, which on a
-// Mac it asks AppKit for. Without one it sends Metal messages to a plain layer and crashes.
-+ (Class)layerClass {
-    SEL display = @selector(displayLayer:);
-    if ([self instancesRespondToSelector:display] &&
-        [self instanceMethodForSelector:display] != [UIView instanceMethodForSelector:display])
-        return CAMetalLayer.class;
-    return [super layerClass];
+// Which parts to redraw. VSTGUI (OTT) asks, and reads whatever is left in its variables if unanswered.
+- (void)getRectsBeingDrawn:(const CGRect **)rects count:(NSInteger *)count {
+    static CGRect dirty;
+    CGContextRef context = UIGraphicsGetCurrentContext();
+    dirty = context ? CGContextGetClipBoundingBox(context) : self.bounds;
+    if (rects) *rects = &dirty;
+    if (count) *count = 1;
 }
+- (BOOL)needsToDrawRect:(CGRect)r { return YES; }
 - (instancetype)initWithFrame:(CGRect)r {
     if ((self = [super initWithFrame:r])) {
         self.opaque = NO;
         self.backgroundColor = UIColor.clearColor;
         self.contentMode = UIViewContentModeRedraw;
-        if ([self.layer isKindOfClass:CAMetalLayer.class]) ((CAMetalLayer *)self.layer).device = MTLCreateSystemDefaultDevice();
     }
     return self;
 }
@@ -229,6 +226,19 @@ __attribute__((constructor)) static void NameScreenSizes(void) {
 IGNORE_UNKNOWN(WKWebView)
 IGNORE_UNKNOWN(WKWebViewConfiguration)
 IGNORE_UNKNOWN(WKPreferences)
+
+// Newer JUCE (13x MOI, ZL Inflator) hands its view's layer to a helper that draws with Metal, and
+// crashes on finding an ordinary layer. Refused the layer, it draws the usual way, in drawRect:.
+@implementation CALayer (ShimDelegate)
+- (void)shim_setDelegate:(id)delegate {
+    if (delegate && strstr(object_getClassName(delegate), "JuceCALayerDelegate")) return;
+    [self shim_setDelegate:delegate];  // The system's own, after the exchange below.
+}
++ (void)load {
+    method_exchangeImplementations(class_getInstanceMethod(self, @selector(setDelegate:)),
+                                   class_getInstanceMethod(self, @selector(shim_setDelegate:)));
+}
+@end
 
 // JUCE 8 sets this Metal layer property on whatever layer its view has.
 @implementation CALayer (ShimPresent)

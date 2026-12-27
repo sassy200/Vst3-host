@@ -28,10 +28,6 @@ def move_to_simulator():
         dest = APP / "Frameworks" / fw.name
         shutil.copytree(fw, dest, dirs_exist_ok=True, ignore=shutil.ignore_patterns("_CodeSignature"))
         exe = dest / fw.stem
-        # The simulator can see the Mac's own files. JUCE finds the Mac's mouse pointers there and
-        # takes a path (and crashes) that an iPad, having no such files, never sends it down.
-        code = exe.read_bytes()
-        exe.write_bytes(code.replace(b"Resources/cursors", b"Resources/cursorz"))
         run("xcrun", "vtool", "-set-build-version", "iossim", "16.0", "26.0", "-replace", "-output", str(exe), str(exe))
         run("codesign", "-f", "-s", "-", str(dest))
         if fw.stem.startswith("VST_"):
