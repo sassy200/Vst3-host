@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """collect: unpack BundledPlugins/ installers and reference releases into build/collected/.
    smoke <binary>: run Vst3SmokeTest on each collected (unpatched, macOS) bundle."""
-import json, os, plistlib, re, shutil, subprocess, sys, urllib.request
+import json, os, plistlib, re, shutil, subprocess, sys, urllib.parse, urllib.request
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -34,6 +34,11 @@ DIRECT = [("https://www.tokyodawn.net/labs/Nova/2.2.3/TDR%20Nova.zip", "effects"
 # 13x Audio's free effects. Their synth, ZGR, has no open download link.
 DIRECT += [(f"https://13x.audio/api/download/{n}?os=macos", "effects", f"13x-{n}.zip")
            for n in ("aurora", "colony", "loft", "moi", "meltdown", "throwback", "heatwave-mb", "vocalette")]
+# All of ZL Audio's plug-ins with a macOS build: (repository, release), None for the latest.
+# The ones from ZLInflator on are retired by ZL but still downloadable.
+ZL = [("ZLEqualizer", None), ("ZLCompressor", None), ("ZLSplitter", None), ("ZLLimiter", None),
+      ("ZLSpectrumEqualizer", None), ("ZLEqualizer", "0.6.2"), ("ZLWarm", None), ("ZLInflator", None),
+      ("ZLLMatch", None), ("ZLLMakeup", None), ("ZLEComp", None)]
 INSTALLERS = (".dmg", ".pkg", ".zip")
 found = []
 
@@ -151,6 +156,52 @@ def fetch(url, name=None):
     subprocess.run(["curl", "-fsSL", "--retry", "3", "-o", str(dest), url], check=True, timeout=600)
     return dest
 
+def release_of(repo, tag=None):
+    headers = {"Accept": "application/vnd.github+json"}
+    if os.environ.get("GH_TOKEN"):
+        headers["Authorization"] = f"Bearer {os.environ['GH_TOKEN']}"
+    where = f"tags/{tag}" if tag else "latest"
+    request = urllib.request.Request(f"https://api.github.com/repos/{repo}/releases/{where}", headers=headers)
+    return json.load(urllib.request.urlopen(request, timeout=60))
+
+def zl(repo, tag):
+    """ZL ships Apple Silicon and Intel apart. The iPad needs the first and the smoke test, on an
+    Intel Mac, the second, so the two are joined into one universal binary."""
+    global OUT, found
+    release = release_of(f"ZL-Audio/{repo}", tag)
+    images = {a["name"]: a["browser_download_url"] for a in release["assets"] if a["name"].endswith(".dmg")}
+    arm = next((n for n in images if re.search(r"macOS-arm", n)), None)
+    intel = next((n for n in images if re.search(r"macOS-x86", n)), None)
+    if not arm:  # the older releases have a single image for both
+        arm = next(iter(images), None)
+    if not arm:
+        raise RuntimeError("no macOS disk image")
+    print(f"ZL-Audio/{repo} {release['tag_name']}: {arm}", flush=True)
+    start = len(found)
+    unpack(fetch(images[arm], arm), "effects")
+    added = found[start:]
+    if not intel or not added:
+        return
+    saved = OUT, found
+    OUT, found = Path("/tmp/zl_intel"), []
+    try:
+        shutil.rmtree(OUT, ignore_errors=True)
+        unpack(fetch(images[intel], intel), "effects")
+        others = {p["key"]: executable(Path(p["path"])) for p in found}
+    finally:
+        OUT, found = saved
+    for p in added:
+        ours, theirs = executable(Path(p["path"])), others.get(p["key"])
+        if theirs:
+            subprocess.run(["lipo", "-create", str(ours), str(theirs), "-output", str(ours)], check=True)
+
+def shrub():
+    # Xfer's page lists the current installer in this file.
+    site = "https://shrub.audio/plugin/"
+    listing = json.loads(fetch(site + "releases.json", "shrub.json").read_text())
+    name = listing["files"]["macOS"]["file"]
+    unpack(fetch(site + urllib.parse.quote(name), Path(name).name), "instruments")
+
 def collect():
     shutil.rmtree(OUT, ignore_errors=True)
     OUT.mkdir(parents=True)
@@ -172,6 +223,15 @@ def collect():
             unpack(fetch(url, *name), kind)
         except Exception as e:
             warn(f"download failed for {url}: {e}")
+    for repo, tag in ZL:
+        try:
+            zl(repo, tag)
+        except Exception as e:
+            warn(f"ZL plug-in {repo} {tag or ''} unavailable: {e}")
+    try:
+        shrub()
+    except Exception as e:
+        warn(f"Shrub unavailable: {e}")
     (OUT / "manifest.json").write_text(json.dumps(found, indent=1))
     print(f"{len(found)} VST3 bundle(s) collected")
     if not found:

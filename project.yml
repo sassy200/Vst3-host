@@ -9,8 +9,8 @@ settings:
     SWIFT_VERSION: "5.0"
     HEADER_SEARCH_PATHS: "$(SRCROOT)/third_party/vst3sdk $(SRCROOT)/Native"
     GCC_PREPROCESSOR_DEFINITIONS: "$(inherited) RELEASE=1 NDEBUG=1"
-    MARKETING_VERSION: "3.1"
-    CURRENT_PROJECT_VERSION: "4"
+    MARKETING_VERSION: "3.2"
+    CURRENT_PROJECT_VERSION: "5"
 targets:
   Vst3SmokeTest:
     type: tool
