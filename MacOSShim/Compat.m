@@ -36,6 +36,25 @@ CGPoint SHEventLocation(CFTypeRef event) { return CGPointZero; }
 SHIM_EXPORT CGRect SHDisplayBounds(uint32_t display) __asm__("_CGDisplayBounds");
 CGRect SHDisplayBounds(uint32_t display) { return UIScreen.mainScreen.bounds; }
 
+// The colours of the Mac's screen, which OTT draws with. Without them it had none and drew nothing: its
+// window stayed black. Answered with sRGB's profile, which CoreGraphics makes a colour space from again.
+SHIM_EXPORT CFTypeRef SHDisplayProfile(uint32_t display) __asm__("_ColorSyncProfileCreateWithDisplayID");
+CFTypeRef SHDisplayProfile(uint32_t display) {
+    CGColorSpaceRef srgb = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
+    CFDataRef profile = CGColorSpaceCopyICCData(srgb);
+    CGColorSpaceRelease(srgb);
+    return profile;
+}
+
+// What a Mac tells about its hardware: names and serial numbers, asked for to tell one computer from
+// another. BYOD crashed as it loaded on getting nothing. Every answer is the same word here.
+SHIM_EXPORT CFTypeRef SHRegistryValue(uint32_t entry, CFStringRef key, CFAllocatorRef allocator, uint32_t options)
+    __asm__("_IORegistryEntryCreateCFProperty");
+CFTypeRef SHRegistryValue(uint32_t entry, CFStringRef key, CFAllocatorRef allocator, uint32_t options) {
+    NSLog(@"hardware value asked for: %@", (__bridge NSString *)key);
+    return CFStringCreateWithCString(NULL, "iPad", kCFStringEncodingUTF8);
+}
+
 // Carbon folder lookup, as OTT uses it to find its settings file. The "FSRef" (80 bytes) only carries a mark,
 // and every such folder is the same one inside the sandbox.
 static const char FolderMark[] = "SHFolder";

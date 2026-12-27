@@ -20,6 +20,10 @@ COMPAT |= {"_GetMainEventLoop", "_InstallEventLoopTimer", "_RemoveEventLoopTimer
 # implemented in MacOSShim/Compat.m. _CFURLCreateFromFSRef is renamed by the patcher to reach the shim.
 COMPAT |= {"_CGEventCreate", "_CGEventCreateMouseEvent", "_CGEventGetLocation", "_CGDisplayBounds",
            "_FSFindFolder", "_CFURLCreateFromFSRef", "_CFBundleGetBundleWithIdentifier", "_CFBundleCopyBundleURL"}
+COMPAT |= {"_ColorSyncProfileCreateWithDisplayID"}
+# Stand-ins written by hand for names that stay bound to the shim itself, so no empty stub is made. (Not in
+# COMPAT: that would look them up everywhere, and iOS's own IOKit would answer first.)
+HANDWRITTEN = {"_IORegistryEntryCreateCFProperty"}
 # AppKit classes that UIKit also defines: stubbing them would be a duplicate definition.
 UIKIT_CLASSES = {"NSShadow", "NSParagraphStyle", "NSMutableParagraphStyle", "NSStringDrawingContext", "NSTextAttachment",
                  "NSLayoutManager", "NSTextContainer", "NSTextStorage", "NSTextTab", "NSLayoutConstraint",
@@ -105,7 +109,7 @@ def prepare():
     tool = ROOT / "build" / "macho_patch"
     run("xcrun", "--sdk", "macosx", "clang++", "-std=c++17", str(ROOT / "Native/MachOPatcher.cpp"),
         str(ROOT / "tools/macho_patch_main.cpp"), "-o", str(tool))
-    have, stubs, manifest = handwritten(), set(), []
+    have, stubs, manifest = handwritten() | HANDWRITTEN, set(), []
     for p in json.loads((OUT / "manifest.json").read_text()):
         bundle, name = Path(p["path"]), p["key"]
         try:

@@ -4,6 +4,7 @@
 import SwiftUI
 import AVFoundation
 import AudioToolbox
+import WebKit
 
 enum SelfTest {
     static let plugin = ProcessInfo.processInfo.environment["SELFTEST"]
@@ -89,6 +90,22 @@ enum SelfTest {
         view.subviews.forEach { mouse($0) }
     }
 
+    /// The views in the plug-in's window, and what any web page among them holds.
+    @MainActor static func describe(_ view: UIView, _ depth: Int = 0) async {
+        note("tree", "\(depth) \(type(of: view)) \(view.frame) hidden \(view.isHidden) alpha \(view.alpha)")
+        if let web = view as? WKWebView {
+            note("web", "url \(web.url?.absoluteString.prefix(120) ?? "none") loading \(web.isLoading) title \(web.title ?? "")")
+            let script = "document.readyState + ' elements ' + document.getElementsByTagName('*').length"
+            do {
+                let page = try await web.evaluateJavaScript(script)
+                note("web", "page \(page)")
+            }
+            catch { note("web", "page error \(error.localizedDescription)") }
+            if let picture = try? await web.takeSnapshot(configuration: nil) { note("web", "snapshot shades \(shades(picture))") }
+        }
+        if depth < 6 { for child in view.subviews { await describe(child, depth + 1) } }
+    }
+
     @MainActor static func run(_ name: String) async {
         func pause(_ seconds: Double) async { try? await Task.sleep(nanoseconds: UInt64(seconds * 1e9)) }
         await pause(1)
@@ -131,6 +148,7 @@ enum SelfTest {
             }
             note("window\(attempt)", "\(Int(size.width))x\(Int(size.height)) shades \(shades(image))")
             if attempt == 1 { try? image.jpegData(compressionQuality: 0.5)?.write(to: folder.appendingPathComponent("\(name).jpg")) }
+            if attempt == 1 { await describe(editor) }
             if attempt == 2 {
                 // Last, so that a fault here is told apart from one in opening the window.
                 note("step", "using the mouse")

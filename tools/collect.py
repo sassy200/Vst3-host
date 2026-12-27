@@ -153,7 +153,19 @@ def download(repo):
 def fetch(url, name=None):
     DOWNLOADS.mkdir(parents=True, exist_ok=True)
     dest = DOWNLOADS / (name or url.rsplit("/", 1)[-1].replace("%20", " "))
-    subprocess.run(["curl", "-fsSL", "--retry", "3", "-o", str(dest), url], check=True, timeout=600)
+    # Voxengo's site is often out of reach from the build machines, so SPAN's installer is kept from the
+    # last build that got it (the workflow caches the folder).
+    kept = ROOT / "build" / "keep" / dest.name if "voxengo.com" in url else None
+    try:
+        subprocess.run(["curl", "-fsSL", "--retry", "3", "-o", str(dest), url], check=True, timeout=600)
+    except subprocess.SubprocessError:
+        if not (kept and kept.is_file()):
+            raise
+        warn(f"download failed for {url}: using the copy kept from an earlier build")
+        shutil.copy(kept, dest)
+    if kept:
+        kept.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(dest, kept)
     return dest
 
 def release_of(repo, tag=None):

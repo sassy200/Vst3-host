@@ -121,8 +121,8 @@ def launch(udid, seconds, **settings):
             quietly(30, "pkill", "-9", "-x", "Vst3Host")
             try:
                 os.killpg(app.pid, signal.SIGKILL)
-            except ProcessLookupError:
-                pass
+            except OSError:  # Already gone, or macOS will not allow it.
+                app.kill()
         out.seek(0)
         return out.read().decode(errors="replace") + "\n" + stack, hung
 
@@ -131,6 +131,21 @@ def restart(udid):
     quietly(120, "xcrun", "simctl", "shutdown", udid)
     quietly(120, "xcrun", "simctl", "boot", udid)
     quietly(300, "xcrun", "simctl", "bootstatus", udid, "-b")
+
+def debug(udid, name, stubs):
+    """Runs one plug-in under the debugger, for those that crash without saying why."""
+    env = dict(os.environ, SIMCTL_CHILD_SELFTEST=name, SIMCTL_CHILD_SELFTEST_STUBS=stubs)
+    out = run("xcrun", "simctl", "launch", "--wait-for-debugger", "--terminate-running-process", udid, ID, env=env)
+    ask = ["thread backtrace", "register read x0 x1 x2 lr pc", "disassemble --pc --count 12", "image lookup -a $pc",
+           "process kill", "quit"]
+    args = ["lldb", "--batch", "-o", f"process attach --pid {out.split()[-1]}", "-o", "process continue"]
+    for command in ask:
+        args += ["-o", command]
+    for command in ask:
+        args += ["-k", command]
+    text = quietly(240, *args)
+    quietly(30, "pkill", "-9", "-x", "Vst3Host")
+    print(f"::group::debugger on {name}\n{text[-9000:]}\n::endgroup::", flush=True)
 
 def results(udid):
     return Path(run("xcrun", "simctl", "get_app_container", udid, ID, "data").strip()) / "Documents/selftest"
@@ -232,6 +247,18 @@ def main():
         if status.startswith(("HUNG", "NOT TESTED")):
             restart(udid)
         print(f"{title}: {status}", flush=True)
+        if not status.startswith("OK"):
+            log = OUT / f"{name}.log"
+            notes = log.read_text().split("\n\nCONSOLE\n") if log.exists() else [""]
+            print(f"::group::{title} notes\n" + "\n".join(l[:400] for l in notes[0].splitlines()
+                  if l.startswith(("tree", "web", "step", "peak", "window", "diagnostics"))) +
+                  "\n" + "\n".join(l[:200] for l in notes[-1].splitlines() if "asked for" in l or "WebKit" in l) +
+                  "\n::endgroup::", flush=True)
+        if status.startswith("CRASHED"):
+            try:
+                debug(udid, name, stubs)
+            except (subprocess.SubprocessError, OSError) as e:
+                print(f"no debugger: {e}", flush=True)
         if detail:
             print(f"::group::{title} details\n{detail}\n::endgroup::", flush=True)
         rows.append(f"| {title} | {status} |")
