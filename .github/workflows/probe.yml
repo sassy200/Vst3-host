@@ -15,6 +15,7 @@ jobs:
           find m -maxdepth 4
           for p in m/*.pkg; do pkgutil --expand-full "$p" x; done
           b=$(find x m -type f -path '*.vst3/Contents/MacOS/*' | head -1); echo "BIN $b"; lipo -info "$b"
-          nm -arch arm64 "$b" | grep -E 'juce.*OpenGLContext.*(attachTo|detach|CachedImage)' | c++filt | head -30
-          nm -arch arm64 "$b" | grep -E '__ZN4juce13OpenGLContext(8attachTo|6detach)'
-          nm -arch arm64 "$b" | wc -l
+          nm -arch arm64 "$b" | c++filt > syms.txt
+          grep -E 'juce::OpenGLContext::(Attachment|attach|[A-Z~a-z]+\()|juce::OpenGLContext::OpenGLContext|juce::OpenGLContext::CachedImage::(CachedImage|start|initialise|run|handle)|attachOpenGL|CenterPanel::(CenterPanel|~)|NativeContext::(NativeContext|initialise)|setCachedComponentImage' syms.txt
+          echo "== callers"
+          otool -arch arm64 -tV "$b" | awk '/^[^ \t].*:$/{fn=$0} /bl[ \t].*(setCachedComponentImage|OpenGLContext.*(Attachment|CachedImage|detach))/{print fn" -> "$0}' | c++filt | head -30
