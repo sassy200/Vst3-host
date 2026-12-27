@@ -4,17 +4,16 @@ on:
     branches: [probe/v31]
 jobs:
   probe:
-    runs-on: macos-26-intel
-    timeout-minutes: 15
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - run: |
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
           set +e
-          mkdir -p /tmp/p && cd /tmp/p
-          curl -fsSL -o khs.dmg "https://kilohearts.com/files/releases/installer/Kilohearts%20Offline%20Installer.dmg"
-          hdiutil attach -nobrowse -readonly -mountpoint /tmp/p/khs khs.dmg < <(yes) >/dev/null
-          cat "khs/Kilohearts Installer.app/Contents/Resources/EULA.txt"
-          echo "== payload"
-          ls -la khs/.payload | head -60
-          du -sh khs/.payload/* | grep -iE 'dual|delay'
-          find khs/.payload -iname '*dual*' | head -30
-          true
+          gh api orgs/ZL-Audio/repos --paginate --jq '.[]|"\(.name) fork=\(.fork) archived=\(.archived) \(.license.spdx_id)"'
+          for r in $(gh api orgs/ZL-Audio/repos --paginate --jq '.[]|select(.name|startswith("ZL"))|.name'); do
+            echo "== $r"; gh api repos/ZL-Audio/$r/releases?per_page=2 --jq '.[]|"\(.tag_name) pre=\(.prerelease) " + ([.assets[]|select(.name|test("mac|osx";"i"))|"\(.name) \(.size)"]|join(", "))'
+          done
+          echo "== shrub"
+          curl -fsSL https://shrub.audio/plugin/ -o p.html; grep -oiE '(href|src|data-[a-z]+)="[^"]*"' p.html; grep -oiE "[^\"' ()<>]+\.(zip|pkg|dmg)[^\"' ()<>]*" p.html
