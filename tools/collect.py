@@ -16,7 +16,11 @@ REFERENCE = [("asb2m10/dexed", "instruments"),
              ("TheWaveWarden/odin2", "instruments"), ("Chowdhury-DSP/BYOD", "effects"),
              ("Chowdhury-DSP/ChowMatrix", "effects"), ("jatinchowdhury18/KlonCentaur", "effects"),
              ("Chowdhury-DSP/ChowMultiTool", "effects"), ("jerryuhoo/Fire", "effects"),
-             ("vvvar/PeakEater", "effects")]
+             ("vvvar/PeakEater", "effects"),
+             # tilr's plug-ins (AGPL-3.0).
+             ("tiagolr/filtr", "effects"), ("tiagolr/gate12", "effects"), ("tiagolr/time12", "effects"),
+             ("tiagolr/reevr", "effects"), ("tiagolr/qdelay", "effects"), ("tiagolr/sirial", "effects"),
+             ("tiagolr/ripplerx", "instruments"), ("tiagolr/rippler", "instruments")]
 # Free plug-ins fetched from the publisher's own download links.
 DIRECT = [("https://www.tokyodawn.net/labs/Nova/2.2.3/TDR%20Nova.zip", "effects"),
           ("https://www.tokyodawn.net/labs/Kotelnikov/1.6.7/TDR%20Kotelnikov.zip", "effects"),
@@ -24,7 +28,6 @@ DIRECT = [("https://www.tokyodawn.net/labs/Nova/2.2.3/TDR%20Nova.zip", "effects"
           ("https://tal-software.com/downloads/plugins/TAL-Reverb-4-installer_macos.zip", "effects"),
           ("https://tal-software.com/downloads/plugins/TAL-NoiseMaker-installer_macos.zip", "instruments"),
           ("https://tal-software.com/downloads/plugins/TAL-Chorus-LX-installer_macos.zip", "effects"),
-          ("https://www.voxengo.com/files/VoxengoSPAN_324_Mac_AU_AAX_VST_setup.dmg", "effects"),
           # Klanghelm sends a zip holding a disk image.
           ("https://klanghelm.com/free/IVGI2dl.php?id=3", "effects", "IVGI2.zip"),
           ("https://klanghelm.com/free/DC1A3dl.php?id=3", "effects", "DC1A3.zip"),
@@ -153,19 +156,7 @@ def download(repo):
 def fetch(url, name=None):
     DOWNLOADS.mkdir(parents=True, exist_ok=True)
     dest = DOWNLOADS / (name or url.rsplit("/", 1)[-1].replace("%20", " "))
-    # Voxengo's site is often out of reach from the build machines, so SPAN's installer is kept from the
-    # last build that got it (the workflow caches the folder).
-    kept = ROOT / "build" / "keep" / dest.name if "voxengo.com" in url else None
-    try:
-        subprocess.run(["curl", "-fsSL", "--retry", "3", "-o", str(dest), url], check=True, timeout=600)
-    except subprocess.SubprocessError:
-        if not (kept and kept.is_file()):
-            raise
-        warn(f"download failed for {url}: using the copy kept from an earlier build")
-        shutil.copy(kept, dest)
-    if kept:
-        kept.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy(dest, kept)
+    subprocess.run(["curl", "-fsSL", "--retry", "3", "-o", str(dest), url], check=True, timeout=600)
     return dest
 
 def release_of(repo, tag=None):

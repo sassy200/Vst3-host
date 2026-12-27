@@ -172,12 +172,14 @@ def embed(app):
 
 # How the picker groups plug-ins, told by name.
 MAKERS = [("ZL ", "ZL Audio"), ("ST ", "Stokarski"), ("Valhalla", "Valhalla DSP"), ("TDR ", "Tokyo Dawn"),
-          ("TAL-", "TAL Software"), ("SPAN", "Voxengo"), ("IVGI", "Klanghelm"), ("DC1A", "Klanghelm"),
+          ("TAL-", "TAL Software"), ("IVGI", "Klanghelm"), ("DC1A", "Klanghelm"),
           ("OTT", "Xfer Records"), ("Shrub", "Xfer Records"), ("13x ", "13x Audio"), ("Colony", "13x Audio"),
           ("LOFT", "13x Audio"), ("MELTDOWN", "13x Audio"), ("THROWBACK", "13x Audio"), ("VOCALETTE", "13x Audio"),
           ("Chow", "Chowdhury DSP"), ("CHOW", "Chowdhury DSP"), ("BYOD", "Chowdhury DSP"), ("Surge", "Surge Synth Team"),
           ("OB-Xf", "Surge Synth Team"), ("Dexed", "Digital Suburban"), ("Odin", "The Wave Warden"),
-          ("Vital", "Vital Audio"), ("Fire", "Wings"), ("peakeater", "vvvar")]
+          ("Vital", "Vital Audio"),
+          *((n, "tilr") for n in ("FILT", "Filt", "GATE", "Gate", "TIME", "Time", "REEV", "Reev", "Rippler",
+                                  "QDelay", "QDELAY", "Sirial", "SIRIAL")), ("Fire", "Wings"), ("peakeater", "vvvar")]
 
 def maker(title):
     return next((who for start, who in MAKERS if title.startswith(start)), "Other")
