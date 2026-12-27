@@ -22,6 +22,8 @@ static void Swallow(NSInvocation *i) { void *zero = NULL; [i setReturnValue:&zer
 static __weak UIView *editorRoot;
 static CGPoint lastPoint;
 static NSUInteger buttons;
+// Shift, control, option and command as last reported. UIKit and AppKit number them alike.
+static NSUInteger modifiers;
 
 static CGFloat ScreenHeight(void) { return UIScreen.mainScreen.bounds.size.height; }
 // AppKit screen rectangles have their origin at the bottom left.
@@ -33,18 +35,22 @@ SHIM @interface NSEvent : SHStub
 @property NSInteger clickCount;
 @property float pressure;
 @property NSTimeInterval timestamp;
+@property NSInteger buttonNumber;
+@property NSUInteger modifierFlags;
+// The wheel. Decimals have to be answered properly: what an unknown message leaves behind is noise.
+@property CGFloat deltaX, deltaY, deltaZ, scrollingDeltaX, scrollingDeltaY, magnification;
+@property BOOL hasPreciseScrollingDeltas, isDirectionInvertedFromDevice;
+@property NSUInteger phase, momentumPhase;
 @end
 @implementation NSEvent
-- (NSInteger)buttonNumber { return 0; }
-- (NSUInteger)modifierFlags { return 0; }
-+ (NSUInteger)modifierFlags { return 0; }
++ (NSUInteger)modifierFlags { return modifiers; }
 + (NSUInteger)pressedMouseButtons { return buttons; }
 + (CGPoint)mouseLocation { return lastPoint; }
 @end
 
 // The plug-in's own view class is created at run time as a subclass of this one.
 SHIM @interface NSView : UIView @end
-@implementation NSView { NSTimer *_redraw; CFTimeInterval _nextRedraw; }
+@implementation NSView { NSTimer *_redraw; CFTimeInterval _nextRedraw; BOOL _rightButton, _pointerWatched; __weak NSView *_hovered; }
 FORWARDING
 // Which parts to redraw. VSTGUI (OTT) asks, and reads whatever is left in its variables if unanswered.
 - (void)getRectsBeingDrawn:(const CGRect **)rects count:(NSInteger *)count {
@@ -81,7 +87,10 @@ FORWARDING
     [self tell:@"viewDidMoveToWindow" with:nil];
     [_redraw invalidate]; _redraw = nil;
     if (!self.window) return;
-    if (self.superview && ![self.superview isKindOfClass:[NSView class]]) editorRoot = self.superview;
+    if (self.superview && ![self.superview isKindOfClass:[NSView class]]) {
+        editorRoot = self.superview;
+        [self watchPointer];
+    }
     __weak NSView *weak = self;
     // Up to 30 a second, so meters and spectrums move smoothly. Slow drawing still backs off below.
     _redraw = [NSTimer scheduledTimerWithTimeInterval:1.0 / 30 repeats:YES block:^(NSTimer *t) { [weak timedRedraw]; }];
@@ -141,18 +150,101 @@ FORWARDING
 - (void)mouseDown:(id)e {}
 - (void)mouseDragged:(id)e {}
 - (void)mouseUp:(id)e {}
-- (NSEvent *)eventFor:(UITouch *)t type:(NSUInteger)type {
+- (void)rightMouseDown:(id)e {}
+- (void)rightMouseDragged:(id)e {}
+- (void)rightMouseUp:(id)e {}
+- (void)mouseMoved:(id)e {}
+- (void)mouseEntered:(id)e {}
+- (void)mouseExited:(id)e {}
+- (void)scrollWheel:(id)e {}
+// An event at a place given in window coordinates.
+- (NSEvent *)eventAt:(CGPoint)w type:(NSUInteger)type {
     NSEvent *e = [NSEvent new];
-    CGPoint w = [t locationInView:nil];
     CGPoint g = editorRoot ? [editorRoot convertPoint:w fromView:nil] : w;
     lastPoint = CGPointMake(g.x, ScreenHeight() - g.y);
-    e.locationInWindow = w; e.type = type; e.clickCount = t.tapCount; e.pressure = 1; e.timestamp = t.timestamp;
+    e.locationInWindow = w; e.type = type; e.modifierFlags = modifiers;
+    e.timestamp = NSProcessInfo.processInfo.systemUptime;
     return e;
 }
-- (void)touchesBegan:(NSSet<UITouch *> *)t withEvent:(UIEvent *)ev { buttons = 1; [self mouseDown:[self eventFor:t.anyObject type:1]]; }
-- (void)touchesMoved:(NSSet<UITouch *> *)t withEvent:(UIEvent *)ev { [self mouseDragged:[self eventFor:t.anyObject type:6]]; }
-- (void)touchesEnded:(NSSet<UITouch *> *)t withEvent:(UIEvent *)ev { buttons = 0; [self mouseUp:[self eventFor:t.anyObject type:2]]; }
+- (NSEvent *)eventFor:(UITouch *)t type:(NSUInteger)type {
+    NSEvent *e = [self eventAt:[t locationInView:nil] type:type];
+    e.clickCount = t.tapCount; e.pressure = 1; e.timestamp = t.timestamp;
+    e.buttonNumber = _rightButton ? 1 : 0;
+    return e;
+}
+- (void)touchesBegan:(NSSet<UITouch *> *)t withEvent:(UIEvent *)ev {
+    modifiers = ev.modifierFlags;
+    _rightButton = (ev.buttonMask & UIEventButtonMaskSecondary) != 0;
+    buttons = _rightButton ? 2 : 1;
+    if (_rightButton) [self rightMouseDown:[self eventFor:t.anyObject type:3]];
+    else [self mouseDown:[self eventFor:t.anyObject type:1]];
+}
+- (void)touchesMoved:(NSSet<UITouch *> *)t withEvent:(UIEvent *)ev {
+    modifiers = ev.modifierFlags;
+    if (_rightButton) [self rightMouseDragged:[self eventFor:t.anyObject type:7]];
+    else [self mouseDragged:[self eventFor:t.anyObject type:6]];
+}
+- (void)touchesEnded:(NSSet<UITouch *> *)t withEvent:(UIEvent *)ev {
+    modifiers = ev.modifierFlags;
+    buttons = 0;
+    if (_rightButton) [self rightMouseUp:[self eventFor:t.anyObject type:4]];
+    else [self mouseUp:[self eventFor:t.anyObject type:2]];
+}
 - (void)touchesCancelled:(NSSet<UITouch *> *)t withEvent:(UIEvent *)ev { [self touchesEnded:t withEvent:ev]; }
+
+// A mouse or trackpad also moves without a button down, and has a wheel. Neither arrives as a touch,
+// so the outermost view of the plug-in watches for both and passes them to whichever view is there.
+- (void)watchPointer {
+    if (_pointerWatched) return;
+    _pointerWatched = YES;
+    [self addGestureRecognizer:[[UIHoverGestureRecognizer alloc] initWithTarget:self action:@selector(hovered:)]];
+    UIPanGestureRecognizer *wheel = [[UIPanGestureRecognizer alloc] initWithTarget:self action:@selector(wheeled:)];
+    wheel.allowedScrollTypesMask = UIScrollTypeMaskAll;
+    wheel.allowedTouchTypes = @[];  // The wheel only: dragging is left to the touch methods above.
+    [self addGestureRecognizer:wheel];
+}
+- (NSView *)viewUnder:(CGPoint)w {
+    UIView *hit = [self hitTest:[self.superview convertPoint:w fromView:nil]];
+    return [hit isKindOfClass:[NSView class]] ? (NSView *)hit : nil;
+}
+- (void)pointerAt:(CGPoint)w inside:(BOOL)inside {
+    NSView *now = inside ? [self viewUnder:w] : nil, *before = _hovered;
+    if (now != before) {
+        [before mouseExited:[self eventAt:w type:9]];
+        [now mouseEntered:[self eventAt:w type:8]];
+        _hovered = now;
+    }
+    [now mouseMoved:[self eventAt:w type:5]];
+}
+- (void)hovered:(UIHoverGestureRecognizer *)g {
+    modifiers = g.modifierFlags;
+    BOOL inside = g.state == UIGestureRecognizerStateBegan || g.state == UIGestureRecognizerStateChanged;
+    [self pointerAt:[g locationInView:nil] inside:inside];
+}
+- (void)wheelAt:(CGPoint)w by:(CGPoint)d {
+    NSEvent *e = [self eventAt:w type:22];
+    e.hasPreciseScrollingDeltas = YES;
+    e.scrollingDeltaX = d.x; e.scrollingDeltaY = d.y;
+    e.deltaX = d.x / 10; e.deltaY = d.y / 10;
+    [[self viewUnder:w] scrollWheel:e];
+}
+- (void)wheeled:(UIPanGestureRecognizer *)g {
+    modifiers = g.modifierFlags;
+    CGPoint d = [g translationInView:self];
+    [g setTranslation:CGPointZero inView:self];
+    if (d.x || d.y) [self wheelAt:[g locationInView:nil] by:d];
+}
+// For the simulator test, which has no mouse: everything one can do, in the middle of the window.
+- (void)shimTryMouse {
+    CGPoint w = [self convertPoint:CGPointMake(CGRectGetMidX(self.bounds), CGRectGetMidY(self.bounds)) toView:nil];
+    [self pointerAt:w inside:YES];
+    [self wheelAt:w by:CGPointMake(0, 20)];
+    [self wheelAt:w by:CGPointMake(0, -20)];
+    [self pointerAt:w inside:NO];
+    NSView *under = [self viewUnder:w];
+    [under rightMouseDown:[self eventAt:w type:3]];
+    [under rightMouseUp:[self eventAt:w type:4]];
+}
 @end
 SHIM @interface NSOpenGLView : NSView @end
 @implementation NSOpenGLView @end

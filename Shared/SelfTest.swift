@@ -82,6 +82,13 @@ enum SelfTest {
                                                    atomically: true, encoding: .utf8)
     }
 
+    /// Hover, wheel and right-click on the plug-in's outermost view, which is the first that answers.
+    @MainActor static func mouse(_ view: UIView) {
+        let act = NSSelectorFromString("shimTryMouse")
+        if view.responds(to: act) { view.perform(act); return }
+        view.subviews.forEach { mouse($0) }
+    }
+
     @MainActor static func run(_ name: String) async {
         func pause(_ seconds: Double) async { try? await Task.sleep(nanoseconds: UInt64(seconds * 1e9)) }
         await pause(1)
@@ -124,6 +131,12 @@ enum SelfTest {
             }
             note("window\(attempt)", "\(Int(size.width))x\(Int(size.height)) shades \(shades(image))")
             if attempt == 1 { try? image.jpegData(compressionQuality: 0.5)?.write(to: folder.appendingPathComponent("\(name).jpg")) }
+            if attempt == 2 {
+                // Last, so that a fault here is told apart from one in opening the window.
+                note("step", "using the mouse")
+                mouse(editor)
+                await pause(1)
+            }
             unit.closeEditor()
             await pause(0.5)
         }
