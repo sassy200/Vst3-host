@@ -1,5 +1,6 @@
 #include "MachOPatcher.h"
 #include <mach-o/loader.h>
+#include <mach-o/nlist.h>
 #include <mach-o/fat.h>
 #include <mach-o/fixup-chains.h>
 #include <libkern/OSByteOrder.h>
@@ -40,6 +41,38 @@ bool thinArm64(Bytes &b) {
 // A function iOS also has, under a name only the shim answers. Both names are the same length.
 void rename(uint8_t *at, const std::string &name) {
     if (name == "_CFURLCreateFromFSRef") memcpy(at, "_SHURLCreateFromFSRef", name.size());
+}
+
+// There is no OpenGL here. JUCE plug-ins mostly use it only to speed up ordinary drawing, and draw
+// the normal way if their context is never attached, so make the function that attaches it return
+// at once. Without this their windows stay blank.
+bool disableOpenGL(Bytes &b) {
+    mach_header_64 h; memcpy(&h, b.data(), sizeof h);
+    symtab_command sym{};
+    segment_command_64 text{};
+    for (size_t p = sizeof h, i = 0; i < h.ncmds && p + sizeof(load_command) <= b.size(); i++) {
+        load_command lc; memcpy(&lc, b.data() + p, sizeof lc);
+        if (lc.cmdsize < 8 || p + lc.cmdsize > b.size()) return false;
+        if (lc.cmd == LC_SYMTAB && lc.cmdsize >= sizeof sym) memcpy(&sym, b.data() + p, sizeof sym);
+        if (lc.cmd == LC_SEGMENT_64 && lc.cmdsize >= sizeof text && !strncmp((const char *)b.data() + p + 8, "__TEXT", 16))
+            memcpy(&text, b.data() + p, sizeof text);
+        p += lc.cmdsize;
+    }
+    static const char attach[] = "__ZN4juce13OpenGLContext10Attachment6attachEv";
+    bool done = false;
+    for (uint32_t i = 0; i < sym.nsyms; i++) {
+        size_t at = sym.symoff + (size_t)i * sizeof(nlist_64);
+        if (at + sizeof(nlist_64) > b.size()) break;
+        nlist_64 n; memcpy(&n, b.data() + at, sizeof n);
+        size_t name = (size_t)sym.stroff + n.n_un.n_strx;
+        if ((n.n_type & N_STAB) || (n.n_type & N_TYPE) != N_SECT || name + sizeof attach > b.size()) continue;
+        if (memcmp(b.data() + name, attach, sizeof attach)) continue;
+        if (n.n_value < text.vmaddr || n.n_value - text.vmaddr + 4 > text.filesize) continue;
+        const uint32_t ret = 0xD65F03C0;
+        memcpy(b.data() + text.fileoff + (n.n_value - text.vmaddr), &ret, sizeof ret);
+        done = true;
+    }
+    return done;
 }
 
 // dyld rejects duplicate load paths, so each redirected library gets a distinct spelling.
@@ -219,6 +252,7 @@ extern "C" int mp_patch(const char *in, const char *out, const char *flatList, c
 
     mach_header_64 h; memcpy(&h, b.data(), sizeof h);
     if (sizeof h + (uint64_t)h.sizeofcmds > b.size()) return fail(err, errLen, "truncated load commands");
+    if (disableOpenGL(b)) printf("OpenGL drawing turned off\n");
     Bytes cmds;
     size_t p = sizeof h, limit = b.size();
     int shim = 0; bool tagged = false, chained = false;

@@ -113,7 +113,8 @@ def prepare():
             new, flat = analyse(exe, sdk, have)
             flatfile = WORK / f"{name}.flat"
             flatfile.write_text("\n".join(sorted(flat)))
-            run(str(tool), str(exe), str(WORK / name), str(flatfile))
+            if said := run(str(tool), str(exe), str(WORK / name), str(flatfile)).strip():
+                print(f"{name}: {said}")
         except Exception as e:
             warn(f"{name}: not patched, left out of the IPA: {e}")
             continue
