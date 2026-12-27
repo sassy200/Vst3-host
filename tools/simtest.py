@@ -43,24 +43,6 @@ def boot():
     run("xcrun", "simctl", "bootstatus", device["udid"], "-b", timeout=600)
     return device["udid"]
 
-CHECK = """#include <dlfcn.h>
-#include <stdio.h>
-#include <string.h>
-int main(int argc, char **argv) {
-    FILE *list = fopen(argv[1], "r");
-    if (!list) return 1;
-    char line[2048];
-    int libraries = 1;
-    while (fgets(line, sizeof line, list)) {
-        line[strcspn(line, "\\n")] = 0;
-        if (!line[0]) libraries = 0;
-        else if (libraries) dlopen(line, RTLD_NOW | RTLD_GLOBAL);
-        else if (!dlsym(RTLD_DEFAULT, line + 1)) puts(line);
-    }
-    return 0;
-}
-"""
-
 def simulator_clang(*args):
     run("xcrun", "-sdk", "iphonesimulator", "clang", "-target", "arm64-apple-ios16.0-simulator", *args)
 
@@ -82,16 +64,16 @@ def stand_ins(udid, plugins):
         wanted |= imports(run("xcrun", "nm", "-u", "-m", exe))
     if not wanted:
         sys.exit("Could not read what the plug-ins use")
-    work = Path(".build/stubs")
+    work = Path(".build/stubs").resolve()
     work.mkdir(parents=True, exist_ok=True)
-    (work / "check.c").write_text(CHECK)
-    simulator_clang(str(work / "check.c"), "-o", str(work / "check"))
-    listing = "\n".join(sorted(libraries)) + "\n\n" + "\n".join(sorted(wanted)) + "\n"
-    (work / "wanted.txt").write_text(listing)
-    run("codesign", "-f", "-s", "-", str(work / "check"))
+    (work / "wanted.txt").write_text("\n".join(sorted(libraries)) + "\n\n" + "\n".join(sorted(wanted)) + "\n")
     print(f"Asking the simulator for {len(wanted)} things the plug-ins use", flush=True)
-    missing = run("xcrun", "simctl", "spawn", udid, str((work / "check").resolve()),
-                  str((work / "wanted.txt").resolve()), timeout=180).split()
+    # The app itself looks them up, and writes down those it cannot find.
+    console, _ = launch(udid, 240, SELFTEST="symbols", SELFTEST_WANTED=str(work / "wanted.txt"))
+    answer = results(udid) / "missing.txt"
+    if not answer.exists():
+        sys.exit("The simulator could not be asked:\n" + console[-4000:])
+    missing = answer.read_text().split()
     source = ["#import <Foundation/Foundation.h>"]
     for i, symbol in enumerate(missing):
         if symbol.startswith("_OBJC_CLASS_$_"):
@@ -104,12 +86,26 @@ def stand_ins(udid, plugins):
         else:
             source.append(f'long stub{i}(void) __asm__("{symbol}"); long stub{i}(void) {{ return 0; }}')
     (work / "stubs.m").write_text("\n".join(source) + "\n")
-    library = APP / "Frameworks/SimStubs.dylib"
+    library = work / "SimStubs.dylib"
     simulator_clang("-dynamiclib", "-fobjc-arc", "-framework", "Foundation", str(work / "stubs.m"), "-o", str(library))
     run("codesign", "-f", "-s", "-", str(library))
-    run("codesign", "-f", "-s", "-", str(APP))
     print(f"::group::{len(missing)} things the simulator lacks, stood in for\n" + "\n".join(missing) + "\n::endgroup::",
           flush=True)
+    return str(library)
+
+def launch(udid, seconds, **settings):
+    """Runs the app until it exits. Returns what it printed, and whether it had to be stopped."""
+    env = dict(os.environ, **{f"SIMCTL_CHILD_{k}": v for k, v in settings.items()})
+    try:
+        r = subprocess.run(["xcrun", "simctl", "launch", "--console-pty", "--terminate-running-process", udid, ID],
+                           env=env, capture_output=True, timeout=seconds)
+        return (r.stdout + r.stderr).decode(errors="replace"), False
+    except subprocess.TimeoutExpired as e:
+        subprocess.run(["xcrun", "simctl", "terminate", udid, ID], capture_output=True)
+        return (e.stdout or b"").decode(errors="replace"), True
+
+def results(udid):
+    return Path(run("xcrun", "simctl", "get_app_container", udid, ID, "data").strip()) / "Documents/selftest"
 
 def crash_report(since):
     """The top of the crashing thread, from the report macOS writes for a simulated app."""
@@ -132,18 +128,10 @@ def crash_report(since):
         time.sleep(0.5)
     return "no crash report"
 
-def test(udid, name):
+def test(udid, name, stubs):
     started = time.time()
-    env = dict(os.environ, SIMCTL_CHILD_SELFTEST=name)
-    try:
-        r = subprocess.run(["xcrun", "simctl", "launch", "--console-pty", "--terminate-running-process", udid, ID],
-                           env=env, capture_output=True, timeout=90)
-        console, hung = (r.stdout + r.stderr).decode(errors="replace"), False
-    except subprocess.TimeoutExpired as e:
-        console, hung = (e.stdout or b"").decode(errors="replace"), True
-        subprocess.run(["xcrun", "simctl", "terminate", udid, ID], capture_output=True)
-    data = Path(run("xcrun", "simctl", "get_app_container", udid, ID, "data").strip())
-    result = data / "Documents/selftest" / f"{name}.txt"
+    console, hung = launch(udid, 90, SELFTEST=name, SELFTEST_STUBS=stubs)
+    result = results(udid) / f"{name}.txt"
     notes = {}
     for line in result.read_text().splitlines() if result.exists() else []:
         key, _, value = line.partition("\t")
@@ -192,12 +180,12 @@ def main():
     if only:
         plugins = [p for p in plugins if p[1] in only.split(",")]
     udid = boot()
-    stand_ins(udid, plugins)
     run("xcrun", "simctl", "install", udid, str(APP))
-    test(udid, "warm up")  # The first launch on a fresh simulator is very slow.
+    launch(udid, 180, SELFTEST="warm up")  # The first launch on a fresh simulator is very slow.
+    stubs = stand_ins(udid, plugins)
     rows = []
     for name, title in sorted(plugins, key=lambda p: p[1].lower()):
-        status, detail = test(udid, name)
+        status, detail = test(udid, name, stubs)
         print(f"{title}: {status}", flush=True)
         if detail:
             print(f"::group::{title} details\n{detail}\n::endgroup::", flush=True)

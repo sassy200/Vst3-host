@@ -66,10 +66,27 @@ enum SelfTest {
         return seen.count
     }
 
+    /// The list is libraries, an empty line, then symbol names. Writes the names that are nowhere.
+    static func findMissing() {
+        guard let path = ProcessInfo.processInfo.environment["SELFTEST_WANTED"],
+              let list = try? String(contentsOfFile: path, encoding: .utf8) else { return }
+        let parts = list.components(separatedBy: "\n\n")
+        for library in parts[0].split(separator: "\n") {
+            print("opening \(library)")
+            fflush(stdout)
+            dlopen(String(library), RTLD_NOW | RTLD_GLOBAL)
+        }
+        let anywhere = UnsafeMutableRawPointer(bitPattern: -2)  // RTLD_DEFAULT
+        let missing = parts.last!.split(separator: "\n").filter { dlsym(anywhere, String($0.dropFirst())) == nil }
+        try? missing.joined(separator: "\n").write(to: folder.appendingPathComponent("missing.txt"),
+                                                   atomically: true, encoding: .utf8)
+    }
+
     @MainActor static func run(_ name: String) async {
         func pause(_ seconds: Double) async { try? await Task.sleep(nanoseconds: UInt64(seconds * 1e9)) }
         await pause(1)
-        if let libraries = Bundle.main.privateFrameworksPath { dlopen(libraries + "/SimStubs.dylib", RTLD_NOW | RTLD_GLOBAL) }
+        if name == "symbols" { findMissing(); exit(0) }
+        if let stubs = ProcessInfo.processInfo.environment["SELFTEST_STUBS"] { dlopen(stubs, RTLD_NOW | RTLD_GLOBAL) }
         guard let p = Storage.list().first(where: { ($0.path as NSString).lastPathComponent == name }),
               let window = UIApplication.shared.connectedScenes.compactMap({ ($0 as? UIWindowScene)?.windows.first }).first,
               let root = window.rootViewController?.view else { note("result", "NOT FOUND"); exit(0) }
