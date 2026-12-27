@@ -13,6 +13,7 @@ ID = "com.sassy200.vst3host"
 REPORTS = Path.home() / "Library/Logs/DiagnosticReports"
 
 def run(*args, **kw):
+    kw.setdefault("timeout", 600)  # Nothing may wait for ever.
     return subprocess.run(args, check=True, capture_output=True, text=True, **kw).stdout
 
 def move_to_simulator():
@@ -45,10 +46,12 @@ def boot():
 CHECK = """#include <dlfcn.h>
 #include <stdio.h>
 #include <string.h>
-int main(void) {
+int main(int argc, char **argv) {
+    FILE *list = fopen(argv[1], "r");
+    if (!list) return 1;
     char line[2048];
     int libraries = 1;
-    while (fgets(line, sizeof line, stdin)) {
+    while (fgets(line, sizeof line, list)) {
         line[strcspn(line, "\\n")] = 0;
         if (!line[0]) libraries = 0;
         else if (libraries) dlopen(line, RTLD_NOW | RTLD_GLOBAL);
@@ -76,7 +79,11 @@ def stand_ins(udid, plugins):
     (work / "check.c").write_text(CHECK)
     simulator_clang(str(work / "check.c"), "-o", str(work / "check"))
     listing = "\n".join(sorted(libraries)) + "\n\n" + "\n".join(sorted(wanted)) + "\n"
-    missing = run("xcrun", "simctl", "spawn", udid, str((work / "check").resolve()), input=listing).split()
+    (work / "wanted.txt").write_text(listing)
+    run("codesign", "-f", "-s", "-", str(work / "check"))
+    print(f"Asking the simulator for {len(wanted)} things the plug-ins use", flush=True)
+    missing = run("xcrun", "simctl", "spawn", udid, str((work / "check").resolve()),
+                  str((work / "wanted.txt").resolve()), timeout=180).split()
     source = ["#import <Foundation/Foundation.h>"]
     for i, symbol in enumerate(missing):
         if symbol.startswith("_OBJC_CLASS_$_"):

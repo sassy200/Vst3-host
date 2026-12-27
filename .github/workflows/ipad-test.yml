@@ -36,6 +36,7 @@ jobs:
           xcodebuild -project Vst3Host.xcodeproj -scheme Vst3Host -configuration Release -sdk iphonesimulator \
             -destination 'generic/platform=iOS Simulator' ARCHS=arm64 -derivedDataPath .build/sim CODE_SIGNING_ALLOWED=NO build
       - name: Try every plug-in
+        timeout-minutes: 40
         run: |
           unzip -q ipa/*.ipa -d unpacked
           python3 tools/simtest.py .build/sim/Build/Products/Release-iphonesimulator/Vst3Host.app unpacked/Payload/Vst3Host.app
