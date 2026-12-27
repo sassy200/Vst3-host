@@ -5,17 +5,15 @@ on:
 jobs:
   probe:
     runs-on: macos-26-intel
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - run: |
           set +e
           mkdir /tmp/p && cd /tmp/p
-          curl -fsSL -o e.dmg https://github.com/ZL-Audio/ZLEComp/releases/download/0.2.3/ZLEComp-0.2.3.dmg
-          hdiutil attach -nobrowse -readonly -mountpoint /tmp/p/m e.dmg < <(yes) >/dev/null
-          find m -maxdepth 4
-          for p in m/*.pkg; do pkgutil --expand-full "$p" x; done
-          b=$(find x m -type f -path '*.vst3/Contents/MacOS/*' | head -1); echo "BIN $b"; lipo -info "$b"
-          nm -arch arm64 "$b" | c++filt > syms.txt
-          grep -E 'juce::OpenGLContext::(Attachment|attach|[A-Z~a-z]+\()|juce::OpenGLContext::OpenGLContext|juce::OpenGLContext::CachedImage::(CachedImage|start|initialise|run|handle)|attachOpenGL|CenterPanel::(CenterPanel|~)|NativeContext::(NativeContext|initialise)|setCachedComponentImage' syms.txt
-          echo "== callers"
-          otool -arch arm64 -tV "$b" | awk '/^[^ \t].*:$/{fn=$0} /bl[ \t].*(setCachedComponentImage|OpenGLContext.*(Attachment|CachedImage|detach))/{print fn" -> "$0}' | c++filt | head -30
+          curl -fsSL -o v.zip "https://13x.audio/api/download/vocalette?os=macos"; unzip -q v.zip -d v
+          find v -name '*.dmg' -exec hdiutil attach -nobrowse -readonly -mountpoint /tmp/p/m {} \; < <(yes) >/dev/null
+          s=$(find v m -name install.sh 2>/dev/null | head -1); echo "== $s"; cat "$s"
+          r=$(dirname "$(find v m -type d -name VOCALETTE.vst3 | head -1)"); echo "== payload $r"; ls -R "$r/models" "$r/dictionaries" | head -40; du -sh "$r"/models/* 
+          b="$r/VOCALETTE.vst3/Contents/MacOS/VOCALETTE"
+          echo "== strings"; strings -a -arch arm64 "$b" | grep -iE 'Application Support|/Library|13x|models?($|/)|\.onnx|\.gguf|\.ggml|dictionar|getenv|_DIR$|_PATH$|not found|missing' | sort -u | head -90
+          echo "== imports"; nm -arch arm64 -u "$b" | grep -iE 'mmap|SearchPath|HomeDirectory|getenv|FSFindFolder|NSBundle|dladdr|Ort|MTL|MLModel'
