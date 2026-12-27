@@ -4,17 +4,17 @@ on:
     branches: [probe/v31]
 jobs:
   probe:
-    runs-on: ubuntu-latest
+    runs-on: macos-26-intel
     timeout-minutes: 10
     steps:
-      - env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
+      - run: |
           set +e
-          for r in ZLInflator ZLWarm ZLLMatch ZLLMakeup ZLEComp; do
-            echo "== $r"; gh api repos/ZL-Audio/$r/releases?per_page=1 --jq '.[]|"\(.tag_name) " + ([.assets[].name]|join(", "))'
-          done
-          echo "== legacy"
-          gh api "repos/ZL-Audio/ZLEqualizer/releases?per_page=100" --jq '[.[]|select(.tag_name|startswith("0."))][0]|"\(.tag_name) " + ([.assets[].name]|join(", "))'
-          echo "== shrub"
-          curl -fsSL https://shrub.audio/plugin/ -o p.html; wc -c p.html; grep -n -iE -B2 -A14 'fetch\(|data-dl\]|\.pkg' p.html | cut -c1-300 | head -90
+          mkdir /tmp/p && cd /tmp/p
+          curl -fsSL -o e.dmg https://github.com/ZL-Audio/ZLEComp/releases/download/0.2.3/ZLEComp-0.2.3.dmg
+          hdiutil attach -nobrowse -readonly -mountpoint /tmp/p/m e.dmg < <(yes) >/dev/null
+          find m -maxdepth 4
+          for p in m/*.pkg; do pkgutil --expand-full "$p" x; done
+          b=$(find x m -type f -path '*.vst3/Contents/MacOS/*' | head -1); echo "BIN $b"; lipo -info "$b"
+          nm -arch arm64 "$b" | grep -E 'juce.*OpenGLContext.*(attachTo|detach|CachedImage)' | c++filt | head -30
+          nm -arch arm64 "$b" | grep -E '__ZN4juce13OpenGLContext(8attachTo|6detach)'
+          nm -arch arm64 "$b" | wc -l
