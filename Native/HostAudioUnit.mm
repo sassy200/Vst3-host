@@ -208,6 +208,10 @@ struct Frame : Steinberg::IPlugFrame {
         [files createSymbolicLinkAtPath:link withDestinationPath:[shipped stringByAppendingPathComponent:item] error:NULL];
     }
     Mark([NSString stringWithFormat:@"--- started %@", [NSDate date]]);
+    // VOCALETTE looks here before anywhere else, so it need not depend on the links above.
+    NSString *voices = [shipped stringByAppendingPathComponent:@"13x Audio/VOCALETTE"];
+    BOOL haveVoices = [files fileExistsAtPath:[voices stringByAppendingPathComponent:@"models"]];
+    if (haveVoices) setenv("LARK_RESOURCES", voices.fileSystemRepresentation, 1);
     AVAudioFormat *f = [[AVAudioFormat alloc] initStandardFormatWithSampleRate:48000 channels:2];
     _outBus = [[AUAudioUnitBus alloc] initWithFormat:f error:e];
     _inBus = [[AUAudioUnitBus alloc] initWithFormat:f error:e];
@@ -216,6 +220,7 @@ struct Frame : Steinberg::IPlugFrame {
     _tree = [AUParameterTree createTreeWithChildren:@[]];
     self.maximumFramesToRender = 1024;
     uint32_t flags = 0; csops(getpid(), 0, &flags, sizeof flags);
+    [_log appendFormat:@"VOCALETTE voice models: %@\n", haveVoices ? @"in this build" : @"not in this build"];
     [_log appendFormat:@"free memory %lu MB, debugger/JIT flag %@\n", (unsigned long)(os_proc_available_memory() >> 20), (flags & 0x10000000) ? @"on" : @"off"];
     return self;
 }
