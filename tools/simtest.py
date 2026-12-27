@@ -124,8 +124,8 @@ def launch(udid, seconds, **settings):
             quietly(30, "pkill", "-9", "-x", "Vst3Host")
             try:
                 os.killpg(app.pid, signal.SIGKILL)
-            except ProcessLookupError:
-                pass
+            except OSError:  # Already gone, or macOS will not allow it.
+                app.kill()
         out.seek(0)
         return out.read().decode(errors="replace") + "\n" + stack, hung
 
