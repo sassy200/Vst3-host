@@ -1,0 +1,46 @@
+name: iPad simulator test
+on:
+  workflow_run:
+    workflows: [Build unsigned IPA]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Build run whose IPA is tested
+        required: true
+  push:
+    branches: ['sim/**']
+jobs:
+  ipad:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    # Apple Silicon: the simulator then runs the same arm64 code as an iPad.
+    runs-on: macos-26
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - uses: actions/download-artifact@v7
+        with:
+          # The larger IPA has every plug-in.
+          name: Vst3Host-with-VOCALETTE
+          run-id: ${{ github.event.workflow_run.id || inputs.run_id || '52072648055' }}
+          github-token: ${{ github.token }}
+          path: ipa
+      - run: bash ci/build.sh setup
+      - name: Build the app for the simulator
+        run: |
+          xcodebuild -project Vst3Host.xcodeproj -scheme Vst3Host -configuration Release -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' ARCHS=arm64 -derivedDataPath .build/sim CODE_SIGNING_ALLOWED=NO build
+      - name: Try every plug-in
+        run: |
+          unzip -q ipa/*.ipa -d unpacked
+          python3 tools/simtest.py .build/sim/Build/Products/Release-iphonesimulator/Vst3Host.app unpacked/Payload/Vst3Host.app
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: iPad-test-screenshots
+          path: build/ipadtest

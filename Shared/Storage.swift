@@ -5,6 +5,7 @@ struct PluginRef: Identifiable, Hashable {
     let name: String
     let path: String
     let kind: String  // "instruments", "effects" or "imported"
+    let maker: String
 }
 
 enum Storage {
@@ -32,7 +33,8 @@ enum Storage {
             for u in (try? fm.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)) ?? [] {
                 guard let info = NSDictionary(contentsOf: u.appendingPathComponent("Info.plist")),
                       let name = info["Vst3Name"] as? String, let exe = info["CFBundleExecutable"] as? String else { continue }
-                out.append(PluginRef(name: name, path: u.appendingPathComponent(exe).path, kind: info["Vst3Kind"] as? String ?? "imported"))
+                out.append(PluginRef(name: name, path: u.appendingPathComponent(exe).path, kind: info["Vst3Kind"] as? String ?? "imported",
+                                     maker: info["Vst3Maker"] as? String ?? "Imported"))
             }
         }
         return out.sorted { $0.name < $1.name }

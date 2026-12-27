@@ -211,9 +211,25 @@ struct PluginBrowser: View {
                 if !starred.isEmpty {
                     Section { ForEach(starred) { row($0) } } header: { heading("Favourites") }
                 }
-                Section {
-                    ForEach(found.filter { !favourites.contains(key($0)) }) { row($0) }
-                } header: { heading(model.kind == "instruments" ? "Instruments" : "Effects") }
+                if search.isEmpty {
+                    Section {
+                        ForEach(makers, id: \.0) { maker, its in
+                            NavigationLink { group(maker, its) } label: {
+                                HStack {
+                                    Circle().fill(its.contains { $0.path == model.unit.pluginPath } ? Theme.accent : Theme.border)
+                                        .frame(width: 7, height: 7)
+                                    Text(maker)
+                                    Spacer()
+                                    Text("\(its.count)").font(.caption.monospacedDigit()).foregroundColor(.secondary)
+                                }
+                            }
+                            .listRowBackground(Theme.panel)
+                            .listRowSeparatorTint(Theme.border)
+                        }
+                    } header: { heading(model.kind == "instruments" ? "Instruments" : "Effects") }
+                } else {
+                    Section { ForEach(found) { row($0) } } header: { heading("Results") }
+                }
             }
             .scrollContentBackground(.hidden)
             .background(Theme.background)
@@ -232,6 +248,18 @@ struct PluginBrowser: View {
         }
         .preferredColorScheme(.dark)
         .tint(Theme.accent)
+    }
+
+    /// Makers in alphabetical order, each with its plug-ins.
+    private var makers: [(String, [PluginRef])] {
+        Dictionary(grouping: found, by: \.maker).map { ($0.key, $0.value) }
+            .sorted { $0.0.localizedCaseInsensitiveCompare($1.0) == .orderedAscending }
+    }
+    private func group(_ maker: String, _ plugins: [PluginRef]) -> some View {
+        List { ForEach(plugins) { row($0) } }
+            .scrollContentBackground(.hidden)
+            .background(Theme.background)
+            .navigationTitle(maker)
     }
 
     private func heading(_ text: String) -> some View {

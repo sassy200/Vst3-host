@@ -100,13 +100,24 @@ struct HostApp: App {
     @Environment(\.scenePhase) private var phase
     var body: some Scene {
         WindowGroup {
-            Group {
-                if let m = player.model { RootView(model: m).ignoresSafeArea() } else { ProgressView() }
+            #if targetEnvironment(simulator)
+            if let name = SelfTest.plugin {
+                Color.black.ignoresSafeArea().task { await SelfTest.run(name) }
+            } else {
+                main
             }
-            .statusBarHidden(true)
-            .onAppear { player.start() }
-            .onChange(of: phase) { if $0 != .active { player.remember() } }
+            #else
+            main
+            #endif
         }
+    }
+    private var main: some View {
+        Group {
+            if let m = player.model { RootView(model: m).ignoresSafeArea() } else { ProgressView() }
+        }
+        .statusBarHidden(true)
+        .onAppear { player.start() }
+        .onChange(of: phase) { if $0 != .active { player.remember() } }
     }
 }
 #endif

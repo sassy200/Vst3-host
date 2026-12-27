@@ -1,0 +1,115 @@
+// The simulated iPad test (tools/simtest.py): loads the one plug-in named in SELFTEST, plays it,
+// opens its window, photographs it, and exits. Not part of the build that goes on an iPad.
+#if targetEnvironment(simulator) && !APPEX
+import SwiftUI
+import AVFoundation
+import AudioToolbox
+
+enum SelfTest {
+    static let plugin = ProcessInfo.processInfo.environment["SELFTEST"]
+    static let folder: URL = {
+        let u = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("selftest")
+        try? FileManager.default.createDirectory(at: u, withIntermediateDirectories: true)
+        return u
+    }()
+
+    /// Written at once, so that whatever comes before a crash is kept.
+    static func note(_ key: String, _ value: String) {
+        let file = folder.appendingPathComponent("\(plugin ?? "none").txt")
+        let line = "\(key)\t\(value.replacingOccurrences(of: "\n", with: " "))\n"
+        if let h = try? FileHandle(forWritingTo: file) {
+            h.seekToEndOfFile()
+            h.write(Data(line.utf8))
+            try? h.close()
+        } else {
+            try? Data(line.utf8).write(to: file)
+        }
+    }
+
+    /// Plays 100 buffers and returns the loudest sample.
+    static func play(_ unit: HostAudioUnit) -> Float {
+        let format = AVAudioFormat(standardFormatWithSampleRate: 48000, channels: 2)!
+        let out = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 512)!
+        out.frameLength = 512
+        let render = unit.renderBlock
+        var time = AudioTimeStamp()
+        time.mFlags = .sampleTimeValid
+        var flags = AudioUnitRenderActionFlags()
+        var peak: Float = 0
+        let input: AURenderPullInputBlock = { _, _, frames, _, list in
+            for buffer in UnsafeMutableAudioBufferListPointer(list) {
+                let p = buffer.mData!.assumingMemoryBound(to: Float.self)
+                for i in 0..<Int(frames) { p[i] = Float.random(in: -0.25...0.25) }
+            }
+            return noErr
+        }
+        for _ in 0..<100 {
+            if render(&flags, &time, 512, 0, out.mutableAudioBufferList, input) != noErr { return -1 }
+            for c in 0..<2 { for i in 0..<512 { peak = max(peak, abs(out.floatChannelData![c][i])) } }
+            time.mSampleTime += 512
+        }
+        return peak
+    }
+
+    /// How many clearly different shades the picture has. A blank window has one or two.
+    static func shades(_ image: UIImage) -> Int {
+        var pixels = [UInt8](repeating: 0, count: 64 * 64 * 4)
+        guard let cg = image.cgImage,
+              let c = CGContext(data: &pixels, width: 64, height: 64, bitsPerComponent: 8, bytesPerRow: 256,
+                                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        else { return 0 }
+        c.draw(cg, in: CGRect(x: 0, y: 0, width: 64, height: 64))
+        var seen = Set<Int>()
+        for i in stride(from: 0, to: pixels.count, by: 4) {
+            seen.insert(Int(pixels[i] >> 4) << 8 | Int(pixels[i + 1] >> 4) << 4 | Int(pixels[i + 2] >> 4))
+        }
+        return seen.count
+    }
+
+    @MainActor static func run(_ name: String) async {
+        func pause(_ seconds: Double) async { try? await Task.sleep(nanoseconds: UInt64(seconds * 1e9)) }
+        await pause(1)
+        guard let p = Storage.list().first(where: { ($0.path as NSString).lastPathComponent == name }),
+              let window = UIApplication.shared.connectedScenes.compactMap({ ($0 as? UIWindowScene)?.windows.first }).first,
+              let root = window.rootViewController?.view else { note("result", "NOT FOUND"); exit(0) }
+        let effect = p.kind == "effects"
+        let d = AudioComponentDescription(componentType: effect ? kAudioUnitType_Effect : kAudioUnitType_MusicDevice,
+                                          componentSubType: 0x76336c63, componentManufacturer: 0x53617373,
+                                          componentFlags: 0, componentFlagsMask: 0)
+        guard let unit = try? HostAudioUnit(componentDescription: d, options: []) else { note("result", "NO UNIT"); exit(0) }
+        note("step", "loading")
+        guard unit.loadPlugin(at: p.path) else {
+            note("diagnostics", unit.diagnostics)
+            note("result", "LOAD FAILED")
+            exit(0)
+        }
+        note("step", "playing")
+        try? unit.allocateRenderResources()
+        if !effect { unit.sendMIDI(0x90, data1: 60, data2: 100) }
+        note("peak", "\(play(unit))")
+        for attempt in 1...2 {
+            note("step", "opening window, time \(attempt)")
+            guard let editor = unit.openEditor() else { note("window\(attempt)", "none"); break }
+            let size = editor.bounds.size
+            let scale = min(1, root.bounds.width / max(size.width, 1), root.bounds.height / max(size.height, 1))
+            root.addSubview(editor)
+            editor.transform = CGAffineTransform(scaleX: scale, y: scale)
+            editor.center = CGPoint(x: root.bounds.midX, y: root.bounds.midY)
+            await pause(attempt == 1 ? 5 : 2)
+            _ = play(unit)
+            let format = UIGraphicsImageRendererFormat()
+            format.scale = 1
+            let image = UIGraphicsImageRenderer(size: size, format: format).image { _ in
+                editor.drawHierarchy(in: CGRect(origin: .zero, size: size), afterScreenUpdates: true)
+            }
+            note("window\(attempt)", "\(Int(size.width))x\(Int(size.height)) shades \(shades(image))")
+            if attempt == 1 { try? image.jpegData(compressionQuality: 0.5)?.write(to: folder.appendingPathComponent("\(name).jpg")) }
+            unit.closeEditor()
+            await pause(0.5)
+        }
+        note("diagnostics", unit.diagnostics)
+        note("result", "FINISHED")
+        exit(0)
+    }
+}
+#endif
