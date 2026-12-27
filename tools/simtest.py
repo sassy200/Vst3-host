@@ -4,7 +4,7 @@ plug-in in the IPA, play it, open its window and photograph it. Writes build/ipa
 
 It finds plug-ins that crash, fail to load or show no window. It cannot show how touch feels, how
 much memory a real iPad allows, or how a DAW behaves."""
-import json, os, plistlib, shutil, subprocess, sys, time
+import base64, json, os, plistlib, shutil, subprocess, sys, time
 from pathlib import Path
 
 APP, IPA = Path(sys.argv[1]), Path(sys.argv[2])
@@ -42,6 +42,60 @@ def boot():
     run("xcrun", "simctl", "bootstatus", device["udid"], "-b", timeout=600)
     return device["udid"]
 
+CHECK = """#include <dlfcn.h>
+#include <stdio.h>
+#include <string.h>
+int main(void) {
+    char line[2048];
+    int libraries = 1;
+    while (fgets(line, sizeof line, stdin)) {
+        line[strcspn(line, "\\n")] = 0;
+        if (!line[0]) libraries = 0;
+        else if (libraries) dlopen(line, RTLD_NOW | RTLD_GLOBAL);
+        else if (!dlsym(RTLD_DEFAULT, line + 1)) puts(line);
+    }
+    return 0;
+}
+"""
+
+def simulator_clang(*args):
+    run("xcrun", "-sdk", "iphonesimulator", "clang", "-target", "arm64-apple-ios16.0-simulator", *args)
+
+def stand_ins(udid, plugins):
+    """The simulator has less in it than a real iPad. Whatever the plug-ins ask for that it lacks
+    gets an empty stand-in, so that they can load here as they do on the device."""
+    wanted, libraries = set(), {str((APP / "Frameworks/MacOSShim.framework/MacOSShim").resolve())}
+    for name, _ in plugins:
+        exe = str(APP / "Frameworks" / f"{name}.framework" / name)
+        libraries |= {l.split()[0] for l in run("xcrun", "otool", "-L", exe).splitlines()[1:]
+                      if l.strip().startswith(("/System", "/usr"))}
+        wanted |= {l.split()[-4] for l in run("xcrun", "nm", "-u", "-m", exe).splitlines()
+                   if l.endswith("(dynamically looked up)") and " weak " not in l}
+    work = Path(".build/stubs")
+    work.mkdir(parents=True, exist_ok=True)
+    (work / "check.c").write_text(CHECK)
+    simulator_clang(str(work / "check.c"), "-o", str(work / "check"))
+    listing = "\n".join(sorted(libraries)) + "\n\n" + "\n".join(sorted(wanted)) + "\n"
+    missing = run("xcrun", "simctl", "spawn", udid, str((work / "check").resolve()), input=listing).split()
+    source = ["#import <Foundation/Foundation.h>"]
+    for i, symbol in enumerate(missing):
+        if symbol.startswith("_OBJC_CLASS_$_"):
+            c = symbol.split("$_", 1)[1]
+            source.append(f"@interface {c} : NSObject @end @implementation {c} @end")
+        elif symbol.startswith(("_OBJC_", "__Z")):
+            continue
+        elif symbol.startswith("_k") or symbol.endswith(("Notification", "Key", "Name", "Domain", "Mode", "Type")):
+            source.append(f'CFStringRef stub{i} __asm__("{symbol}") = CFSTR("{symbol[1:]}");')
+        else:
+            source.append(f'long stub{i}(void) __asm__("{symbol}"); long stub{i}(void) {{ return 0; }}')
+    (work / "stubs.m").write_text("\n".join(source) + "\n")
+    library = APP / "Frameworks/SimStubs.dylib"
+    simulator_clang("-dynamiclib", "-fobjc-arc", "-framework", "Foundation", str(work / "stubs.m"), "-o", str(library))
+    run("codesign", "-f", "-s", "-", str(library))
+    run("codesign", "-f", "-s", "-", str(APP))
+    print(f"::group::{len(missing)} things the simulator lacks, stood in for\n" + "\n".join(missing) + "\n::endgroup::",
+          flush=True)
+
 def crash_report(since):
     """The top of the crashing thread, from the report macOS writes for a simulated app."""
     for _ in range(20):
@@ -68,7 +122,7 @@ def test(udid, name):
     env = dict(os.environ, SIMCTL_CHILD_SELFTEST=name)
     try:
         r = subprocess.run(["xcrun", "simctl", "launch", "--console-pty", "--terminate-running-process", udid, ID],
-                           env=env, capture_output=True, timeout=120)
+                           env=env, capture_output=True, timeout=90)
         console, hung = (r.stdout + r.stderr).decode(errors="replace"), False
     except subprocess.TimeoutExpired as e:
         console, hung = (e.stdout or b"").decode(errors="replace"), True
@@ -82,6 +136,11 @@ def test(udid, name):
     picture = result.with_suffix(".jpg")
     if picture.exists():
         shutil.copy(picture, OUT / picture.name)
+        # A small copy in the log, which can be read without downloading the artifact.
+        small = OUT / "small.jpg"
+        run("sips", "-Z", "360", "-s", "formatOptions", "45", str(picture), "--out", str(small))
+        print(f"::group::picture of {name}\nPICTURE {name} {base64.b64encode(small.read_bytes()).decode()}\n::endgroup::")
+        small.unlink()
     detail = ""
     if "result" not in notes:
         status = f"{'HUNG' if hung else 'CRASHED'} while {notes.get('step', 'starting')}"
@@ -89,7 +148,8 @@ def test(udid, name):
         exceptions = [l for l in console.splitlines() if "exception" in l.lower() or "dyld" in l]
         detail += "\n" + "\n".join(exceptions[:8])
     elif notes["result"] != "FINISHED":
-        status, detail = notes["result"], notes.get("diagnostics", "")[-1500:]
+        diagnostics = notes.get("diagnostics", "")
+        status, detail = notes["result"], diagnostics[diagnostics.rfind("NOW"):][-900:]
     else:
         window = notes.get("window1", "none")
         if window == "none":
@@ -117,7 +177,9 @@ def main():
     if only:
         plugins = [p for p in plugins if p[1] in only.split(",")]
     udid = boot()
+    stand_ins(udid, plugins)
     run("xcrun", "simctl", "install", udid, str(APP))
+    test(udid, "warm up")  # The first launch on a fresh simulator is very slow.
     rows = []
     for name, title in sorted(plugins, key=lambda p: p[1].lower()):
         status, detail = test(udid, name)

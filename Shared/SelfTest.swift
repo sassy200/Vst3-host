@@ -69,6 +69,7 @@ enum SelfTest {
     @MainActor static func run(_ name: String) async {
         func pause(_ seconds: Double) async { try? await Task.sleep(nanoseconds: UInt64(seconds * 1e9)) }
         await pause(1)
+        if let libraries = Bundle.main.privateFrameworksPath { dlopen(libraries + "/SimStubs.dylib", RTLD_NOW | RTLD_GLOBAL) }
         guard let p = Storage.list().first(where: { ($0.path as NSString).lastPathComponent == name }),
               let window = UIApplication.shared.connectedScenes.compactMap({ ($0 as? UIWindowScene)?.windows.first }).first,
               let root = window.rootViewController?.view else { note("result", "NOT FOUND"); exit(0) }
