@@ -28,6 +28,9 @@ def move_to_simulator():
         dest = APP / "Frameworks" / fw.name
         shutil.copytree(fw, dest, dirs_exist_ok=True, ignore=shutil.ignore_patterns("_CodeSignature"))
         exe = dest / fw.stem
+        if (dest / "PluginResources").is_dir():
+            shutil.copytree(dest / "PluginResources", dest, dirs_exist_ok=True,
+                            ignore=shutil.ignore_patterns("Info.plist"))
         run("xcrun", "vtool", "-set-build-version", "iossim", "16.0", "26.0", "-replace", "-output", str(exe), str(exe))
         run("codesign", "-f", "-s", "-", str(dest))
         if fw.stem.startswith("VST_"):
@@ -132,6 +135,22 @@ def restart(udid):
     quietly(120, "xcrun", "simctl", "boot", udid)
     quietly(300, "xcrun", "simctl", "bootstatus", udid, "-b")
 
+def debug(udid, name, stubs):
+    """Runs one plug-in under the debugger, for those that vanish or crash without saying why."""
+    env = dict(os.environ, SIMCTL_CHILD_SELFTEST=name, SIMCTL_CHILD_SELFTEST_STUBS=stubs)
+    out = run("xcrun", "simctl", "launch", "--wait-for-debugger", "--terminate-running-process", udid, ID, env=env)
+    ask = ["thread backtrace", "register read x0 x1 x2 lr pc", "disassemble --pc --count 12", "image lookup -a $pc",
+           "process kill", "quit"]
+    args = ["lldb", "--batch", "-o", f"process attach --pid {out.split()[-1]}",
+            "-o", "breakpoint set -n _exit -n __exit -n abort", "-o", "process continue"]
+    for command in ask:
+        args += ["-o", command]
+    for command in ask:
+        args += ["-k", command]
+    text = quietly(240, *args)
+    quietly(30, "pkill", "-9", "-x", "Vst3Host")
+    print(f"::group::debugger on {name}\n{text[-9000:]}\n::endgroup::", flush=True)
+
 def results(udid):
     return Path(run("xcrun", "simctl", "get_app_container", udid, ID, "data").strip()) / "Documents/selftest"
 
@@ -232,6 +251,15 @@ def main():
         if status.startswith(("HUNG", "NOT TESTED")):
             restart(udid)
         print(f"{title}: {status}", flush=True)
+        if only:
+            print(f"::group::{title} files and notes")
+            folder = APP / "Frameworks" / f"{name}.framework"
+            print("\n".join(sorted(str(f.relative_to(folder)) for f in folder.rglob("*"))[:60]))
+            log = OUT / f"{name}.log"
+            print(log.read_text()[-5000:] if log.exists() else "no log")
+            print("::endgroup::", flush=True)
+            if not status.startswith("OK"):
+                debug(udid, name, stubs)
         if detail:
             print(f"::group::{title} details\n{detail}\n::endgroup::", flush=True)
         rows.append(f"| {title} | {status} |")
