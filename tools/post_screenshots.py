@@ -42,11 +42,11 @@ def comment(results):
         lines += ["| Problem | What happened |", "|---|---|"] + [f"| {r['title']} | {r['status']} |" for r in bad] + [""]
     shown = [r for r in results if (OUT / f"{r['name']}.jpg").exists()]
     if shown:
-        base = f"https://raw.githubusercontent.com/{REPO}/{BRANCH}/{RUN}"
+        base = f"https://github.com/{REPO}/blob/{BRANCH}/{RUN}"  # also works if the repo is private
         lines += ["| | |", "|---|---|"]
         for i in range(0, len(shown), 2):
             pair = shown[i:i + 2]
-            cells = [f"**{r['title']}**<br><img src=\"{base}/{r['name']}.jpg\" width=\"420\">" for r in pair]
+            cells = [f"**{r['title']}**<br><img src=\"{base}/{r['name']}.jpg?raw=true\" width=\"420\">" for r in pair]
             lines.append("| " + " | ".join(cells + [""] * (2 - len(pair))) + " |")
     lines += ["", "A picture here means the window opened. It does not test touch, mouse, or a real iPad's memory."]
     return "\n".join(lines)[:65000]
