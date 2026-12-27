@@ -19,7 +19,7 @@ COMPAT |= {"_GetMainEventLoop", "_InstallEventLoopTimer", "_RemoveEventLoopTimer
 # Quartz events and Carbon folders, where an empty stub makes a plug-in release a null object and crash:
 # implemented in MacOSShim/Compat.m. _CFURLCreateFromFSRef is renamed by the patcher to reach the shim.
 COMPAT |= {"_CGEventCreate", "_CGEventCreateMouseEvent", "_CGEventGetLocation", "_CGDisplayBounds",
-           "_FSFindFolder", "_CFURLCreateFromFSRef"}
+           "_FSFindFolder", "_CFURLCreateFromFSRef", "_CFBundleGetBundleWithIdentifier", "_CFBundleCopyBundleURL"}
 # AppKit classes that UIKit also defines: stubbing them would be a duplicate definition.
 UIKIT_CLASSES = {"NSShadow", "NSParagraphStyle", "NSMutableParagraphStyle", "NSStringDrawingContext", "NSTextAttachment",
                  "NSLayoutManager", "NSTextContainer", "NSTextStorage", "NSTextTab", "NSLayoutConstraint",
@@ -152,12 +152,14 @@ def embed(app):
         if res.exists():
             # Never "Resources": iOS would then look for Info.plist inside it and refuse to install.
             shutil.copytree(res, fw / "PluginResources", dirs_exist_ok=True)
+        with open(Path(p["source"]) / "Contents/Info.plist", "rb") as f:
+            original = plistlib.load(f).get("CFBundleIdentifier", "")
         with open(fw / "Info.plist", "wb") as f:
             plistlib.dump({"CFBundleExecutable": f"VST_{name}", "CFBundleIdentifier": f"com.sassy200.vst3host.p.{name}",
                            "CFBundlePackageType": "FMWK", "CFBundleShortVersionString": "1.0", "CFBundleVersion": "1",
                            "CFBundleSupportedPlatforms": ["iPhoneOS"],
                            "MinimumOSVersion": "16.0", "Vst3Kind": p["kind"], "Vst3Name": p["title"],
-                           "Vst3Maker": maker(p["title"])}, f)
+                           "Vst3Maker": maker(p["title"]), "Vst3OriginalID": original}, f)
 
 # How the picker groups plug-ins, told by name.
 MAKERS = [("ZL ", "ZL Audio"), ("ST ", "Stokarski"), ("Valhalla", "Valhalla DSP"), ("TDR ", "Tokyo Dawn"),

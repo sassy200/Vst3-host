@@ -60,3 +60,37 @@ CFURLRef SHURLFromRef(CFAllocatorRef allocator, const void *ref) {
     [files createDirectoryAtURL:folder withIntermediateDirectories:YES attributes:nil error:NULL];
     return (CFURLRef)CFBridgingRetain(folder);
 }
+
+// A plug-in may look itself up by the identifier it has on a Mac (SPAN does, as it loads, and crashed
+// on the empty answer). Here it is a framework under another identifier, which keeps the old one in
+// Vst3OriginalID.
+SHIM_EXPORT CFBundleRef SHBundleWithIdentifier(CFStringRef identifier) __asm__("_SHBundleGetBundleWithIdentifier");
+CFBundleRef SHBundleWithIdentifier(CFStringRef identifier) {
+    CFBundleRef found = CFBundleGetBundleWithIdentifier(identifier);
+    if (found || !identifier) return found;
+    static NSMutableDictionary<NSString *, id> *bundles;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{ bundles = [NSMutableDictionary dictionary]; });
+    NSString *wanted = (__bridge NSString *)identifier;
+    @synchronized (bundles) {
+        if (bundles[wanted]) return (__bridge CFBundleRef)bundles[wanted];
+        NSString *frameworks = NSBundle.mainBundle.privateFrameworksPath;
+        for (NSString *name in [NSFileManager.defaultManager contentsOfDirectoryAtPath:frameworks error:NULL]) {
+            NSString *path = [frameworks stringByAppendingPathComponent:name];
+            NSDictionary *info = [NSDictionary dictionaryWithContentsOfFile:[path stringByAppendingPathComponent:@"Info.plist"]];
+            if (![info[@"Vst3OriginalID"] isEqual:wanted]) continue;
+            CFBundleRef bundle = CFBundleCreate(NULL, (__bridge CFURLRef)[NSURL fileURLWithPath:path isDirectory:YES]);
+            if (bundle) bundles[wanted] = CFBridgingRelease(bundle);
+            return bundle;
+        }
+    }
+    NSLog(@"no bundle with identifier %@", wanted);
+    return NULL;
+}
+
+SHIM_EXPORT CFURLRef SHBundleURL(CFBundleRef bundle) __asm__("_SHBundleCopyBundleURL");
+CFURLRef SHBundleURL(CFBundleRef bundle) {
+    if (bundle) return CFBundleCopyBundleURL(bundle);
+    NSLog(@"asked for the folder of no bundle");  // A crash in the system's own version.
+    return CFBundleCopyBundleURL(CFBundleGetMainBundle());
+}

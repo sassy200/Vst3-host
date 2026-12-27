@@ -28,6 +28,10 @@ def move_to_simulator():
         dest = APP / "Frameworks" / fw.name
         shutil.copytree(fw, dest, dirs_exist_ok=True, ignore=shutil.ignore_patterns("_CodeSignature"))
         exe = dest / fw.stem
+        # The simulator can see the Mac's own files. JUCE finds the Mac's mouse pointers there and
+        # takes a path (and crashes) that an iPad, having no such files, never sends it down.
+        code = exe.read_bytes()
+        exe.write_bytes(code.replace(b"Resources/cursors", b"Resources/cursorz"))
         run("xcrun", "vtool", "-set-build-version", "iossim", "16.0", "26.0", "-replace", "-output", str(exe), str(exe))
         run("codesign", "-f", "-s", "-", str(dest))
         if fw.stem.startswith("VST_"):
@@ -103,15 +107,18 @@ def launch(udid, seconds, **settings):
                            env=env, capture_output=True, timeout=seconds)
         return (r.stdout + r.stderr).decode(errors="replace"), False
     except subprocess.TimeoutExpired as e:
+        # Where it is stuck, before stopping it.
+        stack = subprocess.run(["sample", "Vst3Host", "2"], capture_output=True, text=True, timeout=120).stdout
+        stack = stack[stack.find("Call graph:"):][:6000]
         subprocess.run(["xcrun", "simctl", "terminate", udid, ID], capture_output=True)
-        return (e.stdout or b"").decode(errors="replace"), True
+        return (e.stdout or b"").decode(errors="replace") + "\n" + stack, True
 
 def results(udid):
     return Path(run("xcrun", "simctl", "get_app_container", udid, ID, "data").strip()) / "Documents/selftest"
 
 def crash_report(since):
     """The top of the crashing thread, from the report macOS writes for a simulated app."""
-    for _ in range(20):
+    for _ in range(60):
         new = [p for p in REPORTS.glob("Vst3Host*.ips") if p.stat().st_mtime >= since]
         if new:
             try:
@@ -132,6 +139,9 @@ def crash_report(since):
 
 def test(udid, name, stubs):
     started = time.time()
+    # The app's own record of a crash, for when the system writes none.
+    own = results(udid).parents[1] / "Library/Caches/last-crash.txt"
+    own.unlink(missing_ok=True)
     console, hung = launch(udid, 90, SELFTEST=name, SELFTEST_STUBS=stubs)
     result = results(udid) / f"{name}.txt"
     notes = {}
@@ -154,7 +164,9 @@ def test(udid, name, stubs):
         detail += "\n" + "\n".join(exceptions[:8])
         if "exit" in notes:
             detail += "\nThe app was ended by: " + notes["exit"].replace(" / ", "\n  ")
-        detail += "\nLast it printed:\n" + "\n".join(console.strip().splitlines()[-12:])
+        if own.exists():
+            detail += "\nThe app's record:\n" + own.read_text()[:3000]
+        detail += "\nLast it printed:\n" + "\n".join(console.strip().splitlines()[-(150 if hung else 12):])
     elif notes["result"] != "FINISHED":
         diagnostics = notes.get("diagnostics", "")
         status, detail = notes["result"], diagnostics[diagnostics.rfind("NOW"):][-900:]

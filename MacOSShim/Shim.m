@@ -2,6 +2,8 @@
 #import <objc/runtime.h>
 #import <QuartzCore/QuartzCore.h>
 #import <WebKit/WebKit.h>
+#import <Metal/Metal.h>
+#import <QuartzCore/CAMetalLayer.h>
 #define SHIM SHIM_EXPORT
 
 static NSMethodSignature *AnySig(void) { return [NSMethodSignature signatureWithObjCTypes:"@@:"]; }
@@ -46,8 +48,22 @@ SHIM @interface NSEvent : SHStub
 SHIM @interface NSView : UIView @end
 @implementation NSView { NSTimer *_redraw; CFTimeInterval _nextRedraw; }
 FORWARDING
+// Newer JUCE (13x MOI, ZL Inflator) draws in displayLayer: straight into a Metal layer, which on a
+// Mac it asks AppKit for. Without one it sends Metal messages to a plain layer and crashes.
++ (Class)layerClass {
+    SEL display = @selector(displayLayer:);
+    if ([self instancesRespondToSelector:display] &&
+        [self instanceMethodForSelector:display] != [UIView instanceMethodForSelector:display])
+        return CAMetalLayer.class;
+    return [super layerClass];
+}
 - (instancetype)initWithFrame:(CGRect)r {
-    if ((self = [super initWithFrame:r])) { self.opaque = NO; self.backgroundColor = UIColor.clearColor; self.contentMode = UIViewContentModeRedraw; }
+    if ((self = [super initWithFrame:r])) {
+        self.opaque = NO;
+        self.backgroundColor = UIColor.clearColor;
+        self.contentMode = UIViewContentModeRedraw;
+        if ([self.layer isKindOfClass:CAMetalLayer.class]) ((CAMetalLayer *)self.layer).device = MTLCreateSystemDefaultDevice();
+    }
     return self;
 }
 // Mac display links are stubbed, so repaint on a timer while on screen.
