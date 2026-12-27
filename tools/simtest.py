@@ -17,20 +17,22 @@ def run(*args, **kw):
     return subprocess.run(args, check=True, capture_output=True, text=True, **kw).stdout
 
 def move_to_simulator():
-    """The plug-ins are the very binaries in the IPA, relabelled from iPad to iPad simulator."""
+    """The plug-ins, and the AppKit stand-in they are bound to, are the very binaries in the IPA,
+    relabelled from iPad to iPad simulator. (The stand-in built along with the simulator app lacks
+    what the real build generates for it.)"""
     for extra in ("SurgeData", "SupportData"):
         if (IPA / extra).is_dir():
             shutil.copytree(IPA / extra, APP / extra, dirs_exist_ok=True)
     plugins = []
-    for fw in sorted((IPA / "Frameworks").glob("VST_*.framework")):
+    for fw in [IPA / "Frameworks/MacOSShim.framework"] + sorted((IPA / "Frameworks").glob("VST_*.framework")):
         dest = APP / "Frameworks" / fw.name
         shutil.copytree(fw, dest, dirs_exist_ok=True, ignore=shutil.ignore_patterns("_CodeSignature"))
         exe = dest / fw.stem
         run("xcrun", "vtool", "-set-build-version", "iossim", "16.0", "26.0", "-replace", "-output", str(exe), str(exe))
         run("codesign", "-f", "-s", "-", str(dest))
-        with open(dest / "Info.plist", "rb") as f:
-            plugins.append((fw.stem, plistlib.load(f).get("Vst3Name", fw.stem)))
-    run("codesign", "-f", "-s", "-", str(APP / "Frameworks/MacOSShim.framework"))
+        if fw.stem.startswith("VST_"):
+            with open(dest / "Info.plist", "rb") as f:
+                plugins.append((fw.stem, plistlib.load(f).get("Vst3Name", fw.stem)))
     run("codesign", "-f", "-s", "-", str(APP))
     return plugins
 
@@ -153,6 +155,9 @@ def test(udid, name, stubs):
     elif notes["result"] != "FINISHED":
         diagnostics = notes.get("diagnostics", "")
         status, detail = notes["result"], diagnostics[diagnostics.rfind("NOW"):][-900:]
+        missing = re.search(r"[Ss]ymbol not found[^_]*(_[\w$]+)", diagnostics[diagnostics.rfind("NOW"):])
+        if missing:
+            status += f": {missing[1]} not found"
     else:
         window = notes.get("window1", "none")
         if window == "none":
