@@ -237,6 +237,17 @@ def collect():
     if not found:
         warn("no VST3 bundles collected; the IPA will contain none")
 
+def shortened(text, keep=20):
+    """A synth can list ten thousand parameters, which only clogs the log."""
+    lines = text.splitlines()
+    ids = [i for i, l in enumerate(lines) if l.lstrip().startswith("id=")]
+    if len(ids) <= keep:
+        return text
+    drop = set(ids[keep:])
+    lines[ids[keep]] = f"  ... and {len(drop)} more parameters"
+    drop.discard(ids[keep])
+    return "\n".join(l for i, l in enumerate(lines) if i not in drop)
+
 def smoke(binary):
     plugins = json.loads((OUT / "manifest.json").read_text())
     rows = []
@@ -249,7 +260,7 @@ def smoke(binary):
             text, code = r.stdout.decode(errors="replace"), r.returncode
         except subprocess.TimeoutExpired as e:
             text, code = (e.stdout or b"").decode(errors="replace"), "timeout"
-        print(text)
+        print(shortened(text))
         print("::endgroup::", flush=True)
         if not p["kind"]:
             m = re.search(r"^KIND (instruments|effects)$", text, re.M)

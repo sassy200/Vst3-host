@@ -199,13 +199,15 @@ def main():
     run("xcrun", "simctl", "install", udid, str(APP))
     launch(udid, 180, SELFTEST="warm up")  # The first launch on a fresh simulator is very slow.
     stubs = stand_ins(udid, plugins)
-    rows = []
+    rows, summary = [], []
     for name, title in sorted(plugins, key=lambda p: p[1].lower()):
         status, detail = test(udid, name, stubs)
         print(f"{title}: {status}", flush=True)
         if detail:
             print(f"::group::{title} details\n{detail}\n::endgroup::", flush=True)
         rows.append(f"| {title} | {status} |")
+        summary.append({"name": name, "title": title, "status": status})
+        (OUT / "results.json").write_text(json.dumps(summary))
     table = "\n".join(["| Plug-in | Simulated iPad |", "|---|---|"] + rows)
     print(table)
     (OUT / "results.md").write_text(table + "\n")

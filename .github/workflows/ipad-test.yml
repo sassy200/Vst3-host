@@ -30,7 +30,7 @@ jobs:
     runs-on: xcode-27
     timeout-minutes: 60
     permissions:
-      contents: read
+      contents: write  # for the pictures: the "screenshots" branch and the comment on the commit
       actions: read
     steps:
       - uses: actions/checkout@v7
@@ -53,6 +53,12 @@ jobs:
         run: |
           unzip -q ipa/*.ipa -d unpacked
           python3 tools/simtest.py .build/sim/Build/Products/Release-iphonesimulator/Vst3Host.app unpacked/Payload/Vst3Host.app
+      - name: Post the pictures on the commit
+        if: always() && hashFiles('build/ipadtest/results.json') != ''
+        run: python3 tools/post_screenshots.py
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TESTED_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
       - uses: actions/upload-artifact@v7
         if: always()
         with:
