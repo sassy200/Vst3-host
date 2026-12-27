@@ -4,6 +4,9 @@
 #include "pluginterfaces/gui/iplugview.h"
 #include <os/proc.h>
 #include <dlfcn.h>
+#include <execinfo.h>
+#include <fcntl.h>
+#include <signal.h>
 #include <mach/mach.h>
 #include <mach/mach_time.h>
 #include <unistd.h>
@@ -32,6 +35,56 @@ void Mark(NSString *step) {
 void Crashed(NSException *x) {
     Mark([NSString stringWithFormat:@"CRASH: %@: %@\n%@", x.name, x.reason,
           [[x.callStackSymbols subarrayWithRange:NSMakeRange(0, MIN((NSUInteger)12, x.callStackSymbols.count))] componentsJoinedByString:@"\n"]]);
+}
+// A plug-in that crashes outright raises no exception, only a signal. Write where it happened to a
+// file that the next launch puts in the diagnostics, then let the crash carry on as before.
+const int kSignals[] = {SIGSEGV, SIGBUS, SIGILL, SIGTRAP, SIGABRT, SIGFPE};
+struct sigaction previousActions[NSIG];
+char crashFile[1024];
+void OnSignal(int sig, siginfo_t *, void *context) {
+    int fd = open(crashFile, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+    if (fd >= 0) {
+        char line[] = "signal 00\n";
+        line[7] = '0' + sig / 10 % 10; line[8] = '0' + sig % 10;
+        write(fd, line, sizeof line - 1);
+#if defined(__arm64__)
+        void *pc = (void *)arm_thread_state64_get_pc(((ucontext_t *)context)->uc_mcontext->__ss);
+        backtrace_symbols_fd(&pc, 1, fd);
+#endif
+        void *frames[32];
+        backtrace_symbols_fd(frames, backtrace(frames, 32), fd);
+        close(fd);
+    }
+    // Returning repeats a fault under the earlier handler, so the system's own report is unchanged.
+    sigaction(sig, &previousActions[sig], nullptr);
+    if (sig == SIGABRT) raise(sig);
+}
+// Called again before each plug-in step, since plug-ins may install handlers of their own.
+void WatchCrashes() {
+    for (int sig : kSignals) {
+        struct sigaction now {};
+        sigaction(sig, nullptr, &now);
+        if ((now.sa_flags & SA_SIGINFO) && now.sa_sigaction == OnSignal) continue;
+        previousActions[sig] = now;
+        struct sigaction ours {};
+        ours.sa_sigaction = OnSignal;
+        ours.sa_flags = SA_SIGINFO;
+        sigaction(sig, &ours, nullptr);
+    }
+}
+// The last crash, kept until there is another.
+NSString *LastCrash() {
+    NSString *path = [NSSearchPathForDirectoriesInDomains(NSCachesDirectory, NSUserDomainMask, YES).firstObject
+                      stringByAppendingPathComponent:@"last-crash.txt"];
+    strlcpy(crashFile, path.fileSystemRepresentation, sizeof crashFile);
+    NSUserDefaults *d = NSUserDefaults.standardUserDefaults;
+    NSString *text = [NSString stringWithContentsOfFile:path encoding:NSUTF8StringEncoding error:NULL];
+    if (text) {
+        NSDate *when = [NSFileManager.defaultManager attributesOfItemAtPath:path error:NULL].fileModificationDate;
+        [d setObject:[NSString stringWithFormat:@"%@\n%@", when, text] forKey:@"lastCrash"];
+        [NSFileManager.defaultManager removeItemAtPath:path error:NULL];
+    }
+    return [d stringForKey:@"lastCrash"] ?: @"none recorded";
 }
 // If the main thread stops answering, record where it is stuck: a frozen plug-in cannot report itself.
 void ReportStall(thread_t thread) {
@@ -155,6 +208,7 @@ struct Frame : Steinberg::IPlugFrame {
     double _loadedRate;
     AUAudioFrameCount _loadedFrames;
     BOOL _effect;
+    NSString *_crash;
 }
 - (double)tempo { return _engine.tempo.load(); }
 - (void)setTempo:(double)bpm { _engine.tempo.store(MIN(MAX(bpm, 20), 300)); }
@@ -189,6 +243,8 @@ struct Frame : Steinberg::IPlugFrame {
     _log = [NSMutableString string];
     _history = [[NSUserDefaults.standardUserDefaults stringArrayForKey:@"steps"] componentsJoinedByString:@"\n"] ?: @"none";
     NSSetUncaughtExceptionHandler(&Crashed);
+    _crash = LastCrash();
+    WatchCrashes();
     WatchMainThread();
     // Surge looks for its factory presets here. They sit in the app, which the extensions are inside.
     NSString *app = NSBundle.mainBundle.bundlePath;
@@ -241,7 +297,7 @@ struct Frame : Steinberg::IPlugFrame {
 - (AUAudioUnitBusArray *)outputBusses { return _outArray; }
 - (NSArray<NSNumber *> *)channelCapabilities { return _effect ? @[@2, @2] : @[@0, @2]; }
 - (AUParameterTree *)parameterTree { return _tree; }
-- (NSString *)diagnostics { return [NSString stringWithFormat:@"EARLIER STEPS\n%@\n\nNOW\n%@", _history, _log]; }
+- (NSString *)diagnostics { return [NSString stringWithFormat:@"LAST CRASH\n%@\n\nEARLIER STEPS\n%@\n\nNOW\n%@", _crash, _history, _log]; }
 - (NSString *)pluginPath { return _path; }
 - (HostTelemetry)telemetry {
     uint64_t last = _engine.rendered.load();
@@ -259,6 +315,7 @@ struct Frame : Steinberg::IPlugFrame {
     Steinberg::Vst::IEditController *c = _engine.plugin ? _engine.plugin->controller() : nullptr;
     if (!c) return nil;
     Mark(@"editor: opening");
+    WatchCrashes();
     @try {
         _view = c->createView("editor");
         Steinberg::ViewRect r;
@@ -268,9 +325,6 @@ struct Frame : Steinberg::IPlugFrame {
         _view->setFrame(&_frame);
         Steinberg::tresult result = _view->attached((__bridge void *)_holder, "NSView");
         [_log appendFormat:@"editor %dx%d attached=%d subviews=%lu\n", r.getWidth(), r.getHeight(), (int)result, (unsigned long)_holder.subviews.count];
-        for (UIView *v in _holder.subviews)
-            [_log appendFormat:@"editor view %@ flipped=%d\n", NSStringFromClass(v.class),
-                [v respondsToSelector:NSSelectorFromString(@"isFlipped")] ? [[v valueForKey:@"flipped"] boolValue] : -1];
         Mark(@"editor: open");
     } @catch (NSException *x) {
         [_log appendFormat:@"editor exception: %@ %@\n", x.name, x.reason];
@@ -302,6 +356,7 @@ struct Frame : Steinberg::IPlugFrame {
     double rate = _outBus.format.sampleRate;
     AUAudioFrameCount frames = self.maximumFramesToRender;
     Mark([NSString stringWithFormat:@"load: %@ (free %lu MB)", path.lastPathComponent, (unsigned long)(os_proc_available_memory() >> 20)]);
+    WatchCrashes();
     host::Instance *next = host::Instance::load(path.fileSystemRepresentation, dir.fileSystemRepresentation, rate, (int)frames, log);
     Mark(next ? @"load: finished" : @"load: failed");
     [_log appendFormat:@"%@: %s", path.lastPathComponent, log.c_str()];

@@ -1,6 +1,7 @@
 #import "ShimBase.h"
 #import <objc/runtime.h>
 #import <QuartzCore/QuartzCore.h>
+#import <WebKit/WebKit.h>
 #define SHIM SHIM_EXPORT
 
 static NSMethodSignature *AnySig(void) { return [NSMethodSignature signatureWithObjCTypes:"@@:"]; }
@@ -192,6 +193,31 @@ __attribute__((constructor)) static void NameScreenSizes(void) {
     class_addMethod([UIScreen class], NSSelectorFromString(@"visibleFrame"), (IMP)ScreenFrame, frameTypes.UTF8String);
     class_addMethod([UIScreen class], NSSelectorFromString(@"backingScaleFactor"), (IMP)ScreenScale, "d@:");
 }
+
+// Plug-ins that draw their window as a web page (Shrub) put a WKWebView in it, and treat it, like
+// any other view, as an NSView.
+@implementation UIView (ShimAppKit)
+- (void)setPostsFrameChangedNotifications:(BOOL)post {}
+- (void)setPostsBoundsChangedNotifications:(BOOL)post {}
+- (BOOL)isFlipped { return YES; }
+- (void)setFrameSize:(CGSize)s { CGRect f = self.frame; f.size = s; self.frame = f; }
+- (void)setFrameOrigin:(CGPoint)p { CGRect f = self.frame; f.origin = p; self.frame = f; }
+- (void)setAlphaValue:(CGFloat)a { self.alpha = a; }
+- (CGFloat)alphaValue { return self.alpha; }
+@end
+
+// Mac-only web settings are set by name; ignore the ones iOS does not have.
+#define IGNORE_UNKNOWN(C) @implementation C (ShimKeys) \
+- (void)setValue:(id)value forUndefinedKey:(NSString *)key {} \
+@end
+IGNORE_UNKNOWN(WKWebView)
+IGNORE_UNKNOWN(WKWebViewConfiguration)
+IGNORE_UNKNOWN(WKPreferences)
+
+// JUCE 8 sets this Metal layer property on whatever layer its view has.
+@implementation CALayer (ShimPresent)
+- (void)setPresentsWithTransaction:(BOOL)on {}
+@end
 
 // JUCE brings a view to the front, as it does when one is first touched, by handing its parent the
 // reordered list through AppKit's setSubviews:. UIView has no such method.
