@@ -4,7 +4,39 @@ on:
     branches: [main]
   workflow_dispatch:
 jobs:
+  # The owner's compressor. This repository is public and the compressor's source may not be published, so
+  # it is read from a DRAFT release (only people who can write here see those) and only the built plug-in
+  # leaves this job. Nothing the compiler says is shown, as it quotes source lines. A job of its own, so
+  # that the token that can read drafts is never near the plug-ins the other job downloads and runs.
+  compressor:
+    runs-on: macos-26
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - name: Build from the draft release, if there is one
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          id=$(gh api "repos/$GITHUB_REPOSITORY/releases" --jq '[.[] | select(.draft) | .assets[] | select(.name == "StudioCompressor70s.zip") | .id][0] // empty')
+          if [ -z "$id" ]; then echo "::warning::no StudioCompressor70s.zip in a draft release, so the compressor is left out"; exit 0; fi
+          gh api -H "Accept: application/octet-stream" "repos/$GITHUB_REPOSITORY/releases/assets/$id" > "$RUNNER_TEMP/source.zip"
+          unzip -q "$RUNNER_TEMP/source.zip" -d "$RUNNER_TEMP/source"
+          cd "$RUNNER_TEMP/source/StudioCompressor70s"
+          { cmake -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 \
+            && cmake --build build --config Release --target StudioCompressor70s_VST3 -j 4; } > "$RUNNER_TEMP/build.log" 2>&1 \
+            || { echo "::warning::the compressor did not compile"; grep -o "error: .*" "$RUNNER_TEMP/build.log" | sed "s/'[^']*'/'…'/g" | sort | uniq -c | head -15; exit 1; }
+          cd build/StudioCompressor70s_artefacts/Release/VST3
+          zip -qry "$GITHUB_WORKSPACE/StudioCompressor70s-built.zip" StudioCompressor70s.vst3
+      - uses: actions/upload-artifact@v7
+        with:
+          name: compressor
+          path: StudioCompressor70s-built.zip
+          if-no-files-found: ignore
   ipa:
+    needs: compressor
+    if: ${{ !cancelled() }}
     runs-on: macos-26-intel
     timeout-minutes: 60
     steps:
@@ -15,6 +47,11 @@ jobs:
         with:
           path: .build
           key: build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('project.yml', 'ci/build.sh', '.github/workflows/build.yml') }}
+      - uses: actions/download-artifact@v8
+        continue-on-error: true
+        with:
+          name: compressor
+          path: BundledPlugins/effects
       - run: bash ci/build.sh
         env:
           GH_TOKEN: ${{ github.token }}
