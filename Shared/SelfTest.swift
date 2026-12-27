@@ -143,8 +143,19 @@ enum SelfTest {
             _ = play(unit)
             let format = UIGraphicsImageRendererFormat()
             format.scale = 1
-            let image = UIGraphicsImageRenderer(size: size, format: format).image { _ in
-                editor.drawHierarchy(in: CGRect(origin: .zero, size: size), afterScreenUpdates: true)
+            func snapshot() -> UIImage {
+                UIGraphicsImageRenderer(size: size, format: format).image { _ in
+                    editor.drawHierarchy(in: CGRect(origin: .zero, size: size), afterScreenUpdates: true)
+                }
+            }
+            var image = snapshot()
+            // A window drawn as a web page (Shrub) can take much longer to appear than the others.
+            var waited = 0
+            while attempt == 1 && shades(image) <= 2 && waited < 30 {
+                await pause(5)
+                waited += 5
+                note("slow", "\(waited)")
+                image = snapshot()
             }
             note("window\(attempt)", "\(Int(size.width))x\(Int(size.height)) shades \(shades(image))")
             if attempt == 1 { try? image.jpegData(compressionQuality: 0.5)?.write(to: folder.appendingPathComponent("\(name).jpg")) }

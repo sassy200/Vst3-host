@@ -324,6 +324,12 @@ struct Frame : Steinberg::IPlugFrame {
         _frame.holder = _holder;
         _view->setFrame(&_frame);
         Steinberg::tresult result = _view->attached((__bridge void *)_holder, "NSView");
+        // OTT says 4x4 before and after, and puts its real window inside: scaled up to fill the screen, those
+        // four points were all there was to see, and all black.
+        if (CGRectGetWidth(_holder.bounds) < 16 || CGRectGetHeight(_holder.bounds) < 16) {
+            CGSize size = _holder.subviews.firstObject.frame.size;
+            if (size.width >= 16 && size.height >= 16) _holder.bounds = CGRectMake(0, 0, size.width, size.height);
+        }
         [_log appendFormat:@"editor %dx%d attached=%d subviews=%lu\n", r.getWidth(), r.getHeight(), (int)result, (unsigned long)_holder.subviews.count];
         Mark(@"editor: open");
     } @catch (NSException *x) {

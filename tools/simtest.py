@@ -181,7 +181,8 @@ def test(udid, name, stubs):
     notes = {}
     for line in result.read_text().splitlines() if result.exists() else []:
         key, _, value = line.partition("\t")
-        notes[key] = value
+        # Every view and web page is kept, not only the last.
+        notes[key] = notes[key] + " | " + value if key in ("tree", "web") and key in notes else value
     picture = result.with_suffix(".jpg")
     if picture.exists():
         shutil.copy(picture, OUT / picture.name)
@@ -250,8 +251,8 @@ def main():
         if not status.startswith("OK"):
             log = OUT / f"{name}.log"
             notes = log.read_text().split("\n\nCONSOLE\n") if log.exists() else [""]
-            print(f"::group::{title} notes\n" + "\n".join(l[:400] for l in notes[0].splitlines()
-                  if l.startswith(("tree", "web", "step", "peak", "window", "diagnostics"))) +
+            print(f"::group::{title} notes\n" + "\n".join(l[:3000] for l in notes[0].splitlines()
+                  if l.startswith(("tree", "web", "slow", "step", "peak", "window", "diagnostics"))) +
                   "\n" + "\n".join(l[:200] for l in notes[-1].splitlines() if "asked for" in l or "WebKit" in l) +
                   "\n::endgroup::", flush=True)
         if status.startswith("CRASHED"):
