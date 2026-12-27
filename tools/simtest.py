@@ -4,7 +4,7 @@ plug-in in the IPA, play it, open its window and photograph it. Writes build/ipa
 
 It finds plug-ins that crash, fail to load or show no window. It cannot show how touch feels, how
 much memory a real iPad allows, or how a DAW behaves."""
-import base64, json, os, plistlib, re, shutil, subprocess, sys, time
+import base64, json, os, plistlib, re, shutil, signal, subprocess, sys, tempfile, time
 from pathlib import Path
 
 APP, IPA = Path(sys.argv[1]), Path(sys.argv[2])
@@ -95,19 +95,42 @@ def stand_ins(udid, plugins):
           flush=True)
     return str(library)
 
+def quietly(seconds, *args):
+    """A tool that may itself hang or fail, without taking the test with it."""
+    try:
+        return subprocess.run(args, capture_output=True, timeout=seconds).stdout.decode(errors="replace")
+    except subprocess.TimeoutExpired:
+        return ""
+
 def launch(udid, seconds, **settings):
     """Runs the app until it exits. Returns what it printed, and whether it had to be stopped."""
     env = dict(os.environ, **{f"SIMCTL_CHILD_{k}": v for k, v in settings.items()})
-    try:
-        r = subprocess.run(["xcrun", "simctl", "launch", "--console-pty", "--terminate-running-process", udid, ID],
-                           env=env, capture_output=True, timeout=seconds)
-        return (r.stdout + r.stderr).decode(errors="replace"), False
-    except subprocess.TimeoutExpired as e:
-        # Where it is stuck, before stopping it.
-        stack = subprocess.run(["sample", "Vst3Host", "2"], capture_output=True, text=True, timeout=120).stdout
-        stack = stack[stack.find("Call graph:"):][:6000]
-        subprocess.run(["xcrun", "simctl", "terminate", udid, ID], capture_output=True)
-        return (e.stdout or b"").decode(errors="replace") + "\n" + stack, True
+    # To a file, not a pipe: whatever still holds a pipe open keeps the reader waiting.
+    with tempfile.TemporaryFile() as out:
+        app = subprocess.Popen(["xcrun", "simctl", "launch", "--console-pty", "--terminate-running-process", udid, ID],
+                               env=env, stdin=subprocess.DEVNULL, stdout=out, stderr=out, start_new_session=True)
+        stack, hung = "", False
+        try:
+            app.wait(timeout=seconds)
+        except subprocess.TimeoutExpired:
+            hung = True
+            # Where it is stuck, before stopping it.
+            stack = quietly(90, "sample", "Vst3Host", "2")
+            stack = stack[stack.find("Call graph:"):][:6000]
+            quietly(30, "xcrun", "simctl", "terminate", udid, ID)
+            quietly(30, "pkill", "-9", "-x", "Vst3Host")
+            try:
+                os.killpg(app.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+        out.seek(0)
+        return out.read().decode(errors="replace") + "\n" + stack, hung
+
+def restart(udid):
+    """A frozen app can leave the simulator unable to start the next one."""
+    quietly(120, "xcrun", "simctl", "shutdown", udid)
+    quietly(120, "xcrun", "simctl", "boot", udid)
+    quietly(300, "xcrun", "simctl", "bootstatus", udid, "-b")
 
 def results(udid):
     return Path(run("xcrun", "simctl", "get_app_container", udid, ID, "data").strip()) / "Documents/selftest"
@@ -201,7 +224,13 @@ def main():
     stubs = stand_ins(udid, plugins)
     rows, summary = [], []
     for name, title in sorted(plugins, key=lambda p: p[1].lower()):
-        status, detail = test(udid, name, stubs)
+        print(f"... {title}", flush=True)  # So that the running log shows which one is being tried.
+        try:
+            status, detail = test(udid, name, stubs)
+        except (subprocess.SubprocessError, OSError) as e:
+            status, detail = "NOT TESTED", str(e)[:1500]
+        if status.startswith(("HUNG", "NOT TESTED")):
+            restart(udid)
         print(f"{title}: {status}", flush=True)
         if detail:
             print(f"::group::{title} details\n{detail}\n::endgroup::", flush=True)
