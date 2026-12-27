@@ -55,7 +55,7 @@ struct Instance::Context : IHostApplication, IComponentHandler {
     tresult PLUGIN_API beginEdit(ParamID) override { return kResultOk; }
     tresult PLUGIN_API performEdit(ParamID id, ParamValue v) override { if (owner->onEdit) owner->onEdit(id, v); return kResultOk; }
     tresult PLUGIN_API endEdit(ParamID) override { return kResultOk; }
-    tresult PLUGIN_API restartComponent(int32) override { return kResultOk; }
+    tresult PLUGIN_API restartComponent(int32 flags) override { if (owner->onRestart) owner->onRestart(flags); return kResultOk; }
 };
 
 struct Instance::Events : IEventList {
@@ -161,6 +161,9 @@ bool Instance::setup(double rate, int maxFrames, std::string &log) {
     if (comp->getBusCount(kEvent, kInput) > 0) comp->activateBus(kEvent, kInput, 0, true);
     ProcessSetup ps{kRealtime, kSample32, (int32)maxFrames, rate};
     if (proc->setupProcessing(ps) != kResultOk) { log += "setupProcessing refused\n"; return false; }
+    // Tempo-synced delays and LFOs read this; some plug-ins also assume it is always there.
+    time.sampleRate = rate; time.tempo = 120; time.timeSigNumerator = 4; time.timeSigDenominator = 4;
+    time.state = ProcessContext::kTempoValid | ProcessContext::kTimeSigValid | ProcessContext::kContTimeValid;
     comp->setActive(true); proc->setProcessing(true);
     midiMap.assign(16 * 130, -1);
     IMidiMapping *mm = nullptr;
@@ -191,6 +194,17 @@ void Instance::event(const Msg &m) {
     }
 }
 
+void Instance::transport(const Transport &t) {
+    time.tempo = t.tempo; time.timeSigNumerator = t.numerator; time.timeSigDenominator = t.denominator;
+    time.projectTimeMusic = t.beat; time.barPositionMusic = t.barBeat;
+    time.cycleStartMusic = t.cycleStart; time.cycleEndMusic = t.cycleEnd;
+    time.projectTimeSamples = (TSamples)t.samplePosition;
+    time.state = ProcessContext::kTempoValid | ProcessContext::kTimeSigValid | ProcessContext::kContTimeValid |
+        ProcessContext::kProjectTimeMusicValid | ProcessContext::kBarPositionValid | ProcessContext::kCycleValid |
+        (t.playing ? ProcessContext::kPlaying : 0) | (t.recording ? ProcessContext::kRecording : 0) |
+        (t.cycling ? ProcessContext::kCycleActive : 0);
+}
+
 void Instance::process(float **in, float **out, int frames) {
     for (size_t b = 0; b < inPtr.size(); b++) for (size_t c = 0; c < inPtr[b].size(); c++)
         inPtr[b][c] = (b == 0 && in && c < 2) ? in[c] : silence.data();
@@ -201,7 +215,9 @@ void Instance::process(float **in, float **out, int frames) {
     d.numInputs = (int32)inBus.size(); d.numOutputs = (int32)outBus.size();
     d.inputs = inBus.data(); d.outputs = outBus.data();
     d.inputEvents = events; d.inputParameterChanges = changes;
+    d.processContext = &time;
     proc->process(d);
+    time.continousTimeSamples += frames;
     events->n = 0; changes->n = 0;
 }
 
@@ -218,6 +234,7 @@ bool Instance::reconfigure(double rate, int maxFrames) {
     proc->setProcessing(false); comp->setActive(false);
     silence.assign(maxFrames, 0); trash.assign(maxFrames, 0);
     ProcessSetup ps{kRealtime, kSample32, (int32)maxFrames, rate};
+    time.sampleRate = rate;
     bool ok = proc->setupProcessing(ps) == kResultOk;
     comp->setActive(true); proc->setProcessing(true);
     return ok;

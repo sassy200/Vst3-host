@@ -25,7 +25,9 @@ DIRECT = [("https://www.tokyodawn.net/labs/Nova/2.2.3/TDR%20Nova.zip", "effects"
           ("https://tal-software.com/downloads/plugins/TAL-NoiseMaker-installer_macos.zip", "instruments"),
           ("https://tal-software.com/downloads/plugins/TAL-Chorus-LX-installer_macos.zip", "effects"),
           ("https://www.voxengo.com/files/VoxengoSPAN_324_Mac_AU_AAX_VST_setup.dmg", "effects"),
-          ("https://klanghelm.com/free/IVGI2dl.php?id=3", "effects", "IVGI.dmg"),
+          # Klanghelm sends a zip holding a disk image.
+          ("https://klanghelm.com/free/IVGI2dl.php?id=3", "effects", "IVGI2.zip"),
+          ("https://klanghelm.com/free/DC1A3dl.php?id=3", "effects", "DC1A3.zip"),
           # This link has no file name, so one is given.
           # Serum 2 is not listed: its download link is a sign-in page, not a file.
           ("https://xferrecords.com/product_downloads/24/freeware", "effects", "Install_Xfer_OTT.dmg")]

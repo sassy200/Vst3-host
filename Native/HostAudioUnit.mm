@@ -93,6 +93,28 @@ struct Engine {
     std::atomic<double> rate{48000};
     std::atomic<uint32_t> frames{0};
     std::atomic<uint64_t> rendered{0};  // mach time of the last buffer
+    std::atomic<double> tempo{120}, heard{120};  // ours, and what the plug-in was last told
+    std::atomic<bool> hostTempo{false}, bypass{false};
+    AUHostMusicalContextBlock musical = nil;    // both set while the lock is held
+    AUHostTransportStateBlock moving = nil;
+    // Audio thread.
+    void time(host::Instance *p) {
+        host::Instance::Transport t{};
+        double numerator = 4;
+        NSInteger denominator = 4, toNextBeat = 0;
+        bool known = musical && musical(&t.tempo, &numerator, &denominator, &t.beat, &toNextBeat, &t.barBeat) && t.tempo > 0;
+        hostTempo.store(known);
+        if (!known) { p->tempo(tempo.load()); heard.store(tempo.load()); return; }
+        heard.store(t.tempo);
+        t.numerator = (int)numerator; t.denominator = (int)denominator;
+        AUHostTransportStateFlags f = 0;
+        if (moving && moving(&f, &t.samplePosition, &t.cycleStart, &t.cycleEnd)) {
+            t.playing = f & AUHostTransportStateMoving;
+            t.recording = f & AUHostTransportStateRecording;
+            t.cycling = f & AUHostTransportStateCycling;
+        }
+        p->transport(t);
+    }
     double secondsPerTick = 0;
     host::Instance *plugin = nullptr;
     host::Ring ring;
@@ -134,6 +156,29 @@ struct Frame : Steinberg::IPlugFrame {
     AUAudioFrameCount _loadedFrames;
     BOOL _effect;
 }
+- (double)tempo { return _engine.tempo.load(); }
+- (void)setTempo:(double)bpm { _engine.tempo.store(MIN(MAX(bpm, 20), 300)); }
+// Hosts need these to line this track up with the others and to render reverb tails to the end.
+- (NSTimeInterval)latency {
+    host::Instance *p = _engine.plugin;
+    return p ? p->latencySamples() / _outBus.format.sampleRate : 0;
+}
+- (NSTimeInterval)tailTime {
+    host::Instance *p = _engine.plugin;
+    if (!p) return 0;
+    uint32_t n = p->tailSamples();
+    return n == 0xFFFFFFFF ? 30 : n / _outBus.format.sampleRate;  // "infinite" tails get a long one
+}
+- (BOOL)shouldBypassEffect { return _engine.bypass.load(); }
+- (void)setShouldBypassEffect:(BOOL)on { _engine.bypass.store(_effect && on); }
+// Lets the host app save and list its own presets for this unit.
+- (BOOL)supportsUserPresets { return YES; }
+- (void)allNotesOff {
+    for (int note = 0; note < 128; note++) _engine.push({true, 0, 0, {0x80, (uint8_t)note, 0}, 0});
+    [self sendMIDI:0xB0 data1:64 data2:0];   // sustain pedal up
+    [self sendMIDI:0xB0 data1:123 data2:0];  // all notes off
+}
+- (void)reset { [super reset]; [self allNotesOff]; }
 
 - (instancetype)initWithComponentDescription:(AudioComponentDescription)d options:(AudioComponentInstantiationOptions)o error:(NSError **)e {
     if (!(self = [super initWithComponentDescription:d options:o error:e])) return nil;
@@ -198,7 +243,9 @@ struct Frame : Steinberg::IPlugFrame {
     bool running = last && (mach_absolute_time() - last) * _engine.secondsPerTick < 1;
     uint32_t frames = _engine.frames.load();
     return (HostTelemetry){running ? _engine.load.load() : 0, _outBus.format.sampleRate,
-                           frames ?: (uint32_t)self.maximumFramesToRender, running};
+                           frames ?: (uint32_t)self.maximumFramesToRender, running,
+                           _engine.plugin && running ? _engine.heard.load() : _engine.tempo.load(),
+                           running && _engine.hostTempo.load()};
 }
 - (void)note:(NSString *)step { Mark(step); }
 
@@ -265,9 +312,13 @@ struct Frame : Steinberg::IPlugFrame {
         next->reconfigure(rate, (int)frames);
     }
     host::Instance *old = _engine.plugin;
+    [self willChangeValueForKey:@"latency"];
+    [self willChangeValueForKey:@"tailTime"];
     _engine.plugin = next;
     _engine.unlock();
     delete old;
+    [self didChangeValueForKey:@"latency"];
+    [self didChangeValueForKey:@"tailTime"];
     _path = path;
     _loadedRate = rate;
     _loadedFrames = frames;
@@ -303,6 +354,13 @@ struct Frame : Steinberg::IPlugFrame {
     };
     if (_engine.plugin) {
         __weak HostAudioUnit *weak = self;
+        _engine.plugin->onRestart = [weak](int32_t flags) {
+            if (!(flags & Steinberg::Vst::kLatencyChanged)) return;
+            dispatch_async(dispatch_get_main_queue(), ^{
+                [weak willChangeValueForKey:@"latency"];
+                [weak didChangeValueForKey:@"latency"];
+            });
+        };
         _engine.plugin->onEdit = [engine, weak](uint32_t pid, double v) {
             engine->push({false, pid, v, {0, 0, 0}, 0});
             HostAudioUnit *s = weak;
@@ -329,6 +387,8 @@ struct Frame : Steinberg::IPlugFrame {
         _loadedFrames = self.maximumFramesToRender;
         if (!_engine.plugin->reconfigure(_loadedRate, (int)_loadedFrames)) Mark(@"audio: format refused by plug-in");
     }
+    _engine.musical = self.musicalContextBlock;
+    _engine.moving = self.transportStateBlock;
     _engine.unlock();
     _engine.rate.store(_outBus.format.sampleRate);
     Mark(@"audio: ready");
@@ -338,6 +398,8 @@ struct Frame : Steinberg::IPlugFrame {
     [super deallocateRenderResources];
     _engine.lock();
     for (int i = 0; i < 2; i++) { std::vector<float>().swap(_engine.in[i]); std::vector<float>().swap(_engine.out[i]); }
+    _engine.musical = nil;
+    _engine.moving = nil;
     _engine.unlock();
 }
 
@@ -381,7 +443,8 @@ struct Frame : Steinberg::IPlugFrame {
                     p->event({false, (uint32_t)e->parameter.parameterAddress, e->parameter.value, {0, 0, 0}, o});
                 }
             }
-            if (p) p->process(effect ? in : nullptr, out, (int)frames);
+            if (p) engine->time(p);
+            if (p && !engine->bypass.load()) p->process(effect ? in : nullptr, out, (int)frames);
             else for (int i = 0; i < 2; i++) { if (effect) memmove(out[i], in[i], frames * sizeof(float)); else memset(out[i], 0, frames * sizeof(float)); }
             uint64_t ended = mach_absolute_time();
             if (frames) {

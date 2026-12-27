@@ -44,8 +44,31 @@ final class Player: ObservableObject {
                 self.engine.attach(node)
                 self.engine.connect(node, to: self.engine.mainMixerNode, format: nil)
                 try? self.engine.start()
-                self.model = Model(unit: u)
+                let model = Model(unit: u)
+                self.model = model
+                self.reopen(model)
             }
+        }
+    }
+}
+
+extension Player {
+    private static let lastKey = "lastSession"
+    /// Keeps the loaded plug-in and its settings for the next launch.
+    func remember() {
+        guard let u = model?.unit, let data = Presets.capture(u) else { return }
+        UserDefaults.standard.set(data, forKey: Player.lastKey)
+    }
+    fileprivate func reopen(_ model: Model) {
+        guard let data = UserDefaults.standard.data(forKey: Player.lastKey) else { return }
+        // Forgotten first: if reopening crashes, the next launch starts clean.
+        UserDefaults.standard.removeObject(forKey: Player.lastKey)
+        UserDefaults.standard.synchronize()
+        Presets.apply(data, to: model.unit)
+        // The restore is queued on the main thread ahead of this.
+        DispatchQueue.main.async {
+            model.refresh()
+            if model.unit.pluginPath != nil { model.openEditor(); self.remember() }
         }
     }
 }
@@ -74,6 +97,7 @@ struct RootView: UIViewControllerRepresentable {
 @main
 struct HostApp: App {
     @StateObject private var player = Player()
+    @Environment(\.scenePhase) private var phase
     var body: some Scene {
         WindowGroup {
             Group {
@@ -81,6 +105,7 @@ struct HostApp: App {
             }
             .statusBarHidden(true)
             .onAppear { player.start() }
+            .onChange(of: phase) { if $0 != .active { player.remember() } }
         }
     }
 }

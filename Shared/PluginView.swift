@@ -1,6 +1,7 @@
 import SwiftUI
 import UniformTypeIdentifiers
 import AudioToolbox
+import os
 
 final class Model: ObservableObject {
     let unit: HostAudioUnit
@@ -289,16 +290,21 @@ struct InfoPanel: View {
     @AppStorage("keyboardToggled") private var toggled = ""
     @AppStorage("typingKeyboard") private var typing = false
     @State private var copied = false
+    @State private var presetName = ""
+    @State private var presetError: String?
+    @State private var presets: [String] = []
 
     var body: some View {
         // model.tick changes four times a second, which keeps these live.
-        let r = Readout(model.unit.telemetry)
+        let t = model.unit.telemetry
+        let r = Readout(t)
         ScrollView {
             VStack(spacing: 10) {
                 HStack(spacing: 8) {
                     tile("CPU", r.load, r.level == 2 ? .red : r.level == 1 ? Theme.amber : Theme.accent)
                     tile("RATE", r.rate, .white)
                     tile("BUFFER", r.frames, Theme.amber, note: r.latency)
+                    tile("FREE MB", "\(os_proc_available_memory() >> 20)", .white)
                 }
                 Button(action: choose) {
                     HStack {
@@ -311,6 +317,26 @@ struct InfoPanel: View {
                     .card()
                 }
                 .buttonStyle(.plain)
+                if let plugin = model.current?.name { presetCard(plugin) }
+                HStack {
+                    Text("Tempo")
+                    Spacer()
+                    Text("\(Int(t.tempo.rounded())) BPM").font(.body.monospacedDigit()).foregroundColor(Theme.amber)
+                    if t.hostTempo {
+                        Text("from host").font(.caption2).foregroundColor(.secondary)
+                    } else {
+                        Stepper("Tempo", value: Binding(get: { model.unit.tempo }, set: { model.unit.tempo = $0; model.tick &+= 1 }),
+                                in: 20...300, step: 1).labelsHidden()
+                    }
+                }
+                .padding(.horizontal, 12).padding(.vertical, 8)
+                .card()
+                if model.kind == "instruments" {
+                    Button { model.unit.allNotesOff() } label: {
+                        Label("Stop all notes", systemImage: "speaker.slash").frame(maxWidth: .infinity).padding(10).card()
+                    }
+                    .buttonStyle(.plain)
+                }
                 if model.kind == "instruments", model.editor != nil, let name = model.current?.name {
                     Toggle("On-screen keyboard", isOn: Binding(
                         get: { KeyboardPreference.wants(name, toggled: toggled) },
@@ -349,6 +375,40 @@ struct InfoPanel: View {
         .background(Theme.background.ignoresSafeArea())
         .preferredColorScheme(.dark)
         .tint(Theme.accent)
+    }
+
+    private func presetCard(_ plugin: String) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("MY PRESETS").font(.system(.caption2, design: .monospaced)).tracking(2).foregroundColor(.secondary)
+            HStack {
+                TextField("Name (optional)", text: $presetName).disableAutocorrection(true)
+                Button("Save") {
+                    presetError = Presets.save(model.unit, plugin: plugin, name: presetName)
+                    if presetError == nil { presetName = "" }
+                    presets = Presets.list(plugin)
+                }
+                .buttonStyle(.bordered)
+            }
+            if let presetError { Text(presetError).font(.caption2).foregroundColor(.red) }
+            ForEach(presets, id: \.self) { name in
+                HStack {
+                    Button { Presets.load(name, plugin: plugin, into: model.unit) } label: {
+                        Text(name).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    Button { Presets.delete(name, plugin: plugin); presets = Presets.list(plugin) } label: {
+                        Image(systemName: "trash").foregroundColor(.secondary)
+                    }
+                    .buttonStyle(.borderless)
+                    .accessibilityLabel("Delete \(name)")
+                }
+                .padding(.vertical, 3)
+            }
+        }
+        .padding(12)
+        .card()
+        .onAppear { presets = Presets.list(plugin) }
+        .onChange(of: plugin) { presets = Presets.list($0) }
     }
 
     private func tile(_ title: String, _ value: String, _ color: Color, note: String? = nil) -> some View {

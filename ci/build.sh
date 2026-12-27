@@ -103,9 +103,24 @@ PLIST
     fi
   done
   for x in $APP/PlugIns/*.appex; do codesign -f -s - --entitlements build/ent.plist $x; done
-  codesign -f -s - --entitlements build/ent.plist $APP
 
-  (cd build/ipa && zip -qry ../../Vst3Host-unsigned.ipa Payload)
+  # Two IPAs: the everyday one, and one with VOCALETTE, whose voice models are most of the download.
+  seal() {
+    codesign -f -s - --entitlements build/ent.plist $APP
+    rm -f "$1"
+    (cd build/ipa && zip -qry "../../$1" Payload)
+    ls -l "$1" | awk '{printf "%s: %.0f MB\n", $NF, $5 / 1048576}'
+  }
+  rm -f Vst3Host-with-VOCALETTE.ipa
+  if ls -d $APP/Frameworks/VST_*VOCALETTE*.framework >/dev/null 2>&1; then
+    seal Vst3Host-with-VOCALETTE.ipa
+    rm -rf $APP/Frameworks/VST_*VOCALETTE*.framework "$APP/SupportData/13x Audio/VOCALETTE"
+  else
+    echo "::warning::VOCALETTE is missing from this build"
+  fi
+  seal Vst3Host-unsigned.ipa
+  echo "Largest parts of the everyday IPA (MB, before compression):"
+  du -sm $APP/Frameworks/* $APP/SurgeData $APP/PlugIns | sort -rn | head -20
   ;;
 *)
   echo "usage: $0 setup|collect|smoke|package"; exit 2

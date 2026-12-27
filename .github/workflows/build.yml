@@ -6,19 +6,27 @@ on:
 jobs:
   ipa:
     runs-on: macos-26-intel
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           lfs: true
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: .build
           key: build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('project.yml', 'ci/build.sh', '.github/workflows/build.yml') }}
       - run: bash ci/build.sh
         env:
           GH_TOKEN: ${{ github.token }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: Vst3Host-unsigned
           path: Vst3Host-unsigned.ipa
+          compression-level: 0
+      # The same app plus VOCALETTE and its voice models, kept apart because they triple the download.
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Vst3Host-with-VOCALETTE
+          path: Vst3Host-with-VOCALETTE.ipa
+          compression-level: 0
+          if-no-files-found: ignore

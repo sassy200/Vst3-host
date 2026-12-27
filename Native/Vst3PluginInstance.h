@@ -10,6 +10,7 @@
 #include "pluginterfaces/vst/ivstmessage.h"
 #include "pluginterfaces/vst/ivstmidicontrollers.h"
 #include "pluginterfaces/vst/ivstparameterchanges.h"
+#include "pluginterfaces/vst/ivstprocesscontext.h"
 #include "pluginterfaces/vst/vstspeaker.h"
 #include <atomic>
 #include <functional>
@@ -47,6 +48,16 @@ public:
     // Audio thread: queue events, then process. No allocation or locks in host code.
     void event(const Msg &m);
     void process(float **in, float **out, int frames);
+    // Audio thread: where the host's song is, for the next process call. Without it the plug-in
+    // is told 4/4 at tempo() with the transport stopped.
+    struct Transport { double tempo, beat, barBeat, samplePosition, cycleStart, cycleEnd; int numerator, denominator;
+                       bool playing, recording, cycling; };
+    void transport(const Transport &t);
+    void tempo(double bpm) { time.tempo = bpm; }
+    // Samples of delay and of tail. Not for the audio thread.
+    uint32_t latencySamples() const { return proc->getLatencySamples(); }
+    uint32_t tailSamples() const { return proc->getTailSamples(); }
+    std::function<void(int32)> onRestart;
 
     Vst::IEditController *controller() const { return ctl; }
     Vst::IComponent *component() const { return comp; }
@@ -72,6 +83,7 @@ private:
     Events *events = nullptr;
     Changes *changes = nullptr;
     Context *context = nullptr;
+    Vst::ProcessContext time{};
     std::vector<Vst::AudioBusBuffers> inBus, outBus;
     std::vector<std::vector<float *>> inPtr, outPtr;
     std::vector<float> silence, trash;

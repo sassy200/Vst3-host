@@ -8,6 +8,8 @@ typedef struct {
     double sampleRate;
     uint32_t frames;    ///< Size of the last buffer rendered.
     bool running;       ///< Audio was rendered within the last second.
+    double tempo;       ///< What the plug-in is being told.
+    bool hostTempo;     ///< The tempo comes from the host app, so ours is not used.
 } HostTelemetry;
 
 @interface HostAudioUnit : AUAudioUnit
@@ -21,6 +23,10 @@ typedef struct {
 @property (nonatomic, copy, nullable) NSString * _Nullable (^resolver)(NSString *name);
 - (BOOL)loadPluginAt:(NSString *)path;
 - (void)sendMIDI:(uint8_t)status data1:(uint8_t)d1 data2:(uint8_t)d2;
+/// Releases every note, for one that has stuck.
+- (void)allNotesOff;
+/// Used when the host has no tempo of its own, as in our app.
+@property (nonatomic) double tempo;
 /// The plug-in's own window, or nil (see diagnostics). Main thread only.
 - (nullable UIView *)openEditor;
 - (void)closeEditor;
