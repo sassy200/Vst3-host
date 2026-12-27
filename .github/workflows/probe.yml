@@ -13,7 +13,8 @@ jobs:
           curl -fsSL -o v.zip "https://13x.audio/api/download/vocalette?os=macos"; unzip -q v.zip -d v
           find v -name '*.dmg' -exec hdiutil attach -nobrowse -readonly -mountpoint /tmp/p/m {} \; < <(yes) >/dev/null
           s=$(find v m -name install.sh 2>/dev/null | head -1); echo "== $s"; cat "$s"
-          r=$(dirname "$(find v m -type d -name VOCALETTE.vst3 | head -1)"); echo "== payload $r"; ls -R "$r/models" "$r/dictionaries" | head -40; du -sh "$r"/models/* 
+          r=$(dirname "$(find v m -type d -name VOCALETTE.vst3 | head -1)"); echo "== payload $r"; ls "$r" "$r/models" "$r/dictionaries" "$r/licences" 
           b="$r/VOCALETTE.vst3/Contents/MacOS/VOCALETTE"
-          echo "== strings"; strings -a -arch arm64 "$b" | grep -iE 'Application Support|/Library|13x|models?($|/)|\.onnx|\.gguf|\.ggml|dictionar|getenv|_DIR$|_PATH$|not found|missing' | sort -u | head -90
-          echo "== imports"; nm -arch arm64 -u "$b" | grep -iE 'mmap|SearchPath|HomeDirectory|getenv|FSFindFolder|NSBundle|dladdr|Ort|MTL|MLModel'
+          otool -arch arm64 -tV "$b" | c++filt > dis.txt
+          echo "== model lookup code"
+          awk '/^[^ \t].*:$/{fn=$0} /literal pool for: "(LARK_|\/Library\/Application Support\/13x|models|dictionaries|13x Audio|VOCALETTE|Application Support)|symbol stub for: _getenv/{ if (fn!=last){print "## " substr(fn,1,150); last=fn}; sub(/^.*; /,""); print "   " substr($0,1,120)}' dis.txt | grep -B4 -A8 -E 'LARK_|13x Audio|/models|"models' | head -120
