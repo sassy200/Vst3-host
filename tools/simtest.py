@@ -4,7 +4,7 @@ plug-in in the IPA, play it, open its window and photograph it. Writes build/ipa
 
 It finds plug-ins that crash, fail to load or show no window. It cannot show how touch feels, how
 much memory a real iPad allows, or how a DAW behaves."""
-import base64, json, os, plistlib, shutil, subprocess, sys, time
+import base64, json, os, plistlib, re, shutil, subprocess, sys, time
 from pathlib import Path
 
 APP, IPA = Path(sys.argv[1]), Path(sys.argv[2])
@@ -64,6 +64,11 @@ int main(int argc, char **argv) {
 def simulator_clang(*args):
     run("xcrun", "-sdk", "iphonesimulator", "clang", "-target", "arm64-apple-ios16.0-simulator", *args)
 
+def imports(listing):
+    """The names in `nm -u -m` output, leaving out those a binary can do without."""
+    found = (re.search(r"\(undefined[^)]*\) (.*?)external (?:\[[^]]*\] )?(\S+)", l) for l in listing.splitlines())
+    return {m[2] for m in found if m and "weak" not in m[1]}
+
 def stand_ins(udid, plugins):
     """The simulator has less in it than a real iPad. Whatever the plug-ins ask for that it lacks
     gets an empty stand-in, so that they can load here as they do on the device."""
@@ -72,8 +77,11 @@ def stand_ins(udid, plugins):
         exe = str(APP / "Frameworks" / f"{name}.framework" / name)
         libraries |= {l.split()[0] for l in run("xcrun", "otool", "-L", exe).splitlines()[1:]
                       if l.strip().startswith(("/System", "/usr"))}
-        wanted |= {l.split()[-4] for l in run("xcrun", "nm", "-u", "-m", exe).splitlines()
-                   if l.endswith("(dynamically looked up)") and " weak " not in l}
+        # Every symbol it takes from elsewhere. The patcher changes where they are looked up
+        # without changing what nm says about that, so all of them are asked for.
+        wanted |= imports(run("xcrun", "nm", "-u", "-m", exe))
+    if not wanted:
+        sys.exit("Could not read what the plug-ins use")
     work = Path(".build/stubs")
     work.mkdir(parents=True, exist_ok=True)
     (work / "check.c").write_text(CHECK)
