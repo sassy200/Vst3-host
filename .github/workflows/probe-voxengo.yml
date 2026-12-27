@@ -1,0 +1,15 @@
+name: Can SPAN be downloaded
+on:
+  push:
+    branches: [probe/voxengo]
+jobs:
+  try:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-26, macos-26-intel, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 8
+    steps:
+      - run: curl -fsSL --connect-timeout 40 -o span.dmg https://www.voxengo.com/files/VoxengoSPAN_324_Mac_AU_AAX_VST_setup.dmg && ls -l span.dmg
+        shell: bash
