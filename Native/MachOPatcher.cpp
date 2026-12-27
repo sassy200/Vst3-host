@@ -134,7 +134,9 @@ bool rebind(const Bytes &in, const std::set<std::string> &flat, bool lazy, Bytes
                 if (want) {
                     if (ordinal.empty()) return false;
                     out[ordinalAt] = FLAT;
-                    for (size_t k = 1; k < ordinal.size(); k++) out[ordinalAt + k] = BIND_OPCODE_SET_TYPE_IMM | BIND_TYPE_POINTER;
+                    // The rest of a longer opcode is filled by saying the same again: newer dyld
+                    // refuses anything else here that does not belong in a lazy stream.
+                    for (size_t k = 1; k < ordinal.size(); k++) out[ordinalAt + k] = FLAT;
                 }
             } else if (want && !forced) {
                 out.push_back(FLAT); forced = true;
