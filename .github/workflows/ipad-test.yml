@@ -27,7 +27,7 @@ jobs:
         with:
           # The larger IPA has every plug-in.
           name: Vst3Host-with-VOCALETTE
-          run-id: ${{ github.event.workflow_run.id || inputs.run_id || '52116325917' }}
+          run-id: ${{ github.event.workflow_run.id || inputs.run_id || '52125167849' }}
           github-token: ${{ github.token }}
           path: ipa
       - run: bash ci/build.sh setup
