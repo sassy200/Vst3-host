@@ -11,9 +11,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set +e
-          gh api orgs/ZL-Audio/repos --paginate --jq '.[]|"\(.name) fork=\(.fork) archived=\(.archived) \(.license.spdx_id)"'
-          for r in $(gh api orgs/ZL-Audio/repos --paginate --jq '.[]|select(.name|startswith("ZL"))|.name'); do
-            echo "== $r"; gh api repos/ZL-Audio/$r/releases?per_page=2 --jq '.[]|"\(.tag_name) pre=\(.prerelease) " + ([.assets[]|select(.name|test("mac|osx";"i"))|"\(.name) \(.size)"]|join(", "))'
+          for r in ZLInflator ZLWarm ZLLMatch ZLLMakeup ZLEComp; do
+            echo "== $r"; gh api repos/ZL-Audio/$r/releases?per_page=1 --jq '.[]|"\(.tag_name) " + ([.assets[].name]|join(", "))'
           done
+          echo "== legacy"
+          gh api "repos/ZL-Audio/ZLEqualizer/releases?per_page=100" --jq '[.[]|select(.tag_name|startswith("0."))][0]|"\(.tag_name) " + ([.assets[].name]|join(", "))'
           echo "== shrub"
-          curl -fsSL https://shrub.audio/plugin/ -o p.html; grep -oiE '(href|src|data-[a-z]+)="[^"]*"' p.html; grep -oiE "[^\"' ()<>]+\.(zip|pkg|dmg)[^\"' ()<>]*" p.html
+          curl -fsSL https://shrub.audio/plugin/ -o p.html; wc -c p.html; grep -n -iE -B2 -A14 'fetch\(|data-dl\]|\.pkg' p.html | cut -c1-300 | head -90
