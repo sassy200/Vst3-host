@@ -26,7 +26,8 @@ jobs:
   ipad:
     needs: build-done
     # Apple Silicon: the simulator then runs the same arm64 code as an iPad.
-    runs-on: macos-26
+    # Xcode 27, for an iOS 27 simulator like the iPad this is for.
+    runs-on: xcode-27
     timeout-minutes: 60
     permissions:
       contents: read
