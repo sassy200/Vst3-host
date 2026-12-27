@@ -95,6 +95,8 @@ enum SelfTest {
                                           componentSubType: 0x76336c63, componentManufacturer: 0x53617373,
                                           componentFlags: 0, componentFlagsMask: 0)
         guard let unit = try? HostAudioUnit(componentDescription: d, options: []) else { note("result", "NO UNIT"); exit(0) }
+        // A plug-in can end the app without crashing it. This records who asked.
+        atexit { SelfTest.note("exit", Thread.callStackSymbols.prefix(14).joined(separator: " / ")) }
         note("step", "loading")
         guard unit.loadPlugin(at: p.path) else {
             note("diagnostics", unit.diagnostics)

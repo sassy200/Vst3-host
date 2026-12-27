@@ -152,6 +152,9 @@ def test(udid, name, stubs):
         detail = crash_report(started) if not hung else ""
         exceptions = [l for l in console.splitlines() if "exception" in l.lower() or "dyld" in l]
         detail += "\n" + "\n".join(exceptions[:8])
+        if "exit" in notes:
+            detail += "\nThe app was ended by: " + notes["exit"].replace(" / ", "\n  ")
+        detail += "\nLast it printed:\n" + "\n".join(console.strip().splitlines()[-12:])
     elif notes["result"] != "FINISHED":
         diagnostics = notes.get("diagnostics", "")
         status, detail = notes["result"], diagnostics[diagnostics.rfind("NOW"):][-900:]
