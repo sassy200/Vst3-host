@@ -2,6 +2,7 @@
 #import <objc/runtime.h>
 #import <QuartzCore/QuartzCore.h>
 #import <WebKit/WebKit.h>
+#import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 #define SHIM SHIM_EXPORT
 
 static NSMethodSignature *AnySig(void) { return [NSMethodSignature signatureWithObjCTypes:"@@:"]; }
@@ -381,6 +382,69 @@ SHIM @interface NSWindow : SHStub @end
 // JUCE opens temporary windows such as menus as panels.
 SHIM @interface NSPanel : NSWindow @end
 @implementation NSPanel @end
+// The Mac's "choose a file" box becomes the iPad's file picker. Plug-ins use it to load samples and ROMs.
+// Saving is not offered: it answers as if the person pressed Cancel, which is what the empty stand-in did.
+SHIM @interface NSSavePanel : NSPanel @end
+@implementation NSSavePanel
++ (instancetype)savePanel { return [self new]; }
+- (NSURL *)URL { return nil; }
+- (NSInteger)runModal { return 0; }
+- (void)beginWithCompletionHandler:(void (^)(NSInteger))done { if (done) done(0); }
+- (void)beginSheetModalForWindow:(id)window completionHandler:(void (^)(NSInteger))done { if (done) done(0); }
+@end
+
+SHIM @interface NSOpenPanel : NSSavePanel <UIDocumentPickerDelegate> @end
+@implementation NSOpenPanel {
+    BOOL _files, _folders, _many;
+    NSArray<NSURL *> *_urls;
+    void (^_done)(NSInteger);
+    id _keep;  // the plug-in may let go of the panel while the picker is still up
+}
++ (instancetype)openPanel { return [self new]; }
+- (instancetype)init { if ((self = [super init])) _files = YES; return self; }
+- (void)setCanChooseFiles:(BOOL)b { _files = b; }
+- (void)setCanChooseDirectories:(BOOL)b { _folders = b; }
+- (void)setAllowsMultipleSelection:(BOOL)b { _many = b; }
+- (NSArray<NSURL *> *)URLs { return _urls ?: @[]; }
+- (NSURL *)URL { return _urls.firstObject; }
+- (void)beginWithCompletionHandler:(void (^)(NSInteger))done {
+    UIViewController *top = nil;
+    for (UIResponder *r = editorRoot; r; r = r.nextResponder)
+        if ([r isKindOfClass:UIViewController.class]) { top = (UIViewController *)r; break; }
+    while (top.presentedViewController) top = top.presentedViewController;
+    if (!top) { if (done) done(0); return; }
+    NSMutableArray<UTType *> *types = [NSMutableArray array];
+    if (_files || !_folders) [types addObject:UTTypeItem];
+    if (_folders) [types addObject:UTTypeFolder];
+    UIDocumentPickerViewController *picker = [[UIDocumentPickerViewController alloc] initForOpeningContentTypes:types];
+    picker.delegate = self;
+    picker.allowsMultipleSelection = _many;
+    _urls = nil;
+    _done = [done copy];
+    _keep = self;
+    [top presentViewController:picker animated:YES completion:nil];
+}
+- (void)beginSheetModalForWindow:(id)window completionHandler:(void (^)(NSInteger))done { [self beginWithCompletionHandler:done]; }
+- (NSInteger)runModal {
+    __block NSInteger answer = -1;
+    [self beginWithCompletionHandler:^(NSInteger r) { answer = r; }];
+    while (answer < 0) [NSRunLoop.currentRunLoop runMode:NSDefaultRunLoopMode beforeDate:[NSDate dateWithTimeIntervalSinceNow:0.05]];
+    return answer;
+}
+- (void)finish:(NSInteger)answer {
+    void (^done)(NSInteger) = _done;
+    _done = nil;
+    if (done) done(answer);
+    _keep = nil;
+}
+- (void)documentPicker:(UIDocumentPickerViewController *)picker didPickDocumentsAtURLs:(NSArray<NSURL *> *)urls {
+    // Left open on purpose: the plug-in keeps the path and reads from it whenever it likes.
+    for (NSURL *u in urls) [u startAccessingSecurityScopedResource];
+    _urls = urls;
+    [self finish:1];
+}
+- (void)documentPickerWasCancelled:(UIDocumentPickerViewController *)picker { [self finish:0]; }
+@end
 SHIM @interface NSApplication : SHStub @end
 @implementation NSApplication
 + (instancetype)sharedApplication { static NSApplication *a; static dispatch_once_t o; dispatch_once(&o, ^{ a = [self new]; }); return a; }

@@ -38,6 +38,7 @@ targets:
     dependencies:
       - sdk: UIKit.framework
       - sdk: WebKit.framework
+      - sdk: UniformTypeIdentifiers.framework
   Vst3Host:
     type: application
     platform: iOS
