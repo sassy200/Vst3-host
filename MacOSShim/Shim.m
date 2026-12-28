@@ -382,6 +382,24 @@ SHIM @interface NSWindow : SHStub @end
 // JUCE opens temporary windows such as menus as panels.
 SHIM @interface NSPanel : NSWindow @end
 @implementation NSPanel @end
+// What the person has picked stays readable the next time: iOS forgets unless a bookmark is kept.
+static NSString *const kPicked = @"SHPicked";
+static void Remember(NSURL *url) {
+    NSData *mark = [url bookmarkDataWithOptions:0 includingResourceValuesForKeys:nil relativeToURL:nil error:NULL];
+    if (!mark) return;
+    NSMutableArray *all = [[NSUserDefaults.standardUserDefaults arrayForKey:kPicked] mutableCopy] ?: [NSMutableArray array];
+    [all removeObject:mark];
+    [all addObject:mark];
+    while (all.count > 40) [all removeObjectAtIndex:0];
+    [NSUserDefaults.standardUserDefaults setObject:all forKey:kPicked];
+}
+__attribute__((constructor)) static void Reopen(void) {
+    for (NSData *mark in [NSUserDefaults.standardUserDefaults arrayForKey:kPicked]) {
+        BOOL stale = NO;
+        [[NSURL URLByResolvingBookmarkData:mark options:0 relativeToURL:nil bookmarkDataIsStale:&stale error:NULL] startAccessingSecurityScopedResource];
+    }
+}
+
 // The Mac's "choose a file" box becomes the iPad's file picker. Plug-ins use it to load samples and ROMs.
 // Saving is not offered: it answers as if the person pressed Cancel, which is what the empty stand-in did.
 SHIM @interface NSSavePanel : NSPanel @end
@@ -399,6 +417,7 @@ SHIM @interface NSOpenPanel : NSSavePanel <UIDocumentPickerDelegate> @end
     NSArray<NSURL *> *_urls;
     void (^_done)(NSInteger);
     id _keep;  // the plug-in may let go of the panel while the picker is still up
+    BOOL _askingFolder;
 }
 + (instancetype)openPanel { return [self new]; }
 - (instancetype)init { if ((self = [super init])) _files = YES; return self; }
@@ -407,11 +426,15 @@ SHIM @interface NSOpenPanel : NSSavePanel <UIDocumentPickerDelegate> @end
 - (void)setAllowsMultipleSelection:(BOOL)b { _many = b; }
 - (NSArray<NSURL *> *)URLs { return _urls ?: @[]; }
 - (NSURL *)URL { return _urls.firstObject; }
-- (void)beginWithCompletionHandler:(void (^)(NSInteger))done {
+- (UIViewController *)top {
     UIViewController *top = nil;
     for (UIResponder *r = editorRoot; r; r = r.nextResponder)
         if ([r isKindOfClass:UIViewController.class]) { top = (UIViewController *)r; break; }
-    while (top.presentedViewController) top = top.presentedViewController;
+    while (top.presentedViewController && !top.presentedViewController.isBeingDismissed) top = top.presentedViewController;
+    return top;
+}
+- (void)beginWithCompletionHandler:(void (^)(NSInteger))done {
+    UIViewController *top = [self top];
     if (!top) { if (done) done(0); return; }
     NSMutableArray<UTType *> *types = [NSMutableArray array];
     if (_files || !_folders) [types addObject:UTTypeItem];
@@ -420,6 +443,7 @@ SHIM @interface NSOpenPanel : NSSavePanel <UIDocumentPickerDelegate> @end
     picker.delegate = self;
     picker.allowsMultipleSelection = _many;
     _urls = nil;
+    _askingFolder = NO;
     _done = [done copy];
     _keep = self;
     [top presentViewController:picker animated:YES completion:nil];
@@ -439,11 +463,36 @@ SHIM @interface NSOpenPanel : NSSavePanel <UIDocumentPickerDelegate> @end
 }
 - (void)documentPicker:(UIDocumentPickerViewController *)picker didPickDocumentsAtURLs:(NSArray<NSURL *> *)urls {
     // Left open on purpose: the plug-in keeps the path and reads from it whenever it likes.
-    for (NSURL *u in urls) [u startAccessingSecurityScopedResource];
+    for (NSURL *u in urls) { [u startAccessingSecurityScopedResource]; Remember(u); }
+    if (_askingFolder) { _askingFolder = NO; [self finish:1]; return; }  // the file is already in _urls
     _urls = urls;
+    // An SFZ instrument is a list of the sounds beside it, and picking the list alone does not let them be read.
+    NSURL *file = urls.firstObject, *folder = file.URLByDeletingLastPathComponent;
+    if ([file.pathExtension.lowercaseString isEqualToString:@"sfz"] &&
+        ![NSFileManager.defaultManager contentsOfDirectoryAtURL:folder includingPropertiesForKeys:nil options:0 error:NULL]) {
+        // Once the first picker has gone.
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC), dispatch_get_main_queue(), ^{ [self askFor:folder]; });
+        return;
+    }
     [self finish:1];
 }
-- (void)documentPickerWasCancelled:(UIDocumentPickerViewController *)picker { [self finish:0]; }
+- (void)askFor:(NSURL *)folder {
+    UIViewController *top = [self top];
+    if (!top) { [self finish:1]; return; }
+    UIAlertController *why = [UIAlertController alertControllerWithTitle:@"Allow the sound folder"
+        message:[NSString stringWithFormat:@"This instrument's sounds are in “%@”. On the next screen, go into that folder and tap Open.", folder.lastPathComponent]
+        preferredStyle:UIAlertControllerStyleAlert];
+    [why addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:^(UIAlertAction *a) { [self finish:0]; }]];
+    [why addAction:[UIAlertAction actionWithTitle:@"Choose folder" style:UIAlertActionStyleDefault handler:^(UIAlertAction *a) {
+        UIDocumentPickerViewController *picker = [[UIDocumentPickerViewController alloc] initForOpeningContentTypes:@[UTTypeFolder]];
+        picker.delegate = self;
+        picker.directoryURL = folder;
+        self->_askingFolder = YES;
+        [[self top] presentViewController:picker animated:YES completion:nil];
+    }]];
+    [top presentViewController:why animated:YES completion:nil];
+}
+- (void)documentPickerWasCancelled:(UIDocumentPickerViewController *)picker { _askingFolder = NO; [self finish:0]; }
 @end
 SHIM @interface NSApplication : SHStub @end
 @implementation NSApplication
