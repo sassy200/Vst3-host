@@ -4,11 +4,10 @@ exec > melda-listing.txt 2>&1
 curl -fsSL --retry 3 -o /tmp/m.zip https://meldaproduction.b-cdn.net/download/offline/maudioplugins_18_00_02.zip
 echo "curl exit $?"
 unzip -q -o /tmp/m.zip 'PKG/BINEffectsMac/*' -d /tmp/m
-pip install -q zstandard lief
+pip install -q zstandard
 cd /tmp/m || exit 0
 python3 - <<'PY'
-import glob, io, re, zipfile, zstandard, lief
-lief.logging.disable()
+import glob, io, zipfile, zstandard
 
 def unpack(f):
     data, out = open(f, 'rb').read(), bytearray()
@@ -18,22 +17,6 @@ def unpack(f):
         data = d.unused_data
     return bytes(out)
 
-def look(label, body, pattern, limit):
-    open('/tmp/b', 'wb').write(body)
-    for b in lief.MachO.parse('/tmp/b'):
-        if 'ARM64' not in str(b.header.cpu_type):
-            continue
-        print('#####', label, 'arm64')
-        print('libraries:', [l.name for l in b.libraries])
-        imports = sorted(s.name for s in b.imported_symbols)
-        print(len(imports), 'imports')
-        print(' '.join(i for i in imports if re.search(r'dl(open|sym)|Bundle|NSModule|NSAddImage|Folder|Directory|mmap|mprotect|vm_|ptrace|sysctl|SecCode|SecStatic|IOService|IORegistry', i)))
-        print('exports:', len(b.exported_symbols), ' '.join(s.name for s in list(b.exported_symbols)[:30]))
-        content = bytes(b.content_from_virtual_address(0, 0)) if False else None
-    strings = sorted({s.decode() for s in re.findall(rb'[ -~]{5,200}', body) if re.search(pattern, s)})
-    print(len(strings), 'matching strings')
-    print('\n'.join(strings[:limit]))
-
 data = unpack(glob.glob('PKG/BINEffectsMac/bin/*.pkgm')[0])
 start = 0
 while (end := data.find(b'PK\x05\x06', start)) >= 0:
@@ -41,9 +24,19 @@ while (end := data.find(b'PK\x05\x06', start)) >= 0:
     z = zipfile.ZipFile(io.BytesIO(data[start:stop]))
     start = stop
     if 'Contents/MacOS/MAutoPitch.bin' in z.namelist():
-        look('MAutoPitch shell', z.read('Contents/MacOS/MAutoPitch.bin'), rb'(?i)kernel|melda|library|application support|\.dylib|\.bin|pace|eden', 80)
+        open('/tmp/shell', 'wb').write(z.read('Contents/MacOS/MAutoPitch.bin'))
         print('rsrc', z.read('Contents/Resources/MAutoPitch.bin.rsrc'))
-kernel = unpack(glob.glob('PKG/BINEffectsMac/binkernel/*.pkgm')[0])
-look('engine', kernel, rb'(?i)application support|MeldaProduction/|pace|ilok|eden', 60)
+open('/tmp/engine', 'wb').write(unpack(glob.glob('PKG/BINEffectsMac/binkernel/*.pkgm')[0]))
 PY
+tool() { ls /usr/bin/$1 /usr/bin/$1-[0-9]* 2>/dev/null | tail -1; }
+OTOOL=$(tool llvm-otool); NM=$(tool llvm-nm); echo "tools: $OTOOL $NM"
+for f in /tmp/shell /tmp/engine; do
+  echo "##### $f"
+  $OTOOL -arch arm64 -L $f
+  echo "imports: $($NM --arch=arm64 -u $f | wc -l)"
+  $NM --arch=arm64 -u $f | grep -Ei 'dlopen|dlsym|Bundle|NSAddImage|Folder|Directory|mmap|mprotect|vm_|ptrace|sysctl|SecCode|SecStatic|IOService|IORegistry' | tr '\n' ' '; echo
+  echo "exports:"; $NM --arch=arm64 -gU $f | head -30
+  echo "strings:"
+  strings -a -n 5 $f | grep -Ei 'kernel|meldaproduction|application support|\.dylib|pace|ilok|eden' | sort -u | head -60
+done
 exit 0
