@@ -69,7 +69,8 @@ jobs:
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" \
             -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
             -DPLUGIN_AU=OFF -DPLUGIN_LV2=OFF -DPLUGIN_LV2_UI=OFF -DPLUGIN_VST3=ON -DSFIZZ_JACK=OFF \
-            -DSFIZZ_RENDER=OFF -DSFIZZ_SHARED=OFF
+            -DSFIZZ_RENDER=OFF -DSFIZZ_SHARED=OFF \
+            -DCMAKE_MODULE_LINKER_FLAGS="-framework OpenGL -framework QuartzCore -framework Accelerate" -DCMAKE_SHARED_LINKER_FLAGS="-framework OpenGL -framework QuartzCore -framework Accelerate"
           cmake --build build --config Release -j 4
           bundle=$(find build -type d -name sfizz.vst3 | head -1)
           test -n "$bundle"
