@@ -400,6 +400,106 @@ __attribute__((constructor)) static void Reopen(void) {
     }
 }
 
+// The sample folders that need no permission from iOS: "Sounds" in the app's own folder, which the Files app
+// shows, and "Sounds" in the store the app shares with its Audio Units, which other hosts can reach.
+static BOOL InExtension(void) { return [NSBundle.mainBundle.bundlePath.pathExtension isEqualToString:@"appex"]; }
+static NSURL *SharedSounds(void) {
+    NSMutableArray *groups = [[NSBundle.mainBundle objectForInfoDictionaryKey:@"ALTAppGroups"] mutableCopy] ?: [NSMutableArray array];
+    [groups addObject:@"group.com.sassy200.vst3host"];
+    for (NSString *group in groups) {
+        NSURL *root = [NSFileManager.defaultManager containerURLForSecurityApplicationGroupIdentifier:group];
+        if (!root) continue;
+        NSURL *sounds = [root URLByAppendingPathComponent:@"Sounds" isDirectory:YES];
+        [NSFileManager.defaultManager createDirectoryAtURL:sounds withIntermediateDirectories:YES attributes:nil error:NULL];
+        return sounds;
+    }
+    return nil;
+}
+static NSURL *OwnSounds(void) {
+    if (InExtension()) return nil;  // an Audio Unit's own folder is out of the person's reach
+    NSURL *documents = [NSFileManager.defaultManager URLsForDirectory:NSDocumentDirectory inDomains:NSUserDomainMask].firstObject;
+    return [documents URLByAppendingPathComponent:@"Sounds" isDirectory:YES];
+}
+
+@interface SHBrowser : UITableViewController
+@property (copy) NSURL *folder;  // nil for the list of the places above
+@property BOOL folders;          // the plug-in wants a folder, not a file
+@property (copy) void (^chosen)(NSURL *);  // nil for Cancel
+@property (copy) void (^elsewhere)(void);
+@end
+@implementation SHBrowser { NSMutableArray<NSString *> *_titles; NSMutableArray<NSMutableArray<NSURL *> *> *_rows; }
+- (void)add:(NSURL *)folder titled:(NSString *)title {
+    NSArray<NSURL *> *items = [NSFileManager.defaultManager contentsOfDirectoryAtURL:folder includingPropertiesForKeys:@[NSURLIsDirectoryKey]
+        options:NSDirectoryEnumerationSkipsHiddenFiles error:NULL] ?: @[];
+    items = [items sortedArrayUsingComparator:^(NSURL *a, NSURL *b) { return [a.lastPathComponent localizedStandardCompare:b.lastPathComponent]; }];
+    [_titles addObject:title];
+    [_rows addObject:[items mutableCopy]];
+}
+- (void)reload {
+    _titles = [NSMutableArray array];
+    _rows = [NSMutableArray array];
+    if (self.folder) [self add:self.folder titled:@""];
+    else {
+        if (OwnSounds()) [self add:OwnSounds() titled:@"Files app: On My iPad › this app › Sounds"];
+        if (SharedSounds()) [self add:SharedSounds() titled:@"Shared with other hosts (AUM and others)"];
+    }
+    [self.tableView reloadData];
+}
+- (void)viewDidLoad {
+    [super viewDidLoad];
+    self.title = self.folder.lastPathComponent ?: @"Sounds";
+    NSMutableArray *right = [NSMutableArray arrayWithObject:[[UIBarButtonItem alloc] initWithTitle:@"Other place…"
+        style:UIBarButtonItemStylePlain target:self action:@selector(other)]];
+    if (self.folders && self.folder)
+        [right addObject:[[UIBarButtonItem alloc] initWithTitle:@"Use this folder" style:UIBarButtonItemStyleDone target:self action:@selector(use)]];
+    self.navigationItem.rightBarButtonItems = right;
+    if (!self.folder)
+        self.navigationItem.leftBarButtonItem = [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemCancel target:self action:@selector(cancel)];
+}
+- (void)viewWillAppear:(BOOL)animated { [super viewWillAppear:animated]; [self reload]; }
+- (void)cancel { self.chosen(nil); }
+- (void)use { self.chosen(self.folder); }
+- (void)other { self.elsewhere(); }
+- (BOOL)isFolder:(NSURL *)url { NSNumber *is = nil; [url getResourceValue:&is forKey:NSURLIsDirectoryKey error:NULL]; return is.boolValue; }
+- (NSInteger)numberOfSectionsInTableView:(UITableView *)t { return _rows.count; }
+- (NSInteger)tableView:(UITableView *)t numberOfRowsInSection:(NSInteger)s { return _rows[s].count; }
+- (NSString *)tableView:(UITableView *)t titleForHeaderInSection:(NSInteger)s { return _titles[s].length ? _titles[s] : nil; }
+- (NSString *)tableView:(UITableView *)t titleForFooterInSection:(NSInteger)s {
+    return _rows[s].count ? nil : @"Empty. Copy a sound library's whole folder into Sounds with the Files app.";
+}
+- (UITableViewCell *)tableView:(UITableView *)t cellForRowAtIndexPath:(NSIndexPath *)at {
+    UITableViewCell *cell = [t dequeueReusableCellWithIdentifier:@"f"] ?: [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault reuseIdentifier:@"f"];
+    NSURL *url = _rows[at.section][at.row];
+    BOOL folder = [self isFolder:url];
+    cell.textLabel.text = url.lastPathComponent;
+    cell.imageView.image = [UIImage systemImageNamed:folder ? @"folder" : @"doc"];
+    cell.accessoryType = folder ? UITableViewCellAccessoryDisclosureIndicator : UITableViewCellAccessoryNone;
+    return cell;
+}
+- (void)tableView:(UITableView *)t didSelectRowAtIndexPath:(NSIndexPath *)at {
+    NSURL *url = _rows[at.section][at.row];
+    [t deselectRowAtIndexPath:at animated:YES];
+    if (![self isFolder:url]) { if (!self.folders) self.chosen(url); return; }
+    SHBrowser *next = [[SHBrowser alloc] initWithStyle:UITableViewStyleInsetGrouped];
+    next.folder = url;
+    next.folders = self.folders;
+    next.chosen = self.chosen;
+    next.elsewhere = self.elsewhere;
+    [self.navigationController pushViewController:next animated:YES];
+}
+// Hosts other than this app see only the shared place. Moving there is instant and takes no extra space.
+- (UISwipeActionsConfiguration *)tableView:(UITableView *)t trailingSwipeActionsConfigurationForRowAtIndexPath:(NSIndexPath *)at {
+    NSURL *url = _rows[at.section][at.row], *shared = SharedSounds();
+    if (self.folder || !shared || !OwnSounds() || at.section != 0) return [UISwipeActionsConfiguration configurationWithActions:@[]];
+    UIContextualAction *move = [UIContextualAction contextualActionWithStyle:UIContextualActionStyleNormal title:@"Share with other hosts"
+        handler:^(UIContextualAction *a, UIView *v, void (^done)(BOOL)) {
+            done([NSFileManager.defaultManager moveItemAtURL:url toURL:[shared URLByAppendingPathComponent:url.lastPathComponent] error:NULL]);
+            [self reload];
+        }];
+    return [UISwipeActionsConfiguration configurationWithActions:@[move]];
+}
+@end
+
 // The Mac's "choose a file" box becomes the iPad's file picker. Plug-ins use it to load samples and ROMs.
 // Saving is not offered: it answers as if the person pressed Cancel, which is what the empty stand-in did.
 SHIM @interface NSSavePanel : NSPanel @end
@@ -436,16 +536,34 @@ SHIM @interface NSOpenPanel : NSSavePanel <UIDocumentPickerDelegate> @end
 - (void)beginWithCompletionHandler:(void (^)(NSInteger))done {
     UIViewController *top = [self top];
     if (!top) { if (done) done(0); return; }
+    _urls = nil;
+    _askingFolder = NO;
+    _done = [done copy];
+    _keep = self;
+    SHBrowser *list = [[SHBrowser alloc] initWithStyle:UITableViewStyleInsetGrouped];
+    list.folders = _folders && !_files;
+    UINavigationController *nav = [[UINavigationController alloc] initWithRootViewController:list];
+    nav.modalInPresentation = YES;  // closed only by choosing or Cancel, so the plug-in always hears back
+    __weak UINavigationController *shown = nav;
+    list.chosen = ^(NSURL *url) {
+        [shown dismissViewControllerAnimated:YES completion:^{
+            self->_urls = url ? @[url] : nil;
+            [self finish:url ? 1 : 0];
+        }];
+    };
+    list.elsewhere = ^{ [shown dismissViewControllerAnimated:YES completion:^{ [self systemPicker]; }]; };
+    [top presentViewController:nav animated:YES completion:nil];
+}
+// iOS's own picker, for files kept anywhere else.
+- (void)systemPicker {
+    UIViewController *top = [self top];
+    if (!top) { [self finish:0]; return; }
     NSMutableArray<UTType *> *types = [NSMutableArray array];
     if (_files || !_folders) [types addObject:UTTypeItem];
     if (_folders) [types addObject:UTTypeFolder];
     UIDocumentPickerViewController *picker = [[UIDocumentPickerViewController alloc] initForOpeningContentTypes:types];
     picker.delegate = self;
     picker.allowsMultipleSelection = _many;
-    _urls = nil;
-    _askingFolder = NO;
-    _done = [done copy];
-    _keep = self;
     [top presentViewController:picker animated:YES completion:nil];
 }
 - (void)beginSheetModalForWindow:(id)window completionHandler:(void (^)(NSInteger))done { [self beginWithCompletionHandler:done]; }

@@ -116,7 +116,12 @@ struct HostApp: App {
             if let m = player.model { RootView(model: m).ignoresSafeArea() } else { ProgressView() }
         }
         .statusBarHidden(true)
-        .onAppear { player.start() }
+        .onAppear {
+            // Shows up in the Files app under this app's name: the place to drop sample libraries.
+            let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+            try? FileManager.default.createDirectory(at: documents.appendingPathComponent("Sounds"), withIntermediateDirectories: true)
+            player.start()
+        }
         .onChange(of: phase) { if $0 != .active { player.remember() } }
     }
 }
