@@ -26,3 +26,10 @@ prepend("plugins/editor/cmake/Vstgui.cmake", "if(NOT COMMAND gw_target_warn)\nfu
 prepend("plugins/CMakeLists.txt", "if(NOT TARGET sfizz::pugixml)\nadd_library(sfizz_pugixml_alias INTERFACE)\n"
         "target_link_libraries(sfizz_pugixml_alias INTERFACE pugixml::pugixml)\n"
         "add_library(sfizz::pugixml ALIAS sfizz_pugixml_alias)\nendif()\n")
+# The newer library uses the compiler's own file paths; the window asks for the header of the library it replaced.
+for folder in ("plugins/common/ghc", "plugins/editor/src/ghc"):
+    (Path(sys.argv[1]) / folder).mkdir(exist_ok=True)
+    (Path(sys.argv[1]) / folder / "fs_std.hpp").write_text(
+        "#pragma once\n#include <filesystem>\n#include <fstream>\n#include <string>\nnamespace fs {\n"
+        "using namespace std::filesystem;\nusing ifstream = std::ifstream;\nusing ofstream = std::ofstream;\n"
+        "using fstream = std::fstream;\n}\n")
