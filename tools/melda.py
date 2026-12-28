@@ -71,18 +71,24 @@ def patch(items):
     have, stubs, manifest = plugins.handwritten(), set(), []
     for name, title, source, exe in items:
         new, flat = plugins.analyse(exe, sdk, have)
+        # Names the Mac's C library has and the iPad's does not: listed all at once, not one crash at a time.
+        listing = sh("xcrun", "nm", "-m", "-arch", "arm64", str(exe))
+        lacking = {m[1] for m in re.finditer(r"\(undefined\) external (\S+) \(from libSystem\)", listing)
+                   if m[1] not in plugins.system_symbols(sdk)}
+        print(f"{name}: iOS's C library lacks:", *sorted(lacking))
+        flat |= lacking & {"_syslog$DARWIN_EXTSN"}
         flatfile = work / f"{name}.flat"
         flatfile.write_text("\n".join(sorted(flat)))
         print(sh(str(tool), str(exe), str(work / name), str(flatfile)))
-        print(f"{name}: {len(new)} stubs:", *sorted(new))
+        print(f"{name}: {len(new)} stubs")
         stubs |= new
         manifest.append({"name": name, "kind": "effects", "source": str(source), "title": title})
     (work / "manifest.json").write_text(json.dumps(manifest))
     plugins.write_stubs(stubs)
-    # A code signature check must not be answered "valid" by an empty stand-in: say it is unsigned.
-    generated = plugins.ROOT / "MacOSShim/Generated.m"
-    generated.write_text(re.sub(r'(__asm__\("_SecStaticCodeCheckValidity\w*"\);\nlong f\d+\(void\) \{ return )0;',
-                                r"\g<1>-67062;", generated.read_text()))
+    with open(plugins.ROOT / "MacOSShim/Generated.m", "a") as f:
+        f.write('#include <stdarg.h>\n#include <syslog.h>\n'
+                'SHIM_EXPORT void sh_syslog(int p, const char *m, ...) __asm__("_syslog$DARWIN_EXTSN");\n'
+                'void sh_syslog(int p, const char *m, ...) { va_list a; va_start(a, m); vsyslog(p, m, a); va_end(a); }\n')
 
 def build():
     sh("/tmp/xcodegen/bin/xcodegen", "generate")
