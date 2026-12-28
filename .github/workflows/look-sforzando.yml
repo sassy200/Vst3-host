@@ -1,0 +1,18 @@
+name: Look inside sforzando
+on:
+  push:
+    branches: [try/sforzando]
+jobs:
+  look:
+    runs-on: macos-26-intel
+    timeout-minutes: 15
+    steps:
+      - run: |
+          curl -fsSL -o s.dmg https://s3.amazonaws.com/sforzando/MAC_sforzando_v1.982.dmg
+          hdiutil attach -nobrowse -readonly -mountpoint "$PWD/m" s.dmg
+          find m -maxdepth 2
+          pkgutil --expand-full m/*.pkg x
+          for f in x/*/PackageInfo; do echo "== $f"; grep -o 'install-location="[^"]*"' "$f" || true; done
+          find x -path '*/Payload/*' | grep -v '\.lproj\|/_CodeSignature' | cut -c1-220 | head -250
+          find x -name 'postinstall' -o -name 'preinstall' | while read f; do echo "== $f"; head -60 "$f"; done
+          find x -iname '*licen*' -o -iname '*eula*' | head; textutil -convert txt -stdout x/Resources/*icen* 2>/dev/null | head -80 || true
