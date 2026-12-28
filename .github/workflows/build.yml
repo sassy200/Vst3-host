@@ -9,7 +9,7 @@ jobs:
   # leaves this job. Nothing the compiler says is shown, as it quotes source lines. A job of its own, so
   # that the token that can read drafts is never near the plug-ins the other job downloads and runs.
   compressor:
-    runs-on: macos-26
+    runs-on: macos-26-intel
     timeout-minutes: 30
     permissions:
       contents: write
@@ -49,7 +49,7 @@ jobs:
   # sfizz with the disk streaming from sassy200/Sfizz, so libraries of many gigabytes do not have to fit in
   # memory, inside the usual sfizz window. The released sfizz loads every sample it plays into memory whole.
   sfizz:
-    runs-on: macos-26
+    runs-on: macos-26-intel
     timeout-minutes: 40
     steps:
       - name: Build
