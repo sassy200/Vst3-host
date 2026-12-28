@@ -115,7 +115,9 @@ enum SelfTest {
             catch { note("web", "page error \(error.localizedDescription)") }
             let text = "(document.body.innerText || '').slice(0, 700).replace(/\\s+/g, ' ') + ' canvases ' + document.getElementsByTagName('canvas').length + ' frames ' + document.getElementsByTagName('iframe').length"
             if let found = try? await web.evaluateJavaScript(text) { note("web", "text \(found)") }
-            if let picture = try? await web.takeSnapshot(configuration: nil) { note("web", "snapshot shades \(shades(picture))") }
+            if let picture = try? await web.takeSnapshot(configuration: nil) {
+                try? picture.jpegData(compressionQuality: 0.8)?.write(to: FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("web.jpg"))
+                note("web", "snapshot shades \(shades(picture))") }
         }
         if depth < 6 { for child in view.subviews { await describe(child, depth + 1) } }
     }
