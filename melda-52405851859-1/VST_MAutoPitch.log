@@ -1,0 +1,63 @@
+step	loading
+
+CONSOLE
+objc[11776]: Class NSColor is implemented in both /Library/Developer/CoreSimulator/Volumes/iOS_23C54/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.2.simruntime/Contents/Resources/RuntimeRoot/System/Library/PrivateFrameworks/UIKitCore.framework/UIKitCore (0x1f28d10f8) and /Users/runner/Library/Developer/CoreSimulator/Devices/B7280DEA-8D5A-496C-B84F-F991F229C2BA/data/Containers/Bundle/Application/DC2247C9-5BC5-4CAB-9496-48DD7B9F1A66/Vst3Host.app/Frameworks/MacOSShim.framework/MacOSShim (0x102aaaed0). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
+objc[11776]: Class NSFont is implemented in both /Library/Developer/CoreSimulator/Volumes/iOS_23C54/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.2.simruntime/Contents/Resources/RuntimeRoot/System/Library/PrivateFrameworks/UIFoundation.framework/UIFoundation (0x1f2875188) and /Users/runner/Library/Developer/CoreSimulator/Devices/B7280DEA-8D5A-496C-B84F-F991F229C2BA/data/Containers/Bundle/Application/DC2247C9-5BC5-4CAB-9496-48DD7B9F1A66/Vst3Host.app/Frameworks/MacOSShim.framework/MacOSShim (0x102aaaf20). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
+com.sassy200.vst3host: 11776
+
+Call graph:
+    546 Thread_40689   DispatchQueue_1: com.apple.main-thread  (serial)
+    + 546 completeTaskWithClosure(swift::AsyncContext*, swift::SwiftError*)  (in libswift_Concurrency.dylib) + 1  [0x2575f9d69]
+    +   546 <deduplicated_symbol>  (in SwiftUI) + 1  [0x1da000a5d]
+    +     546 <deduplicated_symbol>  (in SwiftUI) + 1  [0x1da1985a1]
+    +       546 <deduplicated_symbol>  (in SwiftUI) + 1  [0x1d9efcb4d]
+    +         546 <deduplicated_symbol>  (in SwiftUI) + 1  [0x1d9efcb4d]
+    +           546 partial apply for closure #1 in closure #1 in HostApp.body.getter  (in Vst3Host) + 1  [0x10291dc59]  /<compiler-generated>:0
+    +             546 closure #1 in closure #1 in HostApp.body.getter  (in Vst3Host) + 1  [0x10291bd35]  AppAndExtension.swift:105
+    +               546 static SelfTest.run(_:)  (in Vst3Host) + 1200  [0x102942028]  SelfTest.swift:108
+    +                 546 -[HostAudioUnit loadPluginAt:]  (in Vst3Host) + 148  [0x10290f6c8]  HostAudioUnit.mm:349
+    +                   546 __30-[HostAudioUnit loadPluginAt:]_block_invoke  (in Vst3Host) + 28  [0x10290f760]  HostAudioUnit.mm:349
+    +                     546 -[HostAudioUnit loadOnMainThread:]  (in Vst3Host) + 284  [0x10290f904]  HostAudioUnit.mm:360
+    +                       546 host::Instance::load(std::basic_string<char> const&, std::basic_string<char> const&, double, int, std::basic_string<char>&)  (in Vst3Host) + 336  [0x102916384]  Vst3PluginInstance.cpp:117
+    +                         546 host::Instance::setup(double, int, std::basic_string<char>&)  (in Vst3Host) + 404  [0x102916690]  Vst3PluginInstance.cpp:128
+    +                           546 Steinberg::CPluginFactory::createInstance(char const*, char const*, void**)  (in VST_MAutoPitch) + 88  [0x10349b364]
+    +                             546 MVST3DispatchCreateInstance  (in VST_MeldaEngine) + 320  [0x10ca276f4]
+    +                               546 MAudioPluginVST3Adapter::MAudioPluginVST3Adapter(MAudioPlugin&)  (in VST_MeldaEngine) + 404  [0x10ca1e01c]
+    +                                 546 MAudioPluginInterface::SetPlugin(MAudioPlugin&, MStringT<60>)  (in VST_MeldaEngine) + 132  [0x10e4d96c8]
+    +                                   546 MAudioPlugin::InitializePlugin()  (in VST_MeldaEngine) + 52  [0x10e4e62c0]
+    +                                     546 MAudioPlugin::FinalizePluginFeatures()  (in VST_MeldaEngine) + 6556  [0x10e4e30d8]
+    +                                       546 MSPS::InitializeSubscriptions()  (in VST_MeldaEngine) + 48  [0x10e00b930]
+    +                                         546 MSPS::CheckSubscriptions()  (in VST_MeldaEngine) + 176  [0x10e00bde8]
+    +                                           546 MSPS::LoadSubscriptionState(MXmlItem&)  (in VST_MeldaEngine) + 320  [0x10e018190]
+    +                                             306 MBufferingStream::Read(void*, long long)  (in VST_MeldaEngine) + 372  [0x10dfd3740]
+    +                                             ! 133 MFileStream::Read(void*, long long)  (in VST_MeldaEngine) + 120  [0x10df905e0]
+    +                                             ! : 133 MFileStream::EnsureFile() const  (in VST_MeldaEngine) + 68,56,...  [0x10dfd1c58,0x10dfd1c4c,...]
+    +                                             ! 118 MFileStream::Read(void*, long long)  (in VST_MeldaEngine) + 156,36,...  [0x10df90604,0x10df9058c,...]
+    +                                             ! 42 MFileStream::Read(void*, long long)  (in VST_MeldaEngine) + 156  [0x10df90604]
+    +                                             ! : 23 DYLD-STUB$$FSReadFork  (in VST_MeldaEngine) + 4,0  [0x10ef80dd4,0x10ef80dd0]
+    +                                             ! : 19 FSReadFork  (in MacOSShim) + 0  [0x102a9a140]  Generated.m:40
+    +                                             ! 13 MFileStream::EnsureFile() const  (in VST_MeldaEngine) + 76  [0x10dfd1c60]
+    +                                             135 MBufferingStream::Read(void*, long long)  (in VST_MeldaEngine) + 404  [0x10dfd3760]
+    +                                             ! 135 MBufferingStream::CBCBlockModification::PrepareToDecode(unsigned char*, int&)  (in VST_MeldaEngine) + 0,68,...  [0x10dfd3b94,0x10dfd3bd8,...]
+    +                                             105 MBufferingStream::Read(void*, long long)  (in VST_MeldaEngine) + 540,364,...  [0x10dfd37e8,0x10dfd3738,...]
+    546 Thread_40721
+    + 546 start_wqthread  (in libsystem_pthread.dylib) + 8  [0x102cd5a28]
+    +   546 _pthread_wqthread  (in libsystem_pthread.dylib) + 364  [0x102cd6c74]
+    +     546 __workq_kernreturn  (in libsystem_kernel.dylib) + 8  [0x102aca698]
+    546 Thread_40728: com.apple.uikit.eventfetch-thread
+    + 546 thread_start  (in libsystem_pthread.dylib) + 8  [0x102cd5a34]
+    +   546 _pthread_start  (in libsystem_pthread.dylib) + 104  [0x102cda63c]
+    +     546 __NSThread__start__  (in Foundation) + 716  [0x181132d14]
+    +       546 -[UIEventFetcher threadMain]  (in UIKitCore) + 392  [0x18609fc50]
+    +         546 -[NSRunLoop(NSRunLoop) runUntilDate:]  (in Foundation) + 60  [0x18110c068]
+    +           546 -[NSRunLoop(NSRunLoop) runMode:beforeDate:]  (in Foundation) + 208  [0x18110be48]
+    +             546 _CFRunLoopRunSpecificWithOptions  (in CoreFoundation) + 496  [0x18044fcec]
+    +               546 __CFRunLoopRun  (in CoreFoundation) + 1128  [0x180454dbc]
+    +                 546 __CFRunLoopServiceMachPort  (in CoreFoundation) + 156  [0x180455c04]
+    +                   546 mach_msg  (in libsystem_kernel.dylib) + 20  [0x102ac8ef0]
+    +                     546 mach_msg_overwrite  (in libsystem_kernel.dylib) + 484  [0x102ad0c44]
+    +                       546 mach_msg2_internal  (in libsystem_kernel.dylib) + 72  [0x102ad9e84]
+    +                         546 mach_msg2_trap  (in libsystem_kernel.dylib) + 8  [0x102ac8b70]
+    546 Thread_41026: caulk.messenger.shared:high
+      546 thread_start  (in libsystem_pthread.dylib) + 8  [0x102cd5a34]
+       
