@@ -10,9 +10,7 @@ jobs:
       - run: |
           curl -fsSL -o s.dmg https://s3.amazonaws.com/sforzando/MAC_sforzando_v1.982.dmg
           hdiutil attach -nobrowse -readonly -mountpoint "$PWD/m" s.dmg
-          find m -maxdepth 2
           pkgutil --expand-full m/*.pkg x
-          for f in x/*/PackageInfo; do echo "== $f"; grep -o 'install-location="[^"]*"' "$f" || true; done
-          find x -path '*/Payload/*' | grep -v '\.lproj\|/_CodeSignature' | cut -c1-220 | head -250
-          find x -name 'postinstall' -o -name 'preinstall' | while read f; do echo "== $f"; head -60 "$f"; done
-          find x -iname '*licen*' -o -iname '*eula*' | head; textutil -convert txt -stdout x/Resources/*icen* 2>/dev/null | head -80 || true
+          textutil -convert txt -stdout x/sforzando_Files.pkg/Payload/sforzando/Licence.rtf
+          echo ====; cat x/sforzando_Files.pkg/Payload/sforzando/AriaSetup.xml
+          echo ====; find x/AriaMain.pkg/Payload x/TableWarp2Bank.pkg/Payload -maxdepth 3; du -sh x/AriaMain.pkg/Payload x/sforzando_Files.pkg/Payload x/TableWarp2Bank.pkg/Payload x/sforzando_Plugins.pkg/Payload
