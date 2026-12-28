@@ -20,7 +20,12 @@ REFERENCE = [("asb2m10/dexed", "instruments"),
              # tilr's plug-ins (AGPL-3.0).
              ("tiagolr/filtr", "effects"), ("tiagolr/gate12", "effects"), ("tiagolr/time12", "effects"),
              ("tiagolr/reevr", "effects"), ("tiagolr/qdelay", "effects"), ("tiagolr/sirial", "effects"),
-             ("tiagolr/ripplerx", "instruments"), ("tiagolr/rippler", "instruments")]
+             ("tiagolr/ripplerx", "instruments"),
+             ("werman/noise-suppression-for-voice", "effects"), ("reales/OB-Xd", "instruments"),
+             # None: plugdata ships both a synth and an effect.
+             ("plugdata-team/plugdata", None),
+             # Airwindows Consolidated (MIT) is published under a fixed tag, not as the latest release.
+             ("baconpaul/airwin2rack", "effects", "DAWPlugin")]
 # Free plug-ins fetched from the publisher's own download links.
 DIRECT = [("https://www.tokyodawn.net/labs/Nova/2.2.3/TDR%20Nova.zip", "effects"),
           ("https://www.tokyodawn.net/labs/Kotelnikov/1.6.7/TDR%20Kotelnikov.zip", "effects"),
@@ -134,11 +139,11 @@ def unpack(archive, kind, depth=0):
     except Exception as e:
         warn(f"could not unpack {archive.name}: {e}")
 
-def download(repo):
+def download(repo, tag=None):
     headers = {"Accept": "application/vnd.github+json"}
     if os.environ.get("GH_TOKEN"):
         headers["Authorization"] = f"Bearer {os.environ['GH_TOKEN']}"
-    request = urllib.request.Request(f"https://api.github.com/repos/{repo}/releases/latest", headers=headers)
+    request = urllib.request.Request(f"https://api.github.com/repos/{repo}/releases/{f'tags/{tag}' if tag else 'latest'}", headers=headers)
     release = json.load(urllib.request.urlopen(request, timeout=60))
     names = [a["name"] for a in release["assets"]]
     mac = [a for a in release["assets"]
@@ -216,9 +221,9 @@ def collect():
                 add(p, p.stem, sub or None)
             elif p.suffix.lower() in INSTALLERS and p.is_file():
                 unpack(p, sub or None)
-    for repo, kind in REFERENCE:
+    for repo, kind, *tag in REFERENCE:
         try:
-            unpack(download(repo), kind)
+            unpack(download(repo, *tag), kind)
         except Exception as e:
             warn(f"reference plug-in {repo} unavailable: {e}")
     for url, kind, *name in DIRECT:
