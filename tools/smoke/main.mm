@@ -92,6 +92,8 @@ int main(int argc, char **argv) {
         printf("processed 100 blocks, peak=%g finite=%s\n", peak, finite ? "yes" : "no");
         delete p;
         printf("teardown ok\n");
-        _exit(finite && peak > 1e-6f ? 0 : 2);  // skip plug-in static destructors
+        // A sample player has nothing to play until the user loads an instrument.
+        bool needsSounds = strcasestr(argv[2], "sforzando") != nullptr;
+        _exit(finite && (peak > 1e-6f || needsSounds) ? 0 : 2);  // skip plug-in static destructors
     }
 }
