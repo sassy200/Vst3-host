@@ -14,3 +14,12 @@ s = s.replace(old, '''fs::path imagePath = rootPath / fs::u8path(desc.image);
                 if (fs::exists(rootPath / name, ec)) { imagePath = rootPath / name; break; }
         }''')
 p.write_text(s)
+
+
+# The window project (1.2.3) is older than the library the streaming patch needs: join the two build setups.
+def prepend(file, text):
+    f = Path(sys.argv[1]) / file
+    f.write_text(text + f.read_text())
+
+prepend("library/cmake/SfizzConfig.cmake", "include_guard(GLOBAL)\n")  # both halves include it
+prepend("plugins/editor/cmake/Vstgui.cmake", "if(NOT COMMAND gw_target_warn)\nfunction(gw_target_warn)\nendfunction()\nendif()\n")
