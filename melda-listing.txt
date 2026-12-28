@@ -1,80 +1,42 @@
 curl exit 0
-Contents/MacOS/MDrummer.bin 539472 cafebabe000000020100000700000003000040000003cd000000000e0100000c GetPluginFactory
-    Contents/ 0
-    Contents/_CodeSignature/ 0
-    Contents/_CodeSignature/CodeResources 3062
-    Contents/MacOS/ 0
-    Contents/MacOS/MDrummer.bin 539472
-    Contents/Resources/ 0
-    Contents/Resources/__Pace_Eden/ 0
-    Contents/Resources/__Pace_Eden/Signatures/ 0
-    Contents/Resources/__Pace_Eden/Signatures/codesign.dsig 71
-    Contents/Resources/MDrummer.bin.rsrc 787
-    Contents/__Pace_Eden.bundle/ 0
-    Contents/__Pace_Eden.bundle/Contents/ 0
-    Contents/__Pace_Eden.bundle/Contents/_CodeSignature/ 0
-    Contents/__Pace_Eden.bundle/Contents/_CodeSignature/CodeResources 2542
-    Contents/__Pace_Eden.bundle/Contents/MacOS/ 0
-    Contents/__Pace_Eden.bundle/Contents/MacOS/__Pace_Eden 100736
-    Contents/__Pace_Eden.bundle/Contents/Resources/ 0
-    Contents/__Pace_Eden.bundle/Contents/Resources/Signatures/ 0
-    Contents/__Pace_Eden.bundle/Contents/Resources/Signatures/codesign.dsig 6119
-    Contents/__Pace_Eden.bundle/Contents/Info.plist 942
-    Contents/Info.plist 1660
-    Contents/PkgInfo 8
-{'AudioComponents': [{'description': 'MDrummer.bin', 'factoryFunction': 'MAudioPluginAUAdapterFactory', 'manufacturer': 'Meld', 'name': 'MeldaProduction: MDrummer', 'sandboxSafe': True, 'subtype': 'MDRM', 'type': 'aumu', 'version': 1179648}], 'CFBundleDevelopmentRegion': 'English', 'CFBundleExecutable': 'MDrummer.bin', 'CFBundleGetInfoString': 'MDrummer', 'CFBundleIdentifier': 'com.meldaproduction.MDrummer', 'CFBundleInfoDictionaryVersion': '6.0', 'CFBundleName': 'MDrummer', 'CFBundlePackageType': 'BNDL', 'CFBundleSignature': 'Meld', 'CFBundleVersion': '18.00', 'VSTWindowCompositing': True, 'NSHighResolutionCapable': True, 'NSAppleEventsUsageDescription': 'This app requires automation permissions to run system scripts for installing and configuring audio plugins.', 'NSSystemAdministrationUsageDescription': 'This app requires administrator privileges to install and update VST plugins in your system directories.'}
-Contents/MacOS/MDrumReplacer.bin 539616 cafebabe000000020100000700000003000040000003cd900000000e0100000c GetPluginFactory
-    Contents/ 0
-    Contents/_CodeSignature/ 0
-    Contents/_CodeSignature/CodeResources 3072
-    Contents/MacOS/ 0
-    Contents/MacOS/MDrumReplacer.bin 539616
-    Contents/Resources/ 0
-    Contents/Resources/__Pace_Eden/ 0
-    Contents/Resources/__Pace_Eden/Signatures/ 0
-    Contents/Resources/__Pace_Eden/Signatures/codesign.dsig 71
-    Contents/Resources/MDrumReplacer.bin.rsrc 817
-    Contents/__Pace_Eden.bundle/ 0
-    Contents/__Pace_Eden.bundle/Contents/ 0
-    Contents/__Pace_Eden.bundle/Contents/_CodeSignature/ 0
-    Contents/__Pace_Eden.bundle/Contents/_CodeSignature/CodeResources 2542
-    Contents/__Pace_Eden.bundle/Contents/MacOS/ 0
-    Contents/__Pace_Eden.bundle/Contents/MacOS/__Pace_Eden 100736
-    Contents/__Pace_Eden.bundle/Contents/Resources/ 0
-    Contents/__Pace_Eden.bundle/Contents/Resources/Signatures/ 0
-    Contents/__Pace_Eden.bundle/Contents/Resources/Signatures/codesign.dsig 6124
-    Contents/__Pace_Eden.bundle/Contents/Info.plist 942
-    Contents/Info.plist 1690
-    Contents/PkgInfo 8
-{'AudioComponents': [{'description': 'MDrumReplacer.bin', 'factoryFunction': 'MAudioPluginAUAdapterFactory', 'manufacturer': 'Meld', 'name': 'MeldaProduction: MDrumReplacer', 'sandboxSafe': True, 'subtype': 'MDrR', 'type': 'aumf', 'version': 1179648}], 'CFBundleDevelopmentRegion': 'English', 'CFBundleExecutable': 'MDrumReplacer.bin', 'CFBundleGetInfoString': 'MDrumReplacer', 'CFBundleIdentifier': 'com.meldaproduction.MDrumReplacer', 'CFBundleInfoDictionaryVersion': '6.0', 'CFBundleName': 'MDrumReplacer', 'CFBundlePackageType': 'BNDL', 'CFBundleSignature': 'Meld', 'CFBundleVersion': '18.00', 'VSTWindowCompositing': True, 'NSHighResolutionCapable': True, 'NSAppleEventsUsageDescription': 'This app requires automation permissions to run system scripts for installing and configuring audio plugins.', 'NSSystemAdministrationUsageDescription': 'This app requires administrator privileges to install and update VST plugins in your system directories.'}
-Contents/MacOS/MBassador.bin 539552 cafebabe000000020100000700000003000040000003cd500000000e0100000c GetPluginFactory
-    Contents/ 0
-    Contents/_CodeSignature/ 0
-    Contents/_CodeSignature/CodeResources 3064
-    Contents/MacOS/ 0
-    Contents/MacOS/MBassador.bin 539552
-    Contents/Resources/ 0
-    Contents/Resources/MBassador.bin.rsrc 793
-    Contents/Resources/__Pace_Eden/ 0
-    Contents/Resources/__Pace_Eden/Signatures/ 0
-    Contents/Resources/__Pace_Eden/Signatures/codesign.dsig 71
-    Contents/__Pace_Eden.bundle/ 0
-    Contents/__Pace_Eden.bundle/Contents/ 0
-    Contents/__Pace_Eden.bundle/Contents/_CodeSignature/ 0
-    Contents/__Pace_Eden.bundle/Contents/_CodeSignature/CodeResources 2542
-    Contents/__Pace_Eden.bundle/Contents/MacOS/ 0
-    Contents/__Pace_Eden.bundle/Contents/MacOS/__Pace_Eden 100736
-    Contents/__Pace_Eden.bundle/Contents/Resources/ 0
-    Contents/__Pace_Eden.bundle/Contents/Resources/Signatures/ 0
-    Contents/__Pace_Eden.bundle/Contents/Resources/Signatures/codesign.dsig 6120
-    Contents/__Pace_Eden.bundle/Contents/Info.plist 942
-    Contents/Info.plist 1666
-    Contents/PkgInfo 8
-{'AudioComponents': [{'description': 'MBassador.bin', 'factoryFunction': 'MAudioPluginAUAdapterFactory', 'manufacturer': 'Meld', 'name': 'MeldaProduction: MBassador', 'sandboxSafe': True, 'subtype': 'MBas', 'type': 'aumf', 'version': 1179648}], 'CFBundleDevelopmentRegion': 'English', 'CFBundleExecutable': 'MBassador.bin', 'CFBundleGetInfoString': 'MBassador', 'CFBundleIdentifier': 'com.meldaproduction.MBassador', 'CFBundleInfoDictionaryVersion': '6.0', 'CFBundleName': 'MBassador', 'CFBundlePackageType': 'BNDL', 'CFBundleSignature': 'Meld', 'CFBundleVersion': '18.00', 'VSTWindowCompositing': True, 'NSHighResolutionCapable': True, 'NSAppleEventsUsageDescription': 'This app requires automation permissions to run system scripts for installing and configuring audio plugins.', 'NSSystemAdministrationUsageDescription': 'This app requires administrator privileges to install and update VST plugins in your system directories.'}
-144 effects: MAGC.bin MAmp.bin MAnalyzer.bin MAutoAlign.bin MAutoDynamicEq.bin MAutoEqualizer.bin MAutoEqualizerLP.bin MAutoPitch.bin MAutoStereoFix.bin MAutoVolume.bin MAutopan.bin MAutopanMB.bin MBandPass.bin MBassador.bin MBitFun.bin MBitFunMB.bin MCCGenerator.bin MCabinet.bin MCabinetMB.bin MCenter.bin MChannelMatrix.bin MCharacter.bin MCharmVerb.bin MChorusMB.bin MComb.bin MCombMB.bin MCompare.bin MCompressor.bin MConvolutionEZ.bin MConvolutionMB.bin MDeconvolution.bin MDelay.bin MDelayMB.bin MDistortionMB.bin MDoubleTracker.bin MDoubleTrackerMB.bin MDrumCleaner.bin MDrumEnhancer.bin MDrumLeveler.bin MDrumReplacer.bin MDrumStrip.bin MDrummer.bin MDrummer16out.bin MDrummer1out.bin MDynamicEq.bin MDynamics.bin MDynamicsMB.bin MDynamicsMBLarge.bin MEqualizer.bin MEqualizerLP.bin MFilter.bin MFlanger.bin MFlangerMB.bin MFreeformAnalogEq.bin MFreeformEqualizer.bin MFreeformPhase.bin MFreqShifter.bin MFreqShifterMB.bin MGranularMB.bin MGuitarArchitect.bin MHarmonizerMB.bin MLimiterMB.bin MLimiterX.bin MLoudnessAnalyzer.bin MMatcher.bin MMetronome.bin MMicSim.bin MModernCompressor.bin MMorph.bin MMorphB.bin MMultiAnalyzer.bin MNoiseGenerator.bin MNotepad.bin MOscillator.bin MOscilloscope.bin MPhaser.bin MPhaserMB.bin MPhatik.bin MPolySaturator.bin MPowerSynth.bin MRatio.bin MRatioMB.bin MRecorder.bin MResonanceKiller.bin MReverb.bin MReverbDesigner.bin MReverbMB.bin MRhythmizer.bin MRhythmizerMB.bin MRingModulator.bin MRingModulatorMB.bin MRotary.bin MSaturator.bin MSaturatorMB.bin MSmartMixer.bin MSmartMixerTrack.bin MSoundFactory.bin MSoundFactory6out.bin MSpectralDelay.bin MSpectralDynamics.bin MSpectralDynamicsMini.bin MSpectralPan.bin MStereoExpander.bin MStereoGenerator.bin MStereoProcessor.bin MStereoScope.bin MStereoSpread.bin MStompBox.bin MSuperLooper.bin MSuperLooper16in16out.bin MSuperLooper16out.bin MTrackAlign.bin MTransformer.bin MTransient.bin MTransientMB.bin MTremolo.bin MTremoloMB.bin MTuner.bin MTurboAmp.bin MTurboComp.bin MTurboCompMB.bin MTurboDelay.bin MTurboDelayMB.bin MTurboEQ.bin MTurboFilter.bin MTurboReverb.bin MTurboReverbMB.bin MUltraMaximizer.bin MUnison.bin MUtility.bin MVibrato.bin MVibratoMB.bin MVintageRotary.bin MVocoder.bin MWaveFolder.bin MWaveFolderMB.bin MWaveShaper.bin MWaveShaperMB.bin MWobbler.bin MWobblerMB.bin MXXX.bin MXXX1.bin MXXX6in6out.bin MXXX6out.bin
-b'GetPluginFactory' 0
-b'bundleEntry' 0
-b'/Library/Application Support' 12
-b'MeldaProduction/' 14
-b'.bin.rsrc' 0
-b'PACE' 16
+ci/look-melda.sh: line 48:  2356 Segmentation fault         (core dumped) python3 - <<'PY'
+import glob, io, re, zipfile, zstandard, lief
+lief.logging.disable()
+
+def unpack(f):
+    data, out = open(f, 'rb').read(), bytearray()
+    while data[:4] == b'\x28\xb5\x2f\xfd':
+        d = zstandard.ZstdDecompressor().decompressobj()
+        out += d.decompress(data)
+        data = d.unused_data
+    return bytes(out)
+
+def look(label, body, pattern, limit):
+    open('/tmp/b', 'wb').write(body)
+    for b in lief.MachO.parse('/tmp/b'):
+        if 'ARM64' not in str(b.header.cpu_type):
+            continue
+        print('#####', label, 'arm64')
+        print('libraries:', [l.name for l in b.libraries])
+        imports = sorted(s.name for s in b.imported_symbols)
+        print(len(imports), 'imports')
+        print(' '.join(i for i in imports if re.search(r'dl(open|sym)|Bundle|NSModule|NSAddImage|Folder|Directory|mmap|mprotect|vm_|ptrace|sysctl|SecCode|SecStatic|IOService|IORegistry', i)))
+        print('exports:', len(b.exported_symbols), ' '.join(s.name for s in list(b.exported_symbols)[:30]))
+        content = bytes(b.content_from_virtual_address(0, 0)) if False else None
+    strings = sorted({s.decode() for s in re.findall(rb'[ -~]{5,200}', body) if re.search(pattern, s)})
+    print(len(strings), 'matching strings')
+    print('\n'.join(strings[:limit]))
+
+data = unpack(glob.glob('PKG/BINEffectsMac/bin/*.pkgm')[0])
+start = 0
+while (end := data.find(b'PK\x05\x06', start)) >= 0:
+    stop = end + 22 + int.from_bytes(data[end + 20:end + 22], 'little')
+    z = zipfile.ZipFile(io.BytesIO(data[start:stop]))
+    start = stop
+    if 'Contents/MacOS/MAutoPitch.bin' in z.namelist():
+        look('MAutoPitch shell', z.read('Contents/MacOS/MAutoPitch.bin'), rb'(?i)kernel|melda|library|application support|\.dylib|\.bin|pace|eden', 80)
+        print('rsrc', z.read('Contents/Resources/MAutoPitch.bin.rsrc'))
+kernel = unpack(glob.glob('PKG/BINEffectsMac/binkernel/*.pkgm')[0])
+look('engine', kernel, rb'(?i)application support|MeldaProduction/|pace|ilok|eden', 60)
+PY
+
