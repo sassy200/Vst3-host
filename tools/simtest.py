@@ -202,7 +202,7 @@ def test(udid, name, stubs):
     if web.exists():
         shutil.copy(web, OUT / f"{name}-web.jpg")
         small = OUT / "small.jpg"
-        run("sips", "-Z", "900", "-s", "formatOptions", "60", str(web), "--out", str(small))
+        run("sips", "-Z", "480", "-s", "formatOptions", "40", str(web), "--out", str(small))
         print(f"::group::web picture of {name}\nPICTURE {name}_web {base64.b64encode(small.read_bytes()).decode()}\n::endgroup::")
         small.unlink()
         web.unlink()

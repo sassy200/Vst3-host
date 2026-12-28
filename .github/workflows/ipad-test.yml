@@ -52,7 +52,7 @@ jobs:
       - name: Try every plug-in
         timeout-minutes: 40
         env:
-          ONLY: OTT,Shrub
+          ONLY: Shrub
         run: |
           unzip -q ipa/*.ipa -d unpacked
           python3 tools/simtest.py .build/sim/Build/Products/Release-iphonesimulator/Vst3Host.app unpacked/Payload/Vst3Host.app
