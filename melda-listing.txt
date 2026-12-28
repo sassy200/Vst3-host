@@ -1,42 +1,206 @@
 curl exit 0
-ci/look-melda.sh: line 48:  2356 Segmentation fault         (core dumped) python3 - <<'PY'
-import glob, io, re, zipfile, zstandard, lief
-lief.logging.disable()
-
-def unpack(f):
-    data, out = open(f, 'rb').read(), bytearray()
-    while data[:4] == b'\x28\xb5\x2f\xfd':
-        d = zstandard.ZstdDecompressor().decompressobj()
-        out += d.decompress(data)
-        data = d.unused_data
-    return bytes(out)
-
-def look(label, body, pattern, limit):
-    open('/tmp/b', 'wb').write(body)
-    for b in lief.MachO.parse('/tmp/b'):
-        if 'ARM64' not in str(b.header.cpu_type):
-            continue
-        print('#####', label, 'arm64')
-        print('libraries:', [l.name for l in b.libraries])
-        imports = sorted(s.name for s in b.imported_symbols)
-        print(len(imports), 'imports')
-        print(' '.join(i for i in imports if re.search(r'dl(open|sym)|Bundle|NSModule|NSAddImage|Folder|Directory|mmap|mprotect|vm_|ptrace|sysctl|SecCode|SecStatic|IOService|IORegistry', i)))
-        print('exports:', len(b.exported_symbols), ' '.join(s.name for s in list(b.exported_symbols)[:30]))
-        content = bytes(b.content_from_virtual_address(0, 0)) if False else None
-    strings = sorted({s.decode() for s in re.findall(rb'[ -~]{5,200}', body) if re.search(pattern, s)})
-    print(len(strings), 'matching strings')
-    print('\n'.join(strings[:limit]))
-
-data = unpack(glob.glob('PKG/BINEffectsMac/bin/*.pkgm')[0])
-start = 0
-while (end := data.find(b'PK\x05\x06', start)) >= 0:
-    stop = end + 22 + int.from_bytes(data[end + 20:end + 22], 'little')
-    z = zipfile.ZipFile(io.BytesIO(data[start:stop]))
-    start = stop
-    if 'Contents/MacOS/MAutoPitch.bin' in z.namelist():
-        look('MAutoPitch shell', z.read('Contents/MacOS/MAutoPitch.bin'), rb'(?i)kernel|melda|library|application support|\.dylib|\.bin|pace|eden', 80)
-        print('rsrc', z.read('Contents/Resources/MAutoPitch.bin.rsrc'))
-kernel = unpack(glob.glob('PKG/BINEffectsMac/binkernel/*.pkgm')[0])
-look('engine', kernel, rb'(?i)application support|MeldaProduction/|pace|ilok|eden', 60)
-PY
-
+rsrc b'\x00\x00\x01\x00\x00\x00\x02Q\x00\x00\x01Q\x00\x00\x00\xce\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x1c\x1bMeldaProduction: MAutoPitch\x00\x00\x00\x0b\nMAutoPitch\x00\x00\x00\x1bMAudioPluginAUAdapterEntry\x00\x00\x00\x00RaumfMauTMeld\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00STR \x03\xe8STR \x03\xe9\x00\x00\x00\x00\x00\x00\x00\x12\x00\x00\x00\x00\x00\t\x00\x00\x00\x00\x00\x02\x10\x00\x00\x00dlle\x03\xe8\x00\x08\x10\x00\x00\x00dlle\x03\xe8\x00\t\x00\x00\x00\x1c\x1bMeldaProduction: MAutoPitch\x00\x00\x00\x10\x0fMAutoPitch view\x00\x00\x00\x1fMAudioPluginAUAdapterViewEntry\x00\x00\x00\x00RauvwMauTMeld\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00STR \x07\xd0STR \x07\xd1\x00\x00\x00\x00\x00\x00\x00\x12\x00\x00\x00\x00\x00\t\x00\x00\x00\x00\x00\x02\x10\x00\x00\x00dlle\x07\xd0\x00\x08\x10\x00\x00\x00dlle\x07\xd0\x00\t\x00\x00\x01\x00\x00\x00\x02Q\x00\x00\x01Q\x00\x00\x00\xce\x00\x00\x00\x00\t\x00\x00\x00\x00\x1c\x00\x96\x00\x02STR \x00\x03\x00\x1adlle\x00\x01\x00Jthng\x00\x01\x00b\x03\xe8\xff\xff \x00\x00\x00\x01\x00\x00\x00\x03\xe9\xff\xff \x00\x00 \x02\x00\x00\x00\x07\xd0\xff\xff \x00\x00\xa4\x05\x00\x00\x00\x07\xd1\xff\xff \x00\x00\xc4\x06\x00\x00\x00\x03\xe8\xff\xff\x00\x00\x00/\x03\x00\x00\x00\x07\xd0\xff\xff\x00\x00\x00\xd8\x07\x00\x00\x00\x03\xe8\x00\x00\x00\x00\x00N\x04\x00\x00\x00\x07\xd0\x00\x1c\x00\x00\x00\xfb\x08\x00\x00\x00\x1bMeldaProduction: MAutoPitch\x1bMeldaProduction: MAutoPitch'
+tools: /usr/bin/llvm-otool-22 /usr/bin/llvm-nm-22
+##### /tmp/shell
+/tmp/shell:
+	/Volumes/DATA/Programming/MDrummer/BINEffectsMac/bin/Pitch Shift/MAutoPitch.vst/Contents/MacOS/MAutoPitch.bin (compatibility version 0.0.0, current version 0.0.0)
+	/Library/Application Support/MeldaProduction/LIB/libMeldaProductionAudioPluginKernelV11.dylib (compatibility version 0.0.0, current version 0.0.0)
+	/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1356.0.0)
+	/System/Library/Frameworks/Carbon.framework/Versions/A/Carbon (compatibility version 2.0.0, current version 170.0.0)
+	/System/Library/Frameworks/Cocoa.framework/Versions/A/Cocoa (compatibility version 1.0.0, current version 24.0.0)
+	/System/Library/Frameworks/AudioUnit.framework/Versions/A/AudioUnit (compatibility version 1.0.0, current version 1.0.0)
+	/System/Library/Frameworks/CoreAudio.framework/Versions/A/CoreAudio (compatibility version 1.0.0, current version 1.0.0)
+	/System/Library/Frameworks/CoreMIDI.framework/Versions/A/CoreMIDI (compatibility version 1.0.0, current version 69.0.0)
+	/System/Library/Frameworks/CoreServices.framework/Versions/A/CoreServices (compatibility version 1.0.0, current version 1226.0.0)
+	/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation (compatibility version 150.0.0, current version 4201.0.0)
+	/System/Library/Frameworks/AudioToolbox.framework/Versions/A/AudioToolbox (compatibility version 1.0.0, current version 1000.0.0)
+	/System/Library/Frameworks/IOKit.framework/Versions/A/IOKit (compatibility version 1.0.0, current version 275.0.0)
+	/System/Library/Frameworks/Security.framework/Versions/A/Security (compatibility version 1.0.0, current version 61901.60.40)
+	/System/Library/Frameworks/OpenGL.framework/Versions/A/OpenGL (compatibility version 1.0.0, current version 1.0.0)
+	/System/Library/Frameworks/Accelerate.framework/Versions/A/Accelerate (compatibility version 1.0.0, current version 4.0.0)
+	/System/Library/Frameworks/AppKit.framework/Versions/C/AppKit (compatibility version 45.0.0, current version 2685.30.107)
+	/System/Library/Frameworks/Foundation.framework/Versions/C/Foundation (compatibility version 300.0.0, current version 4201.0.0)
+	/System/Library/Frameworks/SystemConfiguration.framework/Versions/A/SystemConfiguration (compatibility version 1.0.0, current version 1385.60.3)
+	/usr/lib/libc++.1.dylib (compatibility version 1.0.0, current version 2000.67.0)
+	/usr/lib/libobjc.A.dylib (compatibility version 1.0.0, current version 228.0.0)
+imports: 157
+_CFBundleCopyBundleURL _CFBundleCreate ___hf91ehf_getUserApplicationFolder _dlsym 
+exports:
+0000000000001378 T _ACFCanUnloadNow
+0000000000001350 T _ACFGetClassFactory
+00000000000013f0 T _ACFGetSDKVersion
+0000000000001328 T _ACFRegisterComponent
+0000000000001300 T _ACFRegisterPlugin
+00000000000013c8 T _ACFShutdown
+00000000000013a0 T _ACFStartup
+0000000000001c34 T _GetPluginFactory
+0000000000001278 T _MAudioPluginAUAdapterEntry
+00000000000012a0 T _MAudioPluginAUAdapterFactory
+0000000000024460 S _OBJC_CLASS_$_MAutoPitchKERNELCocoaView
+0000000000024438 S _OBJC_METACLASS_$_MAutoPitchKERNELCocoaView
+0000000000001bbc T _VSTPluginMain
+000000000001837c T __ZN6Access6Uplink12setProductIdENSt3__112basic_stringIcNS1_11char_traitsIcEENS1_9allocatorIcEEEE
+0000000000018998 T __ZN6Access6Uplink16isBeatportAccessEv
+0000000000018538 T __ZN6Access6Uplink8validateENSt3__112basic_stringIcNS1_11char_traitsIcEENS1_9allocatorIcEEEE
+00000000000182e0 T __ZN6Access6UplinkC1Ev
+0000000000018250 T __ZN6Access6UplinkC2Ev
+0000000000018378 T __ZN6Access6UplinkD0Ev
+0000000000018374 T __ZN6Access6UplinkD1Ev
+0000000000018370 T __ZN6Access6UplinkD2Ev
+0000000000017fc4 T __ZNK6Access6Uplink6Result6Status20isFailureNotLoggedInEv
+0000000000017fe8 T __ZNK6Access6Uplink6Result6Status23isFailureDeveloperErrorEv
+0000000000017ffc T __ZNK6Access6Uplink6Result6Status24isFailureCheckManagerAppEv
+0000000000017fd4 T __ZNK6Access6Uplink6Result6Status24isFailureNoActiveLicenseEv
+0000000000017fb0 T __ZNK6Access6Uplink6Result6Status27isFailureManagerAppNotFoundEv
+0000000000017fa0 T __ZNK6Access6Uplink6Result6Status9isSuccessEv
+0000000000018048 T __ZNK6Access6Uplink6Result6StatuscvNSt3__112basic_stringIcNS3_11char_traitsIcEENS3_9allocatorIcEEEEEv
+0000000000020c98 S __ZTIN6Access6UplinkE
+000000000001c77e S __ZTSN6Access6UplinkE
+strings:
+-[MAutoPitchKERNELCocoaView description]
+-[MAutoPitchKERNELCocoaView interfaceVersion]
+-[MAutoPitchKERNELCocoaView uiViewForAudioUnit:withSize:]
+/Library/Application Support/MeldaProduction/LIB/libMeldaProductionAudioPluginKernelV11.dylib
+/usr/lib/libSystem.B.dylib
+/usr/lib/libc++.1.dylib
+/usr/lib/libobjc.A.dylib
+CLASS_$_MAutoPitchKERNELCocoaView
+MAutoPitchKERNELCocoaView
+METACLASS_$_MAutoPitchKERNELCocoaView
+MeldaProduction
+_OBJC_CLASS_$_MAutoPitchKERNELCocoaView
+_OBJC_METACLASS_$_MAutoPitchKERNELCocoaView
+__OBJC_$_INSTANCE_METHODS_MAutoPitchKERNELCocoaView
+__OBJC_CLASS_PROTOCOLS_$_MAutoPitchKERNELCocoaView
+__OBJC_CLASS_RO_$_MAutoPitchKERNELCocoaView
+__OBJC_METACLASS_RO_$_MAutoPitchKERNELCocoaView
+__ZNKSt3__110__function6__funcIPFNS_10unique_ptrIN3nam11ModelConfigENS_14default_deleteIS4_EEEERKN8nlohmann10basic_jsonINS_3mapENS_6vectorENS_12basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEEEbxydSF_NS8_14adl_serializerEEEdENSF_ISN_EESM_E7__cloneEPNS0_6__baseISM_EE
+__ZNKSt3__110__function6__funcIPFNS_10unique_ptrIN3nam11ModelConfigENS_14default_deleteIS4_EEEERKN8nlohmann10basic_jsonINS_3mapENS_6vectorENS_12basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEEEbxydSF_NS8_14adl_serializerEEEdENSF_ISN_EESM_E7__cloneEv
+__ZNSt3__110__function6__funcIPFNS_10unique_ptrIN3nam11ModelConfigENS_14default_deleteIS4_EEEERKN8nlohmann10basic_jsonINS_3mapENS_6vectorENS_12basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEEEbxydSF_NS8_14adl_serializerEEEdENSF_ISN_EESM_E18destroy_deallocateEv
+__ZNSt3__110__function6__funcIPFNS_10unique_ptrIN3nam11ModelConfigENS_14default_deleteIS4_EEEERKN8nlohmann10basic_jsonINS_3mapENS_6vectorENS_12basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEEEbxydSF_NS8_14adl_serializerEEEdENSF_ISN_EESM_E7destroyEv
+__ZNSt3__110__function6__funcIPFNS_10unique_ptrIN3nam11ModelConfigENS_14default_deleteIS4_EEEERKN8nlohmann10basic_jsonINS_3mapENS_6vectorENS_12basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEEEbxydSF_NS8_14adl_serializerEEEdENSF_ISN_EESM_ED0Ev
+__ZNSt3__110__function6__funcIPFNS_10unique_ptrIN3nam11ModelConfigENS_14default_deleteIS4_EEEERKN8nlohmann10basic_jsonINS_3mapENS_6vectorENS_12basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEEEbxydSF_NS8_14adl_serializerEEEdENSF_ISN_EESM_ED1Ev
+__ZNSt3__110__function6__funcIPFNS_10unique_ptrIN3nam11ModelConfigENS_14default_deleteIS4_EEEERKN8nlohmann10basic_jsonINS_3mapENS_6vectorENS_12basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEEEbxydSF_NS8_14adl_serializerEEEdENSF_ISN_EESM_EclESL_Od
+__ZTVNSt3__110__function6__funcIPFNS_10unique_ptrIN3nam11ModelConfigENS_14default_deleteIS4_EEEERKN8nlohmann10basic_jsonINS_3mapENS_6vectorENS_12basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEEEbxydSF_NS8_14adl_serializerEEEdENSF_ISN_EESM_EE
+com.meldaproduction.MAutoPitch
+http://www.meldaproduction.com
+info@meldaproduction.com
+##### /tmp/engine
+/tmp/engine:
+	/Library/Application Support/MeldaProduction/LIB/libMeldaProductionAudioPluginKernelV11.dylib (compatibility version 0.0.0, current version 0.0.0)
+	/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1356.0.0)
+	/System/Library/Frameworks/Carbon.framework/Versions/A/Carbon (compatibility version 2.0.0, current version 170.0.0)
+	/System/Library/Frameworks/Cocoa.framework/Versions/A/Cocoa (compatibility version 1.0.0, current version 24.0.0)
+	/System/Library/Frameworks/AudioUnit.framework/Versions/A/AudioUnit (compatibility version 1.0.0, current version 1.0.0)
+	/System/Library/Frameworks/CoreAudio.framework/Versions/A/CoreAudio (compatibility version 1.0.0, current version 1.0.0)
+	/System/Library/Frameworks/CoreMIDI.framework/Versions/A/CoreMIDI (compatibility version 1.0.0, current version 69.0.0)
+	/System/Library/Frameworks/CoreServices.framework/Versions/A/CoreServices (compatibility version 1.0.0, current version 1226.0.0)
+	/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation (compatibility version 150.0.0, current version 4201.0.0)
+	/System/Library/Frameworks/AudioToolbox.framework/Versions/A/AudioToolbox (compatibility version 1.0.0, current version 1000.0.0)
+	/System/Library/Frameworks/IOKit.framework/Versions/A/IOKit (compatibility version 1.0.0, current version 275.0.0)
+	/System/Library/Frameworks/Security.framework/Versions/A/Security (compatibility version 1.0.0, current version 61901.60.40)
+	/System/Library/Frameworks/OpenGL.framework/Versions/A/OpenGL (compatibility version 1.0.0, current version 1.0.0)
+	/System/Library/Frameworks/Accelerate.framework/Versions/A/Accelerate (compatibility version 1.0.0, current version 4.0.0)
+	/System/Library/Frameworks/AppKit.framework/Versions/C/AppKit (compatibility version 45.0.0, current version 2685.30.107)
+	/System/Library/Frameworks/Foundation.framework/Versions/C/Foundation (compatibility version 300.0.0, current version 4201.0.0)
+	/System/Library/Frameworks/SystemConfiguration.framework/Versions/A/SystemConfiguration (compatibility version 1.0.0, current version 1385.60.3)
+	/usr/lib/libc++.1.dylib (compatibility version 1.0.0, current version 2000.67.0)
+	/System/Library/Frameworks/ApplicationServices.framework/Versions/A/ApplicationServices (compatibility version 1.0.0, current version 66.0.0)
+	/System/Library/Frameworks/CoreGraphics.framework/Versions/A/CoreGraphics (compatibility version 64.0.0, current version 1965.2.3)
+	/usr/lib/libobjc.A.dylib (compatibility version 1.0.0, current version 228.0.0)
+imports: 730
+_CFBundleCopyBundleURL _CFBundleGetIdentifier _CFBundleGetMainBundle _FSCreateDirectoryUnicode _IORegistryEntryCreateCFProperty _IOServiceGetMatchingService _IOServiceMatching _NSHomeDirectory _OBJC_CLASS_$_NSBundle _SecStaticCodeCheckValidity _SecStaticCodeCreateWithPath _dlopen _dlsym _mmap _mprotect _sysctl _sysctlbyname _vm_allocate _vm_deallocate 
+exports:
+0000000002454b68 T _ACCESS_DESCRIPTION_free
+0000000002454b38 T _ACCESS_DESCRIPTION_it
+0000000002454b5c T _ACCESS_DESCRIPTION_new
+0000000000020314 T _ACFCanUnloadNow
+00000000000202ec T _ACFGetClassFactory
+000000000002038c T _ACFGetSDKVersion
+00000000000202c4 T _ACFRegisterComponent
+000000000002029c T _ACFRegisterPlugin
+0000000000020364 T _ACFShutdown
+000000000002033c T _ACFStartup
+000000000244d564 T _ADMISSIONS_free
+000000000244db3c T _ADMISSIONS_get0_admissionAuthority
+000000000244db70 T _ADMISSIONS_get0_namingAuthority
+000000000244dbac T _ADMISSIONS_get0_professionInfos
+000000000244d4c8 T _ADMISSIONS_it
+000000000244d558 T _ADMISSIONS_new
+000000000244db44 T _ADMISSIONS_set0_admissionAuthority
+000000000244db78 T _ADMISSIONS_set0_namingAuthority
+000000000244dbb4 T _ADMISSIONS_set0_professionInfos
+000000000244d594 T _ADMISSION_SYNTAX_free
+000000000244dacc T _ADMISSION_SYNTAX_get0_admissionAuthority
+000000000244db00 T _ADMISSION_SYNTAX_get0_contentsOfAdmissions
+000000000244d4d4 T _ADMISSION_SYNTAX_it
+000000000244d588 T _ADMISSION_SYNTAX_new
+000000000244dad4 T _ADMISSION_SYNTAX_set0_admissionAuthority
+000000000244db08 T _ADMISSION_SYNTAX_set0_contentsOfAdmissions
+0000000002293204 T _AES_bi_ige_encrypt
+000000000229203c T _AES_cbc_encrypt
+0000000002292058 T _AES_cfb128_encrypt
+0000000002292064 T _AES_cfb1_encrypt
+LLVM ERROR: IO failure on output stream: Broken pipe
+strings:
+ (100.0%)</b>, -2.00 -> <b>- (-200.0%)</b>... <p><value>frequency</value> : e.g. 66.00 -> <b>66.00 Hz</b>, 2345.00 -> <b>2345 Hz</b>, 12100.00 -> <b>12.1 kHz</b>... <p><value>note</value> : converts frequency into nearest MIDI note name, e.g. 66.00 -> <b>C2</b>, 440.00 -> <b>A4</b>... <p><value>cents</value> : converts frequency deviation from nearest MIDI note, e.g. 66.00 -> <b>+16 cents</b>, 440.00 -> <b>0 cents</b>... <p><value>noteandcents</value> : converts frequency into nearest MIDI note name and the deviation, e.g. 66.00 -> <b>C2 (+16 cents)</b>, 440.00 -> <b>A4 (0 cents)</b>... <p><value>ranges(x_0,x_1,...x_n; "{e1;d1}l1", "{e2;d2}l2",...,"{en;dn}ln")</value> : finds the interval [x_(i-1),x_i) containing the value of the expression, substitutes this value as "x" into "{ei;di}li}" and renders the result...  <p><p>  Here is the list of variables available for each expression: <p><p><value>x</value> = the multiparameter value in 0..1 <p><value>sr</value> = current sampling rate <p><value>mp{i}</value> = value of a multiparameter, e.g. mp1 for the first multiparameter. <p><value>p{i}</value> = value of a parameter attached to this multiparameter, e.g. p1 for the first parameter.  	Note that this includes disabled parameters, which provides a handy way to use any value from the plugins,  	even if it is not supposed to be controlled by this MP - map it and disable it, then use the p{i} variable to use in the expression. <p><p>  Functions and features of the expressions are available below. Now let's see a few examples: <p><example>Test: {x}</example> - 0.1234 -> <b>Test: 0.12</b> <p><example>{x} ({x*100;0}%)</example> - 0.1234 -> <b>0.12 (12%)</b> <p><example>{x} ({x;percents})</example> - 0.1234 -> <b>0.12 (12%)</b> <p><example>{ffrom01(x);frequency}</example> - 0.1234 -> <b>46.91 Hz</b>, 0.00 -> <b>20.0 Hz</b>, 1.00 -> <b>20 kHz</b> <p><example>{ffrom01(x);frequency} - {ffrom01(x);noteandcents}</example> - 0.1234 -> <b>46.91 Hz - F#1 (+24 cents)</b> <p><example>{todb(sqr(x));4} dB</example> - 0.00 -> <b>-200.0000 dB</b>, 0.50 -> <b>-12.0412 dB</b>. "sqr" is used to mimic the transformation used in pretty much every Volume parameter in MeldaProduction plugins. <p><example>{sqr(x);volume}</example> - 0.00 -> <b>silence</b>, 0.50 -> <b>-12.0412 dB</b> <p><example>{2*x - 1;panorama}</example> - 0.00 -> <b>100% left</b>, 0.50 -> <b>center</b>, 1.00 -> <b>100% right</b> <p><example>{100*(2*x - 1);ranges(-100,-0.1,0.1,100;"{abs(x);0} L", "C", "{x;0} R"}</example> - 0.00 -> <b>100% L</b>, 0.50 -> <b>C</b>, 1.00 -> <b>100% R</b> <p><p>{{{F_Expressions}}}
+%s.dylib
+) must match kernel_sizes size (
+-[MeldaProductionAudioPluginKernelV11CocoaView description]
+-[MeldaProductionAudioPluginKernelV11CocoaView init]
+-[MeldaProductionAudioPluginKernelV11CocoaView interfaceVersion]
+-[MeldaProductionAudioPluginKernelV11CocoaView uiViewForAudioUnit:withSize:]
+-[MeldaProductionAudioPluginKernelV11OpenGLLayer .cxx_construct]
+-[MeldaProductionAudioPluginKernelV11OpenGLLayer canDrawInOpenGLContext:pixelFormat:forLayerTime:displayTime:]
+-[MeldaProductionAudioPluginKernelV11OpenGLLayer drawInOpenGLContext:pixelFormat:forLayerTime:displayTime:]
+-[MeldaProductionAudioPluginKernelV11OpenGLLayer init]
+-[MeldaProductionAudioPluginKernelV11OpenGLLayer openGLContextForPixelFormat:]
+-[MeldaProductionAudioPluginKernelV11OpenGLLayer openGLPixelFormatForDisplayMask:]
+-[MeldaProductionAudioPluginKernelV11View .cxx_construct]
+-[MeldaProductionAudioPluginKernelV11View PrepareChangeStyle]
+-[MeldaProductionAudioPluginKernelV11View acceptsFirstMouse:]
+-[MeldaProductionAudioPluginKernelV11View acceptsFirstResponder]
+-[MeldaProductionAudioPluginKernelV11View applyDeferredFrameSize]
+-[MeldaProductionAudioPluginKernelV11View becomeFirstResponder]
+-[MeldaProductionAudioPluginKernelV11View dealloc]
+-[MeldaProductionAudioPluginKernelV11View destroy]
+-[MeldaProductionAudioPluginKernelV11View draggingEnded:]
+-[MeldaProductionAudioPluginKernelV11View draggingEntered:]
+-[MeldaProductionAudioPluginKernelV11View drawRect:]
+-[MeldaProductionAudioPluginKernelV11View getMouseXY:]
+-[MeldaProductionAudioPluginKernelV11View getOpenGL]
+-[MeldaProductionAudioPluginKernelV11View initWithMControl:WindowSystem:]
+-[MeldaProductionAudioPluginKernelV11View init]
+-[MeldaProductionAudioPluginKernelV11View insertText:]
+-[MeldaProductionAudioPluginKernelV11View isFlipped]
+-[MeldaProductionAudioPluginKernelV11View isGPU]
+-[MeldaProductionAudioPluginKernelV11View isOpaque]
+-[MeldaProductionAudioPluginKernelV11View keyDown:]
+-[MeldaProductionAudioPluginKernelV11View keyUp:]
+-[MeldaProductionAudioPluginKernelV11View makeBackingLayer]
+-[MeldaProductionAudioPluginKernelV11View mouseDown:]
+-[MeldaProductionAudioPluginKernelV11View mouseDragged:]
+-[MeldaProductionAudioPluginKernelV11View mouseEntered:]
+-[MeldaProductionAudioPluginKernelV11View mouseExited:]
+-[MeldaProductionAudioPluginKernelV11View mouseMoved:]
+-[MeldaProductionAudioPluginKernelV11View mouseUp:]
+-[MeldaProductionAudioPluginKernelV11View otherMouseDown:]
+-[MeldaProductionAudioPluginKernelV11View otherMouseDragged:]
+-[MeldaProductionAudioPluginKernelV11View otherMouseUp:]
+-[MeldaProductionAudioPluginKernelV11View performDragOperation:]
+-[MeldaProductionAudioPluginKernelV11View performDragOperation:].cold.1
+-[MeldaProductionAudioPluginKernelV11View performDragOperation:].cold.2
+-[MeldaProductionAudioPluginKernelV11View performDragOperation:].cold.3
+-[MeldaProductionAudioPluginKernelV11View prepareForDragOperation:]
+-[MeldaProductionAudioPluginKernelV11View processKeyEvent::]
+-[MeldaProductionAudioPluginKernelV11View processMouseEvent:::]
+-[MeldaProductionAudioPluginKernelV11View removeFromSuperview]
+-[MeldaProductionAudioPluginKernelV11View resetCursorRects]
+-[MeldaProductionAudioPluginKernelV11View rightMouseDown:]
+-[MeldaProductionAudioPluginKernelV11View rightMouseDragged:]
+-[MeldaProductionAudioPluginKernelV11View rightMouseUp:]
+-[MeldaProductionAudioPluginKernelV11View scale]
+-[MeldaProductionAudioPluginKernelV11View scrollWheel:]
+-[MeldaProductionAudioPluginKernelV11View setCursor:]
+-[MeldaProductionAudioPluginKernelV11View setFrame:]
+sort: write failed: 'standard output': Broken pipe
