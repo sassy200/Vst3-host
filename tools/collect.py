@@ -134,6 +134,13 @@ def unpack(archive, kind, depth=0):
             subprocess.run(["pkgutil", "--expand-full", str(archive), str(dest)], check=True, timeout=600)
             payload_bundles(dest, kind)
             walk(dest, kind, depth)
+            # plugdata's fonts and library are one file that its installer drops into each plug-in afterwards.
+            for data in dest.rglob("plugdata-resources.bin"):
+                for p in found:
+                    if Path(p["path"]).stem.startswith("plugdata"):
+                        folder = Path(p["path"]) / "Contents/Resources/plugdata.lproj"
+                        folder.mkdir(parents=True, exist_ok=True)
+                        shutil.copy(data, folder / data.name)
         else:
             dest = scratch("vst3_zip_expanded", depth)
             subprocess.run(["unzip", "-q", "-o", str(archive), "-d", str(dest)], check=True, timeout=300)

@@ -161,6 +161,9 @@ def embed(app):
         if res.exists():
             # Never "Resources": iOS would then look for Info.plist inside it and refuse to install.
             shutil.copytree(res, fw / "PluginResources", dirs_exist_ok=True)
+            # plugdata also looks for its data file beside its binary, as its LV2 build is installed.
+            if (data := fw / "PluginResources/plugdata.lproj/plugdata-resources.bin").exists():
+                data.rename(fw / data.name)
         with open(Path(p["source"]) / "Contents/Info.plist", "rb") as f:
             original = plistlib.load(f).get("CFBundleIdentifier", "")
         with open(fw / "Info.plist", "wb") as f:
