@@ -144,14 +144,20 @@ def debug(udid, name, stubs):
     out = run("xcrun", "simctl", "launch", "--wait-for-debugger", "--terminate-running-process", udid, ID, env=env)
     ask = ["thread backtrace", "register read x0 x1 x2 lr pc", "disassemble --pc --count 12", "image lookup -a $pc",
            "process kill", "quit"]
-    args = ["lldb", "--batch", "-o", f"process attach --pid {out.split()[-1]}", "-o", "process continue"]
+    args = ["lldb", "--batch", "-o", f"process attach --pid {out.split()[-1]}"]
+    for command in [
+        "breakpoint set -r createSystemTypefaceFor -C 'thread backtrace -c 4' -C 'register read x0 x1' -C 'memory read -c16 $x0' -G true",
+        "breakpoint set -n CTFontManagerCreateFontDescriptorsFromData -n CTFontManagerCreateFontDescriptorFromData -n CGFontCreateWithDataProvider -C 'thread backtrace -c 3' -G true",
+    ]:
+        args += ["-o", command]
+    args += ["-o", "process continue"]
     for command in ask:
         args += ["-o", command]
     for command in ask:
         args += ["-k", command]
     text = quietly(240, *args)
     quietly(30, "pkill", "-9", "-x", "Vst3Host")
-    print(f"::group::debugger on {name}\n{text[-9000:]}\n::endgroup::", flush=True)
+    print(f"::group::debugger on {name}\n{text[-30000:]}\n::endgroup::", flush=True)
 
 def results(udid):
     return Path(run("xcrun", "simctl", "get_app_container", udid, ID, "data").strip()) / "Documents/selftest"
