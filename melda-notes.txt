@@ -1,0 +1,2 @@
+MAutoPitch.bin is a VST3 that loads libMeldaProductionAudioPluginKernelV11.dylib from
+/Library/Application Support/MeldaProduction/LIB. The test on sim/melda points it at a copy inside the app.
