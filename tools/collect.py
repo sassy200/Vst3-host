@@ -39,8 +39,6 @@ DIRECT = [("https://www.voxengo.com/files/VoxengoSPAN_324_Mac_AU_AAX_VST_setup.d
           ("https://klanghelm.com/free/DC1A3dl.php?id=3", "effects", "DC1A3.zip"),
           # Lemus' TB-303 (AGPL-3.0). Its sequencer needs a ROM the person supplies.
           ("https://github.com/lemus-dev/lemus/releases/download/ro-mono-303-v0.5.0/ro-mono-303-0.5.0-mac.pkg", "instruments"),
-          # sfizz (BSD-2-Clause) plays SFZ instruments from a folder the person picks.
-          ("https://github.com/sfztools/sfizz-ui/releases/download/1.2.3/sfizz-1.2.3-macos.pkg", "instruments"),
           # Serum 2 is not listed: its download link is a sign-in page, not a file.
 ]
 # 13x Audio's free effects. Their synth, ZGR, has no open download link.
