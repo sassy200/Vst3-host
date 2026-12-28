@@ -473,6 +473,15 @@ static NSURL *OwnSounds(void) {
     BOOL folder = [self isFolder:url];
     cell.textLabel.text = url.lastPathComponent;
     cell.imageView.image = [UIImage systemImageNamed:folder ? @"folder" : @"doc"];
+    // A library's cover picture, where it has one.
+    for (NSString *name in folder ? @[@"cover.png", @"cover.jpg", @"artwork.png", @"artwork.jpg", @"folder.png", @"folder.jpg"] : @[]) {
+        UIImage *cover = [UIImage imageWithContentsOfFile:[url URLByAppendingPathComponent:name].path];
+        if (!cover) continue;
+        cell.imageView.image = [[[UIGraphicsImageRenderer alloc] initWithSize:CGSizeMake(44, 44)] imageWithActions:^(UIGraphicsImageRendererContext *c) {
+            [cover drawInRect:CGRectMake(0, 0, 44, 44)];
+        }];
+        break;
+    }
     cell.accessoryType = folder ? UITableViewCellAccessoryDisclosureIndicator : UITableViewCellAccessoryNone;
     return cell;
 }
