@@ -241,6 +241,7 @@ struct PluginBrowser: View {
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) { Button("Close") { dismiss() } }
                 ToolbarItem(placement: .navigationBarTrailing) { Button("Import…") { importing = true } }
+                ToolbarItem(placement: .navigationBarTrailing) { NavigationLink("Manual") { ManualView() } }
             }
             .fileImporter(isPresented: $importing, allowedContentTypes: [.folder, .zip, .bundle, .package]) { r in
                 if case .success(let u) = r { model.add(u) }

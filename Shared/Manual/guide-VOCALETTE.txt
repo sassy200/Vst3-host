@@ -1,0 +1,84 @@
+13x Audio's vocal editor: it records a take, then lets you fix pitch, timing, phrase endings, vibrato and breaths, note by note or all at once. This guide follows the maker's manual (13x.audio/learn/vocalette-manual).
+
+## In this host
+- The way to get audio in is **Transfer**: play the track while VOCALETTE records it. You can also drop a file on its window, though that has not been tested here.
+- **ARA is not available**, so anything that needs it (several vocals at once, reading chords from the instrumental) does not work here.
+- Transfer has not been confirmed on an iPad yet. If no notes appear, that is the first thing to report.
+- Keys below are Mac keys, for your keyboard and mouse.
+
+## First pass, start to finish
+- Put VOCALETTE **first** on the vocal track, before other effects.
+- Play the whole part once, then stop. The notes appear.
+- Set the **KEY** of the song. **CHR** means all 12 semitones are allowed.
+- **TIGHTEN** is on at 70% to begin with. Listen.
+- Press **ORIGINAL** and **APPLY** to compare.
+- Fix the notes that still bother you by hand.
+- To record the part again, use the **take menu** at the top.
+
+## The window
+- **Top:** take menu, undo, redo and history.
+- **Left (STACK):** the vocal lanes, plus KEY and SNAP.
+- **Middle:** your notes. Rows for lyrics and air (breaths, "s" sounds).
+- **Right (NOTE):** knobs for the selected note.
+- **Bottom:** the big one-knob fixes, counters, versions, ORIGINAL and APPLY.
+- The counters show how many notes are fixed, the largest correction and how many are at risk.
+- NEURAL is greyed out in the beta.
+
+## Editing notes
+- Drag a note up or down for pitch, sideways for timing, or an edge to stretch it.
+- **SNAP** locks to the key; double-click a note to snap it.
+- **Shift-drag** moves in cents. **Alt-drag** allows any semitone.
+- **Cmd-click** splits or joins notes.
+- **Shift-click** selects several; **triple-click** selects a phrase.
+- **PITCH / TIME / BOTH** limits what dragging changes.
+- A **?** on a note means VOCALETTE is under 60% sure of its pitch.
+
+## NOTE panel
+Drag to turn, Shift for fine, mouse wheel works, double-click to type, Alt-click to reset.
+- **CORRECT** (±100 cents): how far to pull the note.
+- **TARGET:** the note it is pulled to.
+- **DRIFT** (0–200%): the slow wandering within a note. Lower is steadier.
+- **SCOOP / FALL** (0–200%): the slide into and out of the note.
+- **GAIN** (±24 dB). Click its name to switch to **FORMANT** (±12 semitones), which changes the voice's size.
+- **RATE, DEPTH, ONSET:** vibrato speed, amount and when it starts.
+- **CONFIDENCE:** how sure the pitch detection is.
+
+## The big knobs
+Press the dot above a knob to switch it on or off. With notes selected, they act on the selection.
+- **TIGHTEN** (0–100, starts at 70, on): overall pitch tightening.
+- **OUTLIERS** (5–100 cents, starts at 25, off): fixes only notes further out than this. The natural-sounding choice.
+- **PHRASE ENDS** (KEEP or off): looks after the ends of lines.
+- **VIBRATO** (amount of reduction 0–100, off): tames wide vibrato.
+- **BREATHS** (−24 to 0 dB, starts at −4, off): turns breaths down.
+- **ALIGN** (off): lines up timing between lanes.
+- **HARMONY** (80, off): moves harmony parts to chord notes.
+- **CHAINS** store combinations of these.
+
+## Lyrics, breaths and "s" sounds
+- Lyrics work in English and German. Click a word to edit, use "Paste lyric…", or press Cmd-F.
+- "S" chips turn down sibilance, to −24 dB.
+- Breath pills adjust single breaths.
+
+## Versions and export
+- **+** saves a version; **V** switches between them.
+- Export a WAV, a WAV without breaths, separate layers, or MIDI.
+
+## Harmonies and stacks
+- Up to 32 lanes, but filling more than one needs ARA or the desktop app. Transfer here holds **one vocal**.
+- Chords can be typed in by hand.
+
+## Keyboard
+- **Space** play/stop. **← →** notes, **⌥← ⌥→** words.
+- **↑ ↓** move pitch, **⇧↑ ⇧↓** one cent, **⌘↑ ⌘↓** an octave.
+- **⌘A** select all. **0** reset. **⌘Z** undo, **⇧⌘Z** redo.
+- **⌘F** lyrics. Click the note area first if keys do nothing.
+
+## Practical settings
+- **Natural:** TIGHTEN off, OUTLIERS on at 25–35.
+- **Modern pop:** TIGHTEN 70–85, VIBRATO reduction low.
+- **Hard tuned:** TIGHTEN 100, DRIFT low.
+
+## Problems
+- **Sounds robotic:** lower TIGHTEN, or use OUTLIERS instead.
+- **No notes:** play the track so it can record.
+- **Wrong notes:** check KEY, then look for notes marked ?.

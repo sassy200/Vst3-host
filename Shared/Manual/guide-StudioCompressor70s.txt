@@ -1,0 +1,75 @@
+Your 1970s-style channel strip: a VCA compressor followed by a de-esser, limiter, transformer saturation, stereo widener and console colour. Use it on vocals, drums, bass or a whole mix.
+
+## Signal path
+Input Gain → Compressor → Sidechain HPF → Limiter → Saturation → Width → Console → Output Makeup Gain → Dry/Wet Mix
+
+Every stage feeds the next, so a change early in the chain changes how hard the later ones work.
+
+## Quick start
+- Start from the preset named Init.
+- Set Input Gain so your loudest parts are healthy but not clipping.
+- Lower Threshold until the loud parts are clearly being held back, then back off a little.
+- Raise VCA Compressor Makeup until it is as loud as before.
+- Compare with A/B, at matched loudness.
+
+## Top bar
+- **‹ ›** step through presets. Press the preset name to browse them.
+- **A** switches between two setups, A and B, so you can compare.
+- **SAVE** stores your own preset (including Save As and rename).
+- **MOD** opens the modulation matrix (see below).
+- **Advanced +** at the bottom shows the extra controls; **Advanced −** hides them.
+
+## Input and compressor
+- **Input Gain** (−60 to +12 dB): level going in. More level means more compression and more saturation.
+- **Threshold** (−40 to 0 dB, starts at −15): level above which compression begins. Lower means more compression.
+- **Ratio** (1 to 10, starts at 4): how firmly levels above the threshold are held. 2 is gentle, 4 is firm, 10 is close to limiting.
+- **VCA Compressor Makeup** (0 to 24 dB): gain to replace what compression took away.
+- **Attack** (Advanced, 0.1 to 30 ms, starts at 0.25): how fast it reacts. Fast tames peaks; slower (10–30 ms) lets drum hits and consonants punch through.
+- **Release** (Advanced, 10 to 1200 ms, starts at 250): how fast it lets go. Short is louder and livelier but can pump; long is smoother.
+- **Knee** (Advanced, 0 to 12 dB): 0 starts compressing sharply at the threshold; higher eases in.
+
+## Sidechain HPF (works as a de-esser)
+Despite its name, this does not filter the compressor's sidechain. It listens to a band between 4 and 10 kHz and, when that band gets loud, turns the **whole signal** down briefly. Use it on harsh "s" sounds or cymbals.
+- **SC HPF Frequency** (4000 to 10000 Hz): the pitch it listens to. 5–8 kHz suits most voices.
+- **Sidechain HPF Threshold** (−40 to 0 dB): lower catches more.
+- **Ratio** (Advanced, 2 to 20): how strongly it reacts.
+- **Range** (Advanced, 0 to 12 dB): the most it can turn down. 0 switches its effect off.
+
+## Limiter
+- **Limiter Ceiling** (−6 to 0 dB, starts at −0.3): the highest peak this stage lets out. Later stages and gains can still raise the level, so watch your output.
+- **Limiter Release** (10 to 500 ms, starts at 100): shorter is louder, longer is cleaner.
+
+## Transformer saturation
+- **Saturation Drive** (0 to 1, starts at 0.2): amount of harmonic colour.
+- **Transformer Saturation Mix** (0 to 1): how much of the saturated sound is blended in.
+- **Magnetization** (Advanced): changes the character of the transformer colour.
+- **Low Freq Boost** (Advanced): adds weight in the low end.
+
+## Width and console
+- **Stereo Width** (0 to 2, starts at 1): 0 is mono, 1 is unchanged, 2 is wide. Check wide mixes in mono.
+- **Bass Mono Freq** (Advanced, 0 to 400 Hz, starts at 200): keeps bass below this in the centre. 0 turns it off.
+- **Console Drive** (0.1 to 5, starts at 1): how hard the console stage is pushed.
+- **Console Character:** Clean, Warm (the start) or Hot.
+- **Crosstalk** (Advanced, 0 to 1): a little left/right bleed, like a real desk.
+
+## Output
+- **Output Makeup Gain** (−60 to +12 dB): final level.
+- **Dry/Wet Mix** (0 to 1): 1 is fully processed. Around 0.3 to 0.6 gives parallel compression: punch from the dry sound, body from the squashed one.
+
+## Modulation matrix (MOD)
+16 slots, each moving one control from one source by an amount between −1 and +1.
+- Sources: LFO 1–4, envelope 1–2, macro 1–4, step sequencer, velocity, mod wheel, aftertouch, pitch bend.
+- As an effect it may receive no notes, so velocity, wheel, aftertouch and bend can do nothing. LFOs and macros are the useful ones.
+- Press MOD again to close it.
+
+## Starting points
+- **Vocal:** Ratio 3, Attack 8 ms, Release 150 ms, 3–6 dB of compression, Range 4 dB at 6500 Hz, Drive 0.2.
+- **Drum bus:** Ratio 4, Attack 20 ms, Release 100 ms, Hot console, Mix 0.6.
+- **Bass:** Ratio 4, Attack 15 ms, Release 200 ms, Width 1, Bass Mono 200 Hz.
+- **Full mix:** Ratio 2, Attack 30 ms, Release 300 ms, 1–2 dB of compression, Drive 0.1, Ceiling −1.
+
+These are places to begin, not rules. Trust your ears.
+
+## Good to know
+- There is no gain-reduction meter in this window, so judge by ear and use A/B.
+- With a mouse, drag a knob up or down to turn it, or type in the box under it.
