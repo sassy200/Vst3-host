@@ -28,11 +28,23 @@ jobs:
             && cmake --build build --config Release --target StudioCompressor70s_VST3 -j 4; } > "$RUNNER_TEMP/build.log" 2>&1 \
             || { echo "::warning::the compressor did not compile"; grep -o "error: .*" "$RUNNER_TEMP/build.log" | sed "s/'[^']*'/'…'/g" | sort | uniq -c | head -15; exit 1; }
           cd build/StudioCompressor70s_artefacts/Release/VST3
-          zip -qry "$GITHUB_WORKSPACE/StudioCompressor70s-built.zip" StudioCompressor70s.vst3
+          mkdir -p "$GITHUB_WORKSPACE/from-draft"
+          zip -qry "$GITHUB_WORKSPACE/from-draft/StudioCompressor70s-built.zip" StudioCompressor70s.vst3
+      # Voxengo's site is out of reach from the build machines, so SPAN's installer can be put in the draft too.
+      - name: SPAN from the draft release, if it is there
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/releases" --jq '.[] | select(.draft) | .assets[] | select(.name | test("SPAN.*\\.(dmg|pkg|zip)$")) | "\(.id) \(.name)"' |
+          while read -r id name; do
+            mkdir -p from-draft
+            gh api -H "Accept: application/octet-stream" "repos/$GITHUB_REPOSITORY/releases/assets/$id" > "from-draft/$name"
+          done
       - uses: actions/upload-artifact@v7
         with:
           name: compressor
-          path: StudioCompressor70s-built.zip
+          path: from-draft/
           if-no-files-found: ignore
   ipa:
     needs: compressor
