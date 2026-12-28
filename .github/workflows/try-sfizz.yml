@@ -1,0 +1,36 @@
+name: Try sfizz
+on:
+  push:
+    branches: [try/sfizz]
+jobs:
+  sfizz:
+    runs-on: macos-26-intel
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build
+        run: |
+          git clone -q --depth 1 --branch 1.2.3 https://github.com/sfztools/sfizz-ui
+          git clone -q --depth 1 https://github.com/sassy200/Sfizz streaming
+          cd sfizz-ui
+          git submodule update -q --init --recursive
+          # The sfizz commit the streaming patch is written against.
+          git -C library fetch -q origin 8f58bd979305f454989c9c783c6ec0a21fe8dc41
+          git -C library checkout -q 8f58bd979305f454989c9c783c6ec0a21fe8dc41
+          git -C library submodule update -q --init --recursive
+          git -C library apply "$GITHUB_WORKSPACE/streaming/SfzAU/sfizz-streaming.patch"
+          cp "$GITHUB_WORKSPACE/streaming/SfzAU/streaming/SfzauStream.h" library/src/sfizz/
+          python3 "$GITHUB_WORKSPACE/tools/sfizz_cover.py" .
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
+            -DPLUGIN_AU=OFF -DPLUGIN_LV2=OFF -DPLUGIN_LV2_UI=OFF -DPLUGIN_VST3=ON -DSFIZZ_JACK=OFF \
+            -DSFIZZ_RENDER=OFF -DSFIZZ_SHARED=OFF
+          cmake --build build --config Release -j 4 -- -k
+          bundle=$(find build -type d -name sfizz.vst3 | head -1)
+          test -n "$bundle"
+          cd "$(dirname "$bundle")" && zip -qry "$GITHUB_WORKSPACE/sfizz-streaming.zip" sfizz.vst3
+      - uses: actions/upload-artifact@v7
+        with:
+          name: sfizz
+          path: sfizz-streaming.zip
+          if-no-files-found: ignore
