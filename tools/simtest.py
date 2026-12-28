@@ -191,6 +191,15 @@ def test(udid, name, stubs):
         run("sips", "-Z", "360", "-s", "formatOptions", "45", str(picture), "--out", str(small))
         print(f"::group::picture of {name}\nPICTURE {name} {base64.b64encode(small.read_bytes()).decode()}\n::endgroup::")
         small.unlink()
+    # A window drawn as a web page does not show in the picture above; the web view's own is taken too.
+    web = results(udid).parent / "web.jpg"
+    if web.exists():
+        shutil.copy(web, OUT / f"{name}-web.jpg")
+        small = OUT / "small.jpg"
+        run("sips", "-Z", "480", "-s", "formatOptions", "40", str(web), "--out", str(small))
+        print(f"::group::web picture of {name}\nPICTURE {name}_web {base64.b64encode(small.read_bytes()).decode()}\n::endgroup::")
+        small.unlink()
+        web.unlink()
     detail = ""
     if "result" not in notes:
         status = f"{'HUNG' if hung else 'CRASHED'} while {notes.get('step', 'starting')}"
