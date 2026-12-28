@@ -148,6 +148,8 @@ def download(repo, tag=None):
     names = [a["name"] for a in release["assets"]]
     mac = [a for a in release["assets"]
            if re.search(r"mac|osx", a["name"], re.I) and a["name"].lower().endswith(INSTALLERS)]
+    # A .pkg is a Mac installer whatever it is called (OB-Xd's says nothing about macOS).
+    mac = mac or [a for a in release["assets"] if a["name"].lower().endswith(".pkg")]
     if not mac:
         raise RuntimeError(f"no macOS asset among {names}")
     asset = min(mac, key=lambda a: ("universal" not in a["name"].lower(), INSTALLERS[::-1].index(Path(a["name"]).suffix.lower())))
