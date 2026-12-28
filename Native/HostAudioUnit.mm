@@ -310,8 +310,18 @@ struct Frame : Steinberg::IPlugFrame {
 }
 - (void)note:(NSString *)step { Mark(step); }
 
+// tilr's FILT-R, GATE-12, TIME-12 and REEV-R leave a listener behind in a window that has been thrown
+// away, and crash the next time the grid changes (as a turn of the mouse wheel does). Their window is
+// made once and only taken off the screen.
+- (BOOL)keepsEditor {
+    for (NSString *name in @[@"VST_FILT", @"VST_GATE12", @"VST_GATE-12", @"VST_TIME12", @"VST_TIME-12", @"VST_REEV"])
+        if ([_path.lastPathComponent hasPrefix:name]) return YES;
+    return NO;
+}
+
 - (UIView *)openEditor {
     [self closeEditor];
+    if (_view && _holder) return _holder;
     Steinberg::Vst::IEditController *c = _engine.plugin ? _engine.plugin->controller() : nullptr;
     if (!c) return nil;
     Mark(@"editor: opening");
@@ -341,6 +351,11 @@ struct Frame : Steinberg::IPlugFrame {
 }
 
 - (void)closeEditor {
+    if (_view && _holder && [self keepsEditor]) { [_holder removeFromSuperview]; return; }
+    [self destroyEditor];
+}
+
+- (void)destroyEditor {
     if (_view) {
         @try { _view->setFrame(nullptr); _view->removed(); _view->release(); }
         @catch (NSException *x) { [_log appendFormat:@"editor close: %@\n", x.reason]; }
@@ -368,7 +383,7 @@ struct Frame : Steinberg::IPlugFrame {
     [_log appendFormat:@"%@: %s", path.lastPathComponent, log.c_str()];
     _loadError = next ? nil : [NSString stringWithFormat:@"%@ did not load. %s", path.lastPathComponent, log.c_str()];
     if (!next) { Mark(_loadError); return NO; }
-    [self closeEditor];
+    [self destroyEditor];
     @synchronized (self) { _kept = nil; }
     _engine.lock();
     // The host may have changed the format while the plug-in was loading.

@@ -93,6 +93,18 @@ enum SelfTest {
     /// The views in the plug-in's window, and what any web page among them holds.
     @MainActor static func describe(_ view: UIView, _ depth: Int = 0) async {
         note("tree", "\(depth) \(type(of: view)) \(view.frame) hidden \(view.isHidden) alpha \(view.alpha)")
+        if "\(type(of: view))".contains("VSTGUI") {
+            var count: UInt32 = 0
+            if let methods = class_copyMethodList(type(of: view), &count) {
+                note("tree", "methods " + (0..<Int(count)).map { NSStringFromSelector(method_getName(methods[$0])) }.joined(separator: " "))
+                free(methods)
+            }
+            func layers(_ layer: CALayer, _ level: Int) {
+                note("tree", "layer \(level) \(type(of: layer)) \(layer.frame) hidden \(layer.isHidden) contents \(layer.contents != nil) delegate \(String(describing: layer.delegate.map { type(of: $0) }))")
+                if level < 4 { for child in (layer.sublayers ?? []).prefix(8) { layers(child, level + 1) } }
+            }
+            layers(view.layer, 0)
+        }
         if let web = view as? WKWebView {
             note("web", "url \(web.url?.absoluteString.prefix(120) ?? "none") loading \(web.isLoading) title \(web.title ?? "")")
             let script = "document.readyState + ' elements ' + document.getElementsByTagName('*').length"
@@ -101,6 +113,8 @@ enum SelfTest {
                 note("web", "page \(page)")
             }
             catch { note("web", "page error \(error.localizedDescription)") }
+            let text = "(document.body.innerText || '').slice(0, 700).replace(/\\s+/g, ' ') + ' canvases ' + document.getElementsByTagName('canvas').length + ' frames ' + document.getElementsByTagName('iframe').length"
+            if let found = try? await web.evaluateJavaScript(text) { note("web", "text \(found)") }
             if let picture = try? await web.takeSnapshot(configuration: nil) { note("web", "snapshot shades \(shades(picture))") }
         }
         if depth < 6 { for child in view.subviews { await describe(child, depth + 1) } }

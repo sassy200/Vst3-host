@@ -52,6 +52,10 @@ jobs:
         with:
           name: compressor
           path: BundledPlugins/effects
+      - uses: actions/cache@v6
+        with:
+          path: build/keep
+          key: keep-span-324
       - run: bash ci/build.sh
         env:
           GH_TOKEN: ${{ github.token }}

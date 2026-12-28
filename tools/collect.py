@@ -27,7 +27,8 @@ REFERENCE = [("asb2m10/dexed", "instruments"),
              # Airwindows Consolidated (MIT) is published under a fixed tag, not as the latest release.
              ("baconpaul/airwin2rack", "effects", "DAWPlugin")]
 # Free plug-ins fetched from the publisher's own download links.
-DIRECT = [("https://www.tokyodawn.net/labs/Nova/2.2.3/TDR%20Nova.zip", "effects"),
+DIRECT = [("https://www.voxengo.com/files/VoxengoSPAN_324_Mac_AU_AAX_VST_setup.dmg", "effects"),
+          ("https://www.tokyodawn.net/labs/Nova/2.2.3/TDR%20Nova.zip", "effects"),
           ("https://www.tokyodawn.net/labs/Kotelnikov/1.6.7/TDR%20Kotelnikov.zip", "effects"),
           ("https://www.tokyodawn.net/labs/SlickEQ/1.3.9/TDR%20VOS%20SlickEQ.zip", "effects"),
           ("https://tal-software.com/downloads/plugins/TAL-Reverb-4-installer_macos.zip", "effects"),
@@ -163,7 +164,19 @@ def download(repo, tag=None):
 def fetch(url, name=None):
     DOWNLOADS.mkdir(parents=True, exist_ok=True)
     dest = DOWNLOADS / (name or url.rsplit("/", 1)[-1].replace("%20", " "))
-    subprocess.run(["curl", "-fsSL", "--retry", "3", "-o", str(dest), url], check=True, timeout=600)
+    # Voxengo's site is often out of reach from the build machines, so SPAN's installer is kept from the
+    # last build that got it (the workflow caches the folder).
+    kept = ROOT / "build" / "keep" / dest.name if "voxengo.com" in url else None
+    try:
+        subprocess.run(["curl", "-fsSL", "--retry", "3", "-o", str(dest), url], check=True, timeout=600)
+    except subprocess.SubprocessError:
+        if not (kept and kept.is_file()):
+            raise
+        warn(f"download failed for {url}: using the copy kept from an earlier build")
+        shutil.copy(kept, dest)
+    if kept:
+        kept.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(dest, kept)
     return dest
 
 def release_of(repo, tag=None):
@@ -212,6 +225,17 @@ def shrub():
     name = listing["files"]["macOS"]["file"]
     unpack(fetch(site + urllib.parse.quote(name), Path(name).name), "instruments")
 
+def st():
+    """Stokarski's plug-ins (AGPL-3.0): the newest full bundle from the maker's releases."""
+    headers = {"Accept": "application/vnd.github+json"}
+    if os.environ.get("GH_TOKEN"):
+        headers["Authorization"] = f"Bearer {os.environ['GH_TOKEN']}"
+    url = "https://api.github.com/repos/davidstokarski/st-shell/releases?per_page=100"
+    releases = json.load(urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=60))
+    newest = max((r for r in releases if r["tag_name"].startswith("bundle-") and not r["draft"]),
+                 key=lambda r: r["published_at"])
+    unpack(download("davidstokarski/st-shell", newest["tag_name"]), None)
+
 def collect():
     shutil.rmtree(OUT, ignore_errors=True)
     OUT.mkdir(parents=True)
@@ -221,8 +245,16 @@ def collect():
         for p in sorted((bundled / sub).glob("*")):
             if p.name.endswith(".vst3") and p.is_dir():
                 add(p, p.stem, sub or None)
-            elif p.suffix.lower() in INSTALLERS and p.is_file():
+            # The copy of the ST plug-ins on this repository's release is older than the maker's: it is
+            # only used (further down) if the newer one cannot be had.
+            elif p.suffix.lower() in INSTALLERS and p.is_file() and not p.name.startswith("Storkarski"):
                 unpack(p, sub or None)
+    try:
+        st()
+    except Exception as e:
+        warn(f"newest ST plug-ins unavailable, using the older copy: {e}")
+        for p in bundled.glob("Storkarski*"):
+            unpack(p, None)
     for repo, kind, *tag in REFERENCE:
         try:
             unpack(download(repo, *tag), kind)

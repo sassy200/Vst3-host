@@ -171,7 +171,7 @@ def embed(app):
                            "Vst3Maker": maker(p["title"]), "Vst3OriginalID": original}, f)
 
 # How the picker groups plug-ins, told by name.
-MAKERS = [("ZL ", "ZL Audio"), ("ST ", "Stokarski"), ("Valhalla", "Valhalla DSP"), ("TDR ", "Tokyo Dawn"),
+MAKERS = [("ZL ", "ZL Audio"), ("ST ", "Stokarski"), ("Valhalla", "Valhalla DSP"), ("TDR ", "Tokyo Dawn"), ("SPAN", "Voxengo"),
           ("TAL-", "TAL Software"), ("IVGI", "Klanghelm"), ("DC1A", "Klanghelm"),
           ("OTT", "Xfer Records"), ("Shrub", "Xfer Records"), ("13x ", "13x Audio"), ("Colony", "13x Audio"),
           ("LOFT", "13x Audio"), ("MELTDOWN", "13x Audio"), ("THROWBACK", "13x Audio"), ("VOCALETTE", "13x Audio"),

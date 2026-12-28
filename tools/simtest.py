@@ -248,7 +248,7 @@ def main():
         if status.startswith(("HUNG", "NOT TESTED")):
             restart(udid)
         print(f"{title}: {status}", flush=True)
-        if not status.startswith("OK"):
+        if not status.startswith("OK") or only:
             log = OUT / f"{name}.log"
             notes = log.read_text().split("\n\nCONSOLE\n") if log.exists() else [""]
             print(f"::group::{title} notes\n" + "\n".join(l[:3000] for l in notes[0].splitlines()
