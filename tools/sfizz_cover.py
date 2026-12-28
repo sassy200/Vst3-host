@@ -23,3 +23,6 @@ def prepend(file, text):
 
 prepend("library/cmake/SfizzConfig.cmake", "include_guard(GLOBAL)\n")  # both halves include it
 prepend("plugins/editor/cmake/Vstgui.cmake", "if(NOT COMMAND gw_target_warn)\nfunction(gw_target_warn)\nendfunction()\nendif()\n")
+prepend("plugins/CMakeLists.txt", "if(NOT TARGET sfizz::pugixml)\nadd_library(sfizz_pugixml_alias INTERFACE)\n"
+        "target_link_libraries(sfizz_pugixml_alias INTERFACE pugixml::pugixml)\n"
+        "add_library(sfizz::pugixml ALIAS sfizz_pugixml_alias)\nendif()\n")
