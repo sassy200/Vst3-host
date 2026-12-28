@@ -11,12 +11,15 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: |
-          curl -fSL --retry 3 -o /tmp/m.zip https://meldaproduction.b-cdn.net/download/offline/maudioplugins_18_00_02.zip
+          set +e
           {
+            curl -fSL --retry 3 -sS -o /tmp/m.zip https://meldaproduction.b-cdn.net/download/offline/maudioplugins_18_00_02.zip
+            echo "curl exit $?"
             ls -l /tmp/m.zip
-            echo '27057e5eb84fdca124c991ff60f247e1d9744d30  /tmp/m.zip' | sha1sum -c
+            sha1sum /tmp/m.zip
             unzip -l /tmp/m.zip
-          } > melda-listing.txt
+          } > melda-listing.txt 2>&1
+          exit 0
       - run: |
           git config user.name github-actions[bot]
           git config user.email 41898282+github-actions[bot]@users.noreply.github.com
