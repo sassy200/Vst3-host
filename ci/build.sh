@@ -3,6 +3,18 @@
 set -eo pipefail
 [ "$1" = setup ] || exit 0
 
+# The test script must survive a frozen launch (stopping it can be refused), and keep the warm-up's output.
+python3 - <<'PY'
+import pathlib
+p = pathlib.Path("tools/simtest.py")
+s = p.read_text()
+for old, new in [("except ProcessLookupError:", "except (ProcessLookupError, PermissionError):"),
+                 ('launch(udid, 180, SELFTEST="warm up")', '(OUT / "warmup.log").write_text(str(launch(udid, 180, SELFTEST="warm up")))')]:
+    assert old in s, old
+    s = s.replace(old, new)
+p.write_text(s)
+PY
+
 if [ ! -d third_party/vst3sdk/pluginterfaces/base ]; then
   rm -rf third_party/vst3sdk
   U=https://github.com/steinbergmedia/vst3sdk.git
