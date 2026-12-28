@@ -10,16 +10,7 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v7
-      - run: |
-          set +e
-          {
-            curl -fSL --retry 3 -sS -o /tmp/m.zip https://meldaproduction.b-cdn.net/download/offline/maudioplugins_18_00_02.zip
-            echo "curl exit $?"
-            ls -l /tmp/m.zip
-            sha1sum /tmp/m.zip
-            unzip -l /tmp/m.zip
-          } > melda-listing.txt 2>&1
-          exit 0
+      - run: bash ci/look-melda.sh
       - run: |
           git config user.name github-actions[bot]
           git config user.email 41898282+github-actions[bot]@users.noreply.github.com
