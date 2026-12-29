@@ -53,6 +53,7 @@ jobs:
         timeout-minutes: 40
         env:
           ONLY: sfizz
+          SHIM: source
         run: |
           unzip -q ipa/*.ipa -d unpacked
           python3 tools/simtest.py .build/sim/Build/Products/Release-iphonesimulator/Vst3Host.app unpacked/Payload/Vst3Host.app
