@@ -5,6 +5,7 @@ set -eo pipefail
 
 # The test script must survive a frozen launch (stopping it can be refused), and keep the warm-up's output.
 # The stand-ins for the Mac's old file calls (FS...) must say "file not found" (-43): "success" with nothing read loops for ever.
+# Each stand-in names itself on stderr the first time it is called, which lands in the plug-in's test log.
 python3 - <<'PY'
 import pathlib
 def edit(path, pairs):
@@ -21,7 +22,10 @@ gen = plugins.ROOT / "MacOSShim/Generated.m"
 text, n = re.subn(r'(__asm__\("_FS(?!Event)\w+"\);\s*long f\d+\(void\) \{ return )0;', r"\g<1>-43;", gen.read_text())
 print("file calls now failing:", n)
 assert n
-gen.write_text(text)
+text, n = re.subn(r'(__asm__\("([\w$]+)"\);\s*long f\d+\(void\) \{ )(return -?\d+;)',
+    lambda m: m[1] + 'static int once; if (!once++) fputs("STUB ' + m[2] + '\\n", stderr); ' + m[3], text)
+print("stand-ins that report themselves:", n)
+gen.write_text("#include <stdio.h>\n" + text)
 '''
 edit("tools/melda.py", [("\npatch(collect())\n", "\npatch(collect())\n" + fix)])
 PY
