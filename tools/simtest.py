@@ -24,11 +24,15 @@ def move_to_simulator():
         if (IPA / extra).is_dir():
             shutil.copytree(IPA / extra, APP / extra, dirs_exist_ok=True)
     plugins = []
-    for fw in [IPA / "Frameworks/MacOSShim.framework"] + sorted((IPA / "Frameworks").glob("VST_*.framework")):
+    shim = [] if os.environ.get("SHIM") == "source" else [IPA / "Frameworks/MacOSShim.framework"]
+    for fw in shim + sorted((IPA / "Frameworks").glob("VST_*.framework")):
         dest = APP / "Frameworks" / fw.name
         shutil.copytree(fw, dest, dirs_exist_ok=True, ignore=shutil.ignore_patterns("_CodeSignature"))
         exe = dest / fw.stem
         run("xcrun", "vtool", "-set-build-version", "iossim", "16.0", "26.0", "-replace", "-output", str(exe), str(exe))
+        if fw.stem.startswith("VST_plugdata"):
+            from plugins import point_plugdata_at_data
+            point_plugdata_at_data(exe, fw.name)
         run("codesign", "-f", "-s", "-", str(dest))
         if fw.stem.startswith("VST_"):
             with open(dest / "Info.plist", "rb") as f:
@@ -252,6 +256,17 @@ def main():
         print(f"... {title}", flush=True)  # So that the running log shows which one is being tried.
         try:
             status, detail = test(udid, name, stubs)
+            if title == "Shrub":
+                data = results(udid).parents[1]
+                print("::group::Shrub engine")
+                for f in sorted((data / "Library/Caches").rglob("*")):
+                    if f.is_file() and "engine" in str(f).lower():
+                        print(f.relative_to(data), f.stat().st_size, quietly(30, "file", "-b", str(f)).strip()[:200])
+                        if f.stat().st_size > 100000:
+                            print(quietly(60, "xcrun", "otool", "-L", str(f))[:2000])
+                            print(quietly(60, "xcrun", "vtool", "-show-build", str(f))[:600])
+                print((OUT / f"{name}.log").read_text()[-9000:])
+                print("::endgroup::", flush=True)
         except (subprocess.SubprocessError, OSError) as e:
             status, detail = "NOT TESTED", str(e)[:1500]
         if status.startswith(("HUNG", "NOT TESTED")):
