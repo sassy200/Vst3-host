@@ -6,6 +6,7 @@ set -eo pipefail
 # The test script must survive a frozen launch (stopping it can be refused), and keep the warm-up's output.
 # The stand-ins for the Mac's old file calls (FS...) must say "file not found" (-43): "success" with nothing read loops for ever.
 # Each stand-in names itself on stderr the first time it is called, which lands in the plug-in's test log.
+# FSPathMakeRef also prints the path it was asked for.
 python3 - <<'PY'
 import pathlib
 def edit(path, pairs):
@@ -25,6 +26,10 @@ assert n
 text, n = re.subn(r'(__asm__\("([\w$]+)"\);\s*long f\d+\(void\) \{ )(return -?\d+;)',
     lambda m: m[1] + 'static int once; if (!once++) fputs("STUB ' + m[2] + '\\n", stderr); ' + m[3], text)
 print("stand-ins that report themselves:", n)
+text, n = re.subn(r'long (f\d+)\(void\) __asm__\("_FSPathMakeRef"\);\s*long \1\(void\) \{[^\n]*\}',
+    lambda m: 'long ' + m[1] + '(const char *p) __asm__("_FSPathMakeRef");\nlong ' + m[1] + '(const char *p) { fprintf(stderr, "PATH %s\\n", p); return -43; }', text)
+print("path lookup printing:", n)
+assert n
 gen.write_text("#include <stdio.h>\n" + text)
 '''
 edit("tools/melda.py", [("\npatch(collect())\n", "\npatch(collect())\n" + fix)])
