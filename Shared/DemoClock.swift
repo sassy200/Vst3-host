@@ -21,9 +21,11 @@ struct DemoClock: View {
             if shown {
                 Button { left = Self.period } label: { island }
                     .buttonStyle(.plain)
+                    .transition(.scale(scale: 0.6).combined(with: .opacity))
                     .accessibilityLabel("Demo fade in about \(Int(left.rounded(.up))) seconds. Tap to sync, drag to move.")
             }
         }
+        .animation(.spring(response: 0.35, dampingFraction: 0.75), value: shown)
         .onReceive(timer) { now in update(now) }
     }
 
@@ -36,11 +38,13 @@ struct DemoClock: View {
                 .stroke(Theme.amber, style: StrokeStyle(lineWidth: 2, lineCap: .round))
                 .rotationEffect(.degrees(-90))
                 .frame(width: 11, height: 11)
+                .animation(.linear(duration: 0.25), value: left)
             if soon {
                 Text("fade").font(.system(size: 11, weight: .medium)).foregroundColor(.white)
+                    .transition(.opacity)
             }
             Text("\(Int(left.rounded(.up)))")
-                .font(.system(size: 12, weight: .semibold, design: .monospaced))
+                .font(.system(size: 12, weight: .semibold, design: .rounded).monospacedDigit())
                 .foregroundColor(Theme.amber)
                 .frame(minWidth: 16, alignment: .trailing)
         }
@@ -48,7 +52,11 @@ struct DemoClock: View {
         .frame(height: 24)
         .background(Color.black, in: Capsule())
         .overlay(Capsule().strokeBorder(Theme.border, lineWidth: 1))
-        .animation(.spring(response: 0.3, dampingFraction: 0.8), value: soon)
+        .shadow(color: .black.opacity(0.35), radius: 6, y: 2)
+        // A little room around the pill makes it easier to catch with a finger.
+        .padding(6)
+        .contentShape(Rectangle())
+        .animation(.spring(response: 0.35, dampingFraction: 0.8), value: soon)
     }
 
     private func update(_ now: Date) {
@@ -76,22 +84,37 @@ private final class DemoDrag: NSObject {
         self.y = y
     }
 
+    /// Where the pill is now, in the terms the two constraints use. Unaffected by its scale.
+    private func position(_ pill: UIView, _ parent: UIView) -> CGPoint {
+        CGPoint(x: pill.center.x - parent.bounds.midX,
+                y: pill.center.y - pill.bounds.height / 2 - parent.safeAreaLayoutGuide.layoutFrame.minY)
+    }
+
+    private func lift(_ pill: UIView, _ on: Bool) {
+        UIView.animate(withDuration: 0.3, delay: 0, usingSpringWithDamping: 0.65, initialSpringVelocity: 0,
+                       options: [.allowUserInteraction, .beginFromCurrentState]) {
+            pill.transform = on ? CGAffineTransform(scaleX: 1.12, y: 1.12) : .identity
+        }
+    }
+
     @objc func pan(_ g: UIPanGestureRecognizer) {
         guard let pill = g.view, let parent = pill.superview else { return }
         if g.state == .began {
-            // Start from where the pill is now, which may differ from the saved spot after a rotation.
-            start = CGPoint(x: pill.center.x - parent.bounds.midX,
-                            y: pill.frame.minY - parent.safeAreaLayoutGuide.layoutFrame.minY)
+            start = position(pill, parent)
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            lift(pill, true)
         }
         let move = g.translation(in: parent)
         x.constant = start.x + move.x
         y.constant = start.y + move.y
-        if g.state == .ended || g.state == .cancelled {
+        if g.state == .ended || g.state == .cancelled || g.state == .failed {
             parent.layoutIfNeeded()
-            x.constant = pill.center.x - parent.bounds.midX
-            y.constant = pill.frame.minY - parent.safeAreaLayoutGuide.layoutFrame.minY
-            UserDefaults.standard.set(Double(x.constant), forKey: "demoPillX")
-            UserDefaults.standard.set(Double(y.constant), forKey: "demoPillY")
+            let p = position(pill, parent)
+            x.constant = p.x
+            y.constant = p.y
+            UserDefaults.standard.set(Double(p.x), forKey: "demoPillX")
+            UserDefaults.standard.set(Double(p.y), forKey: "demoPillY")
+            lift(pill, false)
         }
     }
 }
@@ -110,7 +133,7 @@ func addDemoClock(_ model: Model, to parent: UIViewController) {
     let safe = parent.view.safeAreaLayoutGuide
     let x = host.view.centerXAnchor.constraint(equalTo: parent.view.centerXAnchor,
                                                constant: UserDefaults.standard.double(forKey: "demoPillX"))
-    let saved = UserDefaults.standard.object(forKey: "demoPillY") as? Double ?? 4
+    let saved = UserDefaults.standard.object(forKey: "demoPillY") as? Double ?? 0
     let y = host.view.topAnchor.constraint(equalTo: safe.topAnchor, constant: saved)
     // Just below required, so the edges of the window win and the pill can never leave it.
     x.priority = UILayoutPriority(999)
