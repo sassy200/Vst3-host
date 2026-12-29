@@ -552,6 +552,8 @@ SHIM @interface NSOpenPanel : NSSavePanel <UIDocumentPickerDelegate> @end
     SHBrowser *list = [[SHBrowser alloc] initWithStyle:UITableViewStyleInsetGrouped];
     list.folders = _folders && !_files;
     UINavigationController *nav = [[UINavigationController alloc] initWithRootViewController:list];
+    nav.overrideUserInterfaceStyle = UIUserInterfaceStyleLight;  // white with black, like every pop-up in the host
+    nav.view.tintColor = UIColor.blackColor;
     nav.modalInPresentation = YES;  // closed only by choosing or Cancel, so the plug-in always hears back
     __weak UINavigationController *shown = nav;
     list.chosen = ^(NSURL *url) {
@@ -573,6 +575,7 @@ SHIM @interface NSOpenPanel : NSSavePanel <UIDocumentPickerDelegate> @end
     UIDocumentPickerViewController *picker = [[UIDocumentPickerViewController alloc] initForOpeningContentTypes:types];
     picker.delegate = self;
     picker.allowsMultipleSelection = _many;
+    picker.overrideUserInterfaceStyle = UIUserInterfaceStyleLight;
     [top presentViewController:picker animated:YES completion:nil];
 }
 - (void)beginSheetModalForWindow:(id)window completionHandler:(void (^)(NSInteger))done { [self beginWithCompletionHandler:done]; }
@@ -609,6 +612,8 @@ SHIM @interface NSOpenPanel : NSSavePanel <UIDocumentPickerDelegate> @end
     UIAlertController *why = [UIAlertController alertControllerWithTitle:@"Allow the sound folder"
         message:[NSString stringWithFormat:@"This instrument's sounds are in “%@”. On the next screen, go into that folder and tap Open.", folder.lastPathComponent]
         preferredStyle:UIAlertControllerStyleAlert];
+    why.overrideUserInterfaceStyle = UIUserInterfaceStyleLight;
+    why.view.tintColor = UIColor.blackColor;
     [why addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:^(UIAlertAction *a) { [self finish:0]; }]];
     [why addAction:[UIAlertAction actionWithTitle:@"Choose folder" style:UIAlertActionStyleDefault handler:^(UIAlertAction *a) {
         UIDocumentPickerViewController *picker = [[UIDocumentPickerViewController alloc] initForOpeningContentTypes:@[UTTypeFolder]];

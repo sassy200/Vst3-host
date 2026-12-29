@@ -3,6 +3,53 @@ import Foundation
 enum Importer {
     struct Failure: LocalizedError { let errorDescription: String? }
 
+    /// One button for everything picked in Files: plug-ins, Vital's banks and presets, and sample libraries.
+    static func add(_ src: URL) throws -> String {
+        let scoped = src.startAccessingSecurityScopedResource()
+        defer { if scoped { src.stopAccessingSecurityScopedResource() } }
+        let fm = FileManager.default
+        let name = src.lastPathComponent, type = src.pathExtension.lowercased()
+        // Vital keeps everything in Music/Vital, as on a Mac. A bank is a zip with that layout inside.
+        let vital = URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Music/Vital", isDirectory: true)
+        if type == "vitalbank" {
+            try unzip(src, to: vital)
+            return "\(name): added to Vital. Reopen Vital to see it."
+        }
+        let vitalFolders = ["vital": "Presets", "vitallfo": "LFOs", "vitaltable": "Wavetables"]
+        if let folder = vitalFolders[type] {
+            try copy(src, into: vital.appendingPathComponent("User/" + folder, isDirectory: true))
+            return "\(name): added to Vital. Reopen Vital to see it."
+        }
+        if type == "vst3" {
+            try importPlugin(from: src)
+            return "\(name): added under Imported."
+        }
+        // Everything else is for the Sounds folder, the shared one so that other hosts see it too.
+        let sounds = Storage.root.appendingPathComponent("Sounds", isDirectory: true)
+        if type == "zip" {
+            do {
+                try importPlugin(from: src)
+                return "\(name): added under Imported."
+            } catch let e as Failure where e.errorDescription == noPlugin {
+                try unzip(src, to: sounds.appendingPathComponent(src.deletingPathExtension().lastPathComponent, isDirectory: true))
+                return "\(name): unpacked into Sounds."
+            }
+        }
+        try fm.createDirectory(at: sounds, withIntermediateDirectories: true)
+        try copy(src, into: sounds)
+        return "\(name): copied into Sounds."
+    }
+
+    private static let noPlugin = "No .vst3 in zip"
+
+    private static func copy(_ src: URL, into folder: URL) throws {
+        let fm = FileManager.default
+        try fm.createDirectory(at: folder, withIntermediateDirectories: true)
+        let dest = folder.appendingPathComponent(src.lastPathComponent)
+        try? fm.removeItem(at: dest)
+        try fm.copyItem(at: src, to: dest)
+    }
+
     static func importPlugin(from src: URL) throws {
         let scoped = src.startAccessingSecurityScopedResource()
         defer { if scoped { src.stopAccessingSecurityScopedResource() } }
@@ -13,7 +60,7 @@ enum Importer {
         if src.pathExtension.lowercased() == "zip" {
             try unzip(src, to: temp)
             let all = fm.enumerator(at: temp, includingPropertiesForKeys: nil)?.compactMap { $0 as? URL } ?? []
-            guard let found = all.first(where: { $0.pathExtension == "vst3" }) else { throw Failure(errorDescription: "No .vst3 in zip") }
+            guard let found = all.first(where: { $0.pathExtension == "vst3" }) else { throw Failure(errorDescription: noPlugin) }
             bundle = found
         }
         let macos = bundle.appendingPathComponent("Contents/MacOS")

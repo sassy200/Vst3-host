@@ -103,11 +103,11 @@ final class ViewPill: NSObject, UIGestureRecognizerDelegate, UIPopoverPresentati
     private func updateBadges() {
         let r = Readout(model.unit.telemetry)
         load.text = "CPU \(r.load)"
-        load.textColor = r.level == 2 ? .systemRed : r.level == 1 ? UIColor(Theme.amber) : UIColor(Theme.accent)
+        load.textColor = .white
         rate.text = r.shortRate
         rate.textColor = .white
         frames.text = r.frames
-        frames.textColor = UIColor(Theme.amber)
+        frames.textColor = .white
         load.accessibilityLabel = "CPU load \(r.load)"
         rate.accessibilityLabel = "Sample rate \(r.rate)"
         frames.accessibilityLabel = "Buffer size \(r.frames) samples"
@@ -119,11 +119,11 @@ final class ViewPill: NSObject, UIGestureRecognizerDelegate, UIPopoverPresentati
             self?.parent?.dismiss(animated: true) { self?.model.browse() }
         }))
         panel.modalPresentationStyle = .popover
-        panel.overrideUserInterfaceStyle = .dark
+        panel.overrideUserInterfaceStyle = .light
         panel.preferredContentSize = CGSize(width: 340, height: 460)
         panel.popoverPresentationController?.sourceView = info
         panel.popoverPresentationController?.sourceRect = info.bounds
-        panel.popoverPresentationController?.backgroundColor = UIColor(Theme.background)
+        panel.popoverPresentationController?.backgroundColor = .white
         panel.popoverPresentationController?.delegate = self
         parent.present(panel, animated: true)
     }

@@ -58,8 +58,13 @@ final class Model: ObservableObject {
     }
     func showInfo() { refresh(); openInfo?() }
     func browse() { refresh(); browsing = true }
-    func add(_ url: URL) {
-        do { try Importer.importPlugin(from: url); refresh() } catch { log += "import: \(error.localizedDescription)\n" }
+    /// Takes in whatever was picked and says where each thing went.
+    func add(_ urls: [URL]) -> String {
+        let lines = urls.map { url -> String in
+            do { return try Importer.add(url) } catch { return "\(url.lastPathComponent): \(error.localizedDescription)" }
+        }
+        log += lines.map { "import: \($0)\n" }.joined()
+        return lines.joined(separator: "\n")
     }
 }
 
@@ -94,9 +99,9 @@ struct PluginView: View {
                 Text(text).font(.caption).lineLimit(3).multilineTextAlignment(.leading)
                 Spacer(minLength: 0)
             }
-            .foregroundColor(.white)
+            .foregroundColor(.black)
             .padding(10)
-            .background(Color.red.opacity(0.7), in: RoundedRectangle(cornerRadius: 10))
+            .background(Color.white, in: RoundedRectangle(cornerRadius: 10))
         }
         .padding(.horizontal, 10)
     }
@@ -116,8 +121,8 @@ struct PluginView: View {
                     .overlay(Circle().strokeBorder(Theme.accent.opacity(0.35), lineWidth: 1))
                 Text("No plug-in loaded").font(.title3.weight(.semibold))
                 Text(model.kind == "instruments" ? "VST3 INSTRUMENT" : "VST3 EFFECT")
-                    .font(.system(.caption2, design: .monospaced))
-                    .tracking(2)
+                    .font(.caption2.weight(.semibold))
+                    .tracking(1)
                     .foregroundColor(.secondary)
                 Button { model.browse() } label: {
                     Text("Browse plug-ins").font(.headline).foregroundColor(Theme.background)
@@ -160,12 +165,15 @@ struct PluginView: View {
     }
 }
 
+/// Matte black and white, nothing else: the host itself is black, and whatever pops up over it is white, like a Mac menu.
 enum Theme {
-    static let background = Color(red: 0x14 / 255, green: 0x15 / 255, blue: 0x18 / 255)
-    static let panel = Color(red: 0x1E / 255, green: 0x20 / 255, blue: 0x25 / 255)
-    static let border = Color.white.opacity(0.08)
-    static let accent = Color(red: 0.18, green: 0.90, blue: 0.94)
-    static let amber = Color(red: 1.0, green: 0.69, blue: 0.13)
+    private static func pair(_ dark: CGFloat, _ light: CGFloat, alpha: CGFloat = 1) -> Color {
+        Color(UIColor { UIColor(white: $0.userInterfaceStyle == .dark ? dark : light, alpha: alpha) })
+    }
+    static let background = pair(0.055, 1)
+    static let panel = pair(0.095, 1)
+    static let border = pair(1, 0, alpha: 0.12)
+    static let accent = pair(1, 0)
 }
 
 extension View {
@@ -195,7 +203,8 @@ struct PluginBrowser: View {
     @Environment(\.dismiss) private var dismiss
     @AppStorage("favourites") private var stored = ""
     @State private var search = ""
-    @State private var importing = false
+    @State private var picking: Picking?
+    @State private var report: String?
 
     private func key(_ p: PluginRef) -> String { (p.path as NSString).lastPathComponent }
     private var favourites: Set<String> { Set(stored.split(separator: "|").map(String.init)) }
@@ -216,8 +225,8 @@ struct PluginBrowser: View {
                         ForEach(makers, id: \.0) { maker, its in
                             NavigationLink { group(maker, its) } label: {
                                 HStack {
-                                    Circle().fill(its.contains { $0.path == model.unit.pluginPath } ? Theme.accent : Theme.border)
-                                        .frame(width: 7, height: 7)
+                                    Image(systemName: its.contains { $0.path == model.unit.pluginPath } ? "folder.fill" : "folder")
+                                        .frame(width: 24)
                                     Text(maker)
                                     Spacer()
                                     Text("\(its.count)").font(.caption.monospacedDigit()).foregroundColor(.secondary)
@@ -240,14 +249,22 @@ struct PluginBrowser: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) { Button("Close") { dismiss() } }
-                ToolbarItem(placement: .navigationBarTrailing) { Button("Import…") { importing = true } }
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Menu("Import") {
+                        Button { picking = .files } label: { Label("Files or zip…", systemImage: "doc") }
+                        Button { picking = .folder } label: { Label("Folder…", systemImage: "folder") }
+                    }
+                }
                 ToolbarItem(placement: .navigationBarTrailing) { NavigationLink("Manual") { ManualView() } }
             }
-            .fileImporter(isPresented: $importing, allowedContentTypes: [.folder, .zip, .bundle, .package]) { r in
-                if case .success(let u) = r { model.add(u) }
+            .sheet(item: $picking) { kind in
+                FilePicker(folder: kind == .folder) { urls in report = model.add(urls) }
             }
+            .alert("Import", isPresented: Binding(get: { report != nil }, set: { if !$0 { report = nil; model.refresh() } })) {
+                Button("OK") {}
+            } message: { Text(report ?? "") }
         }
-        .preferredColorScheme(.dark)
+        .preferredColorScheme(.light)
         .tint(Theme.accent)
     }
 
@@ -264,7 +281,7 @@ struct PluginBrowser: View {
     }
 
     private func heading(_ text: String) -> some View {
-        Text(text.uppercased()).font(.system(.caption2, design: .monospaced)).tracking(2)
+        Text(text.uppercased()).font(.caption2.weight(.semibold)).tracking(1)
     }
 
     private func row(_ p: PluginRef) -> some View {
@@ -287,7 +304,7 @@ struct PluginBrowser: View {
                 stored = f.sorted().joined(separator: "|")
             } label: {
                 Image(systemName: favourites.contains(key(p)) ? "star.fill" : "star")
-                    .foregroundColor(favourites.contains(key(p)) ? Theme.amber : .secondary)
+                    .foregroundColor(favourites.contains(key(p)) ? Theme.accent : .secondary)
             }
             .buttonStyle(.borderless)
         }
@@ -330,10 +347,10 @@ struct InfoPanel: View {
         ScrollView {
             VStack(spacing: 10) {
                 HStack(spacing: 8) {
-                    tile("CPU", r.load, r.level == 2 ? .red : r.level == 1 ? Theme.amber : Theme.accent)
-                    tile("RATE", r.rate, .white)
-                    tile("BUFFER", r.frames, Theme.amber, note: r.latency)
-                    tile("FREE MB", "\(os_proc_available_memory() >> 20)", .white)
+                    tile("CPU", r.load, Theme.accent)
+                    tile("RATE", r.rate, Theme.accent)
+                    tile("BUFFER", r.frames, Theme.accent, note: r.latency)
+                    tile("FREE MB", "\(os_proc_available_memory() >> 20)", Theme.accent)
                 }
                 Button(action: choose) {
                     HStack {
@@ -350,7 +367,7 @@ struct InfoPanel: View {
                 HStack {
                     Text("Tempo")
                     Spacer()
-                    Text("\(Int(t.tempo.rounded())) BPM").font(.body.monospacedDigit()).foregroundColor(Theme.amber)
+                    Text("\(Int(t.tempo.rounded())) BPM").font(.body.monospacedDigit()).foregroundColor(Theme.accent)
                     if t.hostTempo {
                         Text("from host").font(.caption2).foregroundColor(.secondary)
                     } else {
@@ -383,13 +400,13 @@ struct InfoPanel: View {
                 .card()
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {
-                        Text("DIAGNOSTICS").font(.system(.caption2, design: .monospaced)).tracking(2).foregroundColor(.secondary)
+                        Text("DIAGNOSTICS").font(.caption2.weight(.semibold)).tracking(1).foregroundColor(.secondary)
                         Spacer()
                         Button(copied ? "Copied" : "Copy all") { UIPasteboard.general.string = model.log; copied = true }
                             .font(.caption)
                     }
                     Text(model.log)
-                        .font(.system(.caption2, design: .monospaced))
+                        .font(.caption2)
                         .foregroundColor(.secondary)
                         .textSelection(.enabled)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -397,18 +414,18 @@ struct InfoPanel: View {
                 .padding(12)
                 .card()
                 Text("Sassy VST3 Host \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")")
-                    .font(.system(.caption2, design: .monospaced)).foregroundColor(.secondary)
+                    .font(.caption2).foregroundColor(.secondary)
             }
             .padding(12)
         }
         .background(Theme.background.ignoresSafeArea())
-        .preferredColorScheme(.dark)
+        .preferredColorScheme(.light)
         .tint(Theme.accent)
     }
 
     private func presetCard(_ plugin: String) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("MY PRESETS").font(.system(.caption2, design: .monospaced)).tracking(2).foregroundColor(.secondary)
+            Text("MY PRESETS").font(.caption2.weight(.semibold)).tracking(1).foregroundColor(.secondary)
             HStack {
                 TextField("Name (optional)", text: $presetName).disableAutocorrection(true)
                 Button("Save") {
@@ -418,7 +435,7 @@ struct InfoPanel: View {
                 }
                 .buttonStyle(.bordered)
             }
-            if let presetError { Text(presetError).font(.caption2).foregroundColor(.red) }
+            if let presetError { Text(presetError).font(.caption2.weight(.bold)) }
             ForEach(presets, id: \.self) { name in
                 HStack {
                     Button { Presets.load(name, plugin: plugin, into: model.unit) } label: {
@@ -442,10 +459,10 @@ struct InfoPanel: View {
 
     private func tile(_ title: String, _ value: String, _ color: Color, note: String? = nil) -> some View {
         VStack(spacing: 3) {
-            Text(title).font(.system(size: 9, weight: .medium, design: .monospaced)).tracking(1.5).foregroundColor(.secondary)
-            Text(value).font(.system(size: 17, weight: .semibold, design: .monospaced)).foregroundColor(color)
+            Text(title).font(.system(size: 9, weight: .medium)).tracking(1).foregroundColor(.secondary)
+            Text(value).font(.system(size: 17, weight: .semibold).monospacedDigit()).foregroundColor(color)
                 .lineLimit(1).minimumScaleFactor(0.7)
-            Text(note ?? " ").font(.system(size: 9, design: .monospaced)).foregroundColor(.secondary)
+            Text(note ?? " ").font(.system(size: 9).monospacedDigit()).foregroundColor(.secondary)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 10)
@@ -520,7 +537,7 @@ struct Key: View {
     let note: UInt8
     @State private var down = false
     private var color: Color {
-        if down { return .accentColor }
+        if down { return .gray }
         return [1, 3, 6, 8, 10].contains(Int(note) % 12) ? .black : .white
     }
     var body: some View {
