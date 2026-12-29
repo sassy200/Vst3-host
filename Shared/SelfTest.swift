@@ -152,6 +152,14 @@ enum SelfTest {
             guard let editor = unit.openEditor() else { note("window\(attempt)", "none"); break }
             let size = editor.bounds.size
             let scale = min(1, root.bounds.width / max(size.width, 1), root.bounds.height / max(size.height, 1))
+            var seen = Set<ObjectIdentifier>(), tree: [String] = []
+            func walk(_ v: UIView, _ level: Int) {
+                let new = seen.insert(ObjectIdentifier(v)).inserted
+                tree.append("\(level) \(type(of: v)) \(Unmanaged.passUnretained(v).toOpaque()) under \(v.superview.map { "\(Unmanaged.passUnretained($0).toOpaque())" } ?? "none")\(new ? "" : " SEEN")")
+                if new && level < 10 && tree.count < 60 { for child in v.subviews.prefix(5) { walk(child, level + 1) } }
+            }
+            walk(editor, 0)
+            note("tree\(attempt)", tree.joined(separator: " | "))
             root.addSubview(editor)
             editor.transform = CGAffineTransform(scaleX: scale, y: scale)
             editor.center = CGPoint(x: root.bounds.midX, y: root.bounds.midY)
