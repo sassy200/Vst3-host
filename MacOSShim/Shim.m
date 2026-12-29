@@ -320,11 +320,32 @@ IGNORE_UNKNOWN(WKWebView)
 IGNORE_UNKNOWN(WKWebViewConfiguration)
 IGNORE_UNKNOWN(WKPreferences)
 
+// Stands between a view and an extra layer it draws into (see shim_setDelegate:).
+@interface SHLayerDelegate : NSObject <CALayerDelegate> { @public __weak id view; } @end
+@implementation SHLayerDelegate
+- (void)drawLayer:(CALayer *)layer inContext:(CGContextRef)context {
+    UIGraphicsPushContext(context);
+    [(id<CALayerDelegate>)view drawLayer:layer inContext:context];
+    UIGraphicsPopContext();
+}
+- (id<CAAction>)actionForLayer:(CALayer *)layer forKey:(NSString *)key { return (id<CAAction>)NSNull.null; }
+@end
+
 // Newer JUCE (13x MOI, ZL Inflator) hands its view's layer to a helper that draws with Metal, and
 // crashes on finding an ordinary layer. Refused the layer, it draws the usual way, in drawRect:.
 @implementation CALayer (ShimDelegate)
 - (void)shim_setDelegate:(id)delegate {
     if (delegate && strstr(object_getClassName(delegate), "JuceCALayerDelegate")) return;
+    // VSTGUI (sfizz) makes its view the delegate of a second layer inside the view's own. AppKit
+    // allows that; UIKit takes such a layer for a subview, so the view ends up inside itself and
+    // attaching it recurses until the app dies.
+    if (delegate && strstr(object_getClassName(delegate), "VSTGUI_NSView") && [(UIView *)delegate layer] != self) {
+        SHLayerDelegate *proxy = [SHLayerDelegate new];
+        proxy->view = delegate;
+        static char key;
+        objc_setAssociatedObject(self, &key, proxy, OBJC_ASSOCIATION_RETAIN_NONATOMIC);  // delegate is weak
+        delegate = proxy;
+    }
     [self shim_setDelegate:delegate];  // The system's own, after the exchange below.
 }
 + (void)load {
