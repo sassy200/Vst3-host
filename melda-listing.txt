@@ -1,206 +1,273 @@
 curl exit 0
-rsrc b'\x00\x00\x01\x00\x00\x00\x02Q\x00\x00\x01Q\x00\x00\x00\xce\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x1c\x1bMeldaProduction: MAutoPitch\x00\x00\x00\x0b\nMAutoPitch\x00\x00\x00\x1bMAudioPluginAUAdapterEntry\x00\x00\x00\x00RaumfMauTMeld\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00STR \x03\xe8STR \x03\xe9\x00\x00\x00\x00\x00\x00\x00\x12\x00\x00\x00\x00\x00\t\x00\x00\x00\x00\x00\x02\x10\x00\x00\x00dlle\x03\xe8\x00\x08\x10\x00\x00\x00dlle\x03\xe8\x00\t\x00\x00\x00\x1c\x1bMeldaProduction: MAutoPitch\x00\x00\x00\x10\x0fMAutoPitch view\x00\x00\x00\x1fMAudioPluginAUAdapterViewEntry\x00\x00\x00\x00RauvwMauTMeld\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00STR \x07\xd0STR \x07\xd1\x00\x00\x00\x00\x00\x00\x00\x12\x00\x00\x00\x00\x00\t\x00\x00\x00\x00\x00\x02\x10\x00\x00\x00dlle\x07\xd0\x00\x08\x10\x00\x00\x00dlle\x07\xd0\x00\t\x00\x00\x01\x00\x00\x00\x02Q\x00\x00\x01Q\x00\x00\x00\xce\x00\x00\x00\x00\t\x00\x00\x00\x00\x1c\x00\x96\x00\x02STR \x00\x03\x00\x1adlle\x00\x01\x00Jthng\x00\x01\x00b\x03\xe8\xff\xff \x00\x00\x00\x01\x00\x00\x00\x03\xe9\xff\xff \x00\x00 \x02\x00\x00\x00\x07\xd0\xff\xff \x00\x00\xa4\x05\x00\x00\x00\x07\xd1\xff\xff \x00\x00\xc4\x06\x00\x00\x00\x03\xe8\xff\xff\x00\x00\x00/\x03\x00\x00\x00\x07\xd0\xff\xff\x00\x00\x00\xd8\x07\x00\x00\x00\x03\xe8\x00\x00\x00\x00\x00N\x04\x00\x00\x00\x07\xd0\x00\x1c\x00\x00\x00\xfb\x08\x00\x00\x00\x1bMeldaProduction: MAutoPitch\x1bMeldaProduction: MAutoPitch'
-tools: /usr/bin/llvm-otool-22 /usr/bin/llvm-nm-22
-##### /tmp/shell
-/tmp/shell:
-	/Volumes/DATA/Programming/MDrummer/BINEffectsMac/bin/Pitch Shift/MAutoPitch.vst/Contents/MacOS/MAutoPitch.bin (compatibility version 0.0.0, current version 0.0.0)
-	/Library/Application Support/MeldaProduction/LIB/libMeldaProductionAudioPluginKernelV11.dylib (compatibility version 0.0.0, current version 0.0.0)
-	/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1356.0.0)
-	/System/Library/Frameworks/Carbon.framework/Versions/A/Carbon (compatibility version 2.0.0, current version 170.0.0)
-	/System/Library/Frameworks/Cocoa.framework/Versions/A/Cocoa (compatibility version 1.0.0, current version 24.0.0)
-	/System/Library/Frameworks/AudioUnit.framework/Versions/A/AudioUnit (compatibility version 1.0.0, current version 1.0.0)
-	/System/Library/Frameworks/CoreAudio.framework/Versions/A/CoreAudio (compatibility version 1.0.0, current version 1.0.0)
-	/System/Library/Frameworks/CoreMIDI.framework/Versions/A/CoreMIDI (compatibility version 1.0.0, current version 69.0.0)
-	/System/Library/Frameworks/CoreServices.framework/Versions/A/CoreServices (compatibility version 1.0.0, current version 1226.0.0)
-	/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation (compatibility version 150.0.0, current version 4201.0.0)
-	/System/Library/Frameworks/AudioToolbox.framework/Versions/A/AudioToolbox (compatibility version 1.0.0, current version 1000.0.0)
-	/System/Library/Frameworks/IOKit.framework/Versions/A/IOKit (compatibility version 1.0.0, current version 275.0.0)
-	/System/Library/Frameworks/Security.framework/Versions/A/Security (compatibility version 1.0.0, current version 61901.60.40)
-	/System/Library/Frameworks/OpenGL.framework/Versions/A/OpenGL (compatibility version 1.0.0, current version 1.0.0)
-	/System/Library/Frameworks/Accelerate.framework/Versions/A/Accelerate (compatibility version 1.0.0, current version 4.0.0)
-	/System/Library/Frameworks/AppKit.framework/Versions/C/AppKit (compatibility version 45.0.0, current version 2685.30.107)
-	/System/Library/Frameworks/Foundation.framework/Versions/C/Foundation (compatibility version 300.0.0, current version 4201.0.0)
-	/System/Library/Frameworks/SystemConfiguration.framework/Versions/A/SystemConfiguration (compatibility version 1.0.0, current version 1385.60.3)
-	/usr/lib/libc++.1.dylib (compatibility version 1.0.0, current version 2000.67.0)
-	/usr/lib/libobjc.A.dylib (compatibility version 1.0.0, current version 228.0.0)
-imports: 157
-_CFBundleCopyBundleURL _CFBundleCreate ___hf91ehf_getUserApplicationFolder _dlsym 
-exports:
-0000000000001378 T _ACFCanUnloadNow
-0000000000001350 T _ACFGetClassFactory
-00000000000013f0 T _ACFGetSDKVersion
-0000000000001328 T _ACFRegisterComponent
-0000000000001300 T _ACFRegisterPlugin
-00000000000013c8 T _ACFShutdown
-00000000000013a0 T _ACFStartup
-0000000000001c34 T _GetPluginFactory
-0000000000001278 T _MAudioPluginAUAdapterEntry
-00000000000012a0 T _MAudioPluginAUAdapterFactory
-0000000000024460 S _OBJC_CLASS_$_MAutoPitchKERNELCocoaView
-0000000000024438 S _OBJC_METACLASS_$_MAutoPitchKERNELCocoaView
-0000000000001bbc T _VSTPluginMain
-000000000001837c T __ZN6Access6Uplink12setProductIdENSt3__112basic_stringIcNS1_11char_traitsIcEENS1_9allocatorIcEEEE
-0000000000018998 T __ZN6Access6Uplink16isBeatportAccessEv
-0000000000018538 T __ZN6Access6Uplink8validateENSt3__112basic_stringIcNS1_11char_traitsIcEENS1_9allocatorIcEEEE
-00000000000182e0 T __ZN6Access6UplinkC1Ev
-0000000000018250 T __ZN6Access6UplinkC2Ev
-0000000000018378 T __ZN6Access6UplinkD0Ev
-0000000000018374 T __ZN6Access6UplinkD1Ev
-0000000000018370 T __ZN6Access6UplinkD2Ev
-0000000000017fc4 T __ZNK6Access6Uplink6Result6Status20isFailureNotLoggedInEv
-0000000000017fe8 T __ZNK6Access6Uplink6Result6Status23isFailureDeveloperErrorEv
-0000000000017ffc T __ZNK6Access6Uplink6Result6Status24isFailureCheckManagerAppEv
-0000000000017fd4 T __ZNK6Access6Uplink6Result6Status24isFailureNoActiveLicenseEv
-0000000000017fb0 T __ZNK6Access6Uplink6Result6Status27isFailureManagerAppNotFoundEv
-0000000000017fa0 T __ZNK6Access6Uplink6Result6Status9isSuccessEv
-0000000000018048 T __ZNK6Access6Uplink6Result6StatuscvNSt3__112basic_stringIcNS3_11char_traitsIcEENS3_9allocatorIcEEEEEv
-0000000000020c98 S __ZTIN6Access6UplinkE
-000000000001c77e S __ZTSN6Access6UplinkE
-strings:
--[MAutoPitchKERNELCocoaView description]
--[MAutoPitchKERNELCocoaView interfaceVersion]
--[MAutoPitchKERNELCocoaView uiViewForAudioUnit:withSize:]
-/Library/Application Support/MeldaProduction/LIB/libMeldaProductionAudioPluginKernelV11.dylib
-/usr/lib/libSystem.B.dylib
-/usr/lib/libc++.1.dylib
-/usr/lib/libobjc.A.dylib
-CLASS_$_MAutoPitchKERNELCocoaView
-MAutoPitchKERNELCocoaView
-METACLASS_$_MAutoPitchKERNELCocoaView
-MeldaProduction
-_OBJC_CLASS_$_MAutoPitchKERNELCocoaView
-_OBJC_METACLASS_$_MAutoPitchKERNELCocoaView
-__OBJC_$_INSTANCE_METHODS_MAutoPitchKERNELCocoaView
-__OBJC_CLASS_PROTOCOLS_$_MAutoPitchKERNELCocoaView
-__OBJC_CLASS_RO_$_MAutoPitchKERNELCocoaView
-__OBJC_METACLASS_RO_$_MAutoPitchKERNELCocoaView
-__ZNKSt3__110__function6__funcIPFNS_10unique_ptrIN3nam11ModelConfigENS_14default_deleteIS4_EEEERKN8nlohmann10basic_jsonINS_3mapENS_6vectorENS_12basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEEEbxydSF_NS8_14adl_serializerEEEdENSF_ISN_EESM_E7__cloneEPNS0_6__baseISM_EE
-__ZNKSt3__110__function6__funcIPFNS_10unique_ptrIN3nam11ModelConfigENS_14default_deleteIS4_EEEERKN8nlohmann10basic_jsonINS_3mapENS_6vectorENS_12basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEEEbxydSF_NS8_14adl_serializerEEEdENSF_ISN_EESM_E7__cloneEv
-__ZNSt3__110__function6__funcIPFNS_10unique_ptrIN3nam11ModelConfigENS_14default_deleteIS4_EEEERKN8nlohmann10basic_jsonINS_3mapENS_6vectorENS_12basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEEEbxydSF_NS8_14adl_serializerEEEdENSF_ISN_EESM_E18destroy_deallocateEv
-__ZNSt3__110__function6__funcIPFNS_10unique_ptrIN3nam11ModelConfigENS_14default_deleteIS4_EEEERKN8nlohmann10basic_jsonINS_3mapENS_6vectorENS_12basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEEEbxydSF_NS8_14adl_serializerEEEdENSF_ISN_EESM_E7destroyEv
-__ZNSt3__110__function6__funcIPFNS_10unique_ptrIN3nam11ModelConfigENS_14default_deleteIS4_EEEERKN8nlohmann10basic_jsonINS_3mapENS_6vectorENS_12basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEEEbxydSF_NS8_14adl_serializerEEEdENSF_ISN_EESM_ED0Ev
-__ZNSt3__110__function6__funcIPFNS_10unique_ptrIN3nam11ModelConfigENS_14default_deleteIS4_EEEERKN8nlohmann10basic_jsonINS_3mapENS_6vectorENS_12basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEEEbxydSF_NS8_14adl_serializerEEEdENSF_ISN_EESM_ED1Ev
-__ZNSt3__110__function6__funcIPFNS_10unique_ptrIN3nam11ModelConfigENS_14default_deleteIS4_EEEERKN8nlohmann10basic_jsonINS_3mapENS_6vectorENS_12basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEEEbxydSF_NS8_14adl_serializerEEEdENSF_ISN_EESM_EclESL_Od
-__ZTVNSt3__110__function6__funcIPFNS_10unique_ptrIN3nam11ModelConfigENS_14default_deleteIS4_EEEERKN8nlohmann10basic_jsonINS_3mapENS_6vectorENS_12basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEEEbxydSF_NS8_14adl_serializerEEEdENSF_ISN_EESM_EE
-com.meldaproduction.MAutoPitch
-http://www.meldaproduction.com
-info@meldaproduction.com
-##### /tmp/engine
-/tmp/engine:
-	/Library/Application Support/MeldaProduction/LIB/libMeldaProductionAudioPluginKernelV11.dylib (compatibility version 0.0.0, current version 0.0.0)
-	/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1356.0.0)
-	/System/Library/Frameworks/Carbon.framework/Versions/A/Carbon (compatibility version 2.0.0, current version 170.0.0)
-	/System/Library/Frameworks/Cocoa.framework/Versions/A/Cocoa (compatibility version 1.0.0, current version 24.0.0)
-	/System/Library/Frameworks/AudioUnit.framework/Versions/A/AudioUnit (compatibility version 1.0.0, current version 1.0.0)
-	/System/Library/Frameworks/CoreAudio.framework/Versions/A/CoreAudio (compatibility version 1.0.0, current version 1.0.0)
-	/System/Library/Frameworks/CoreMIDI.framework/Versions/A/CoreMIDI (compatibility version 1.0.0, current version 69.0.0)
-	/System/Library/Frameworks/CoreServices.framework/Versions/A/CoreServices (compatibility version 1.0.0, current version 1226.0.0)
-	/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation (compatibility version 150.0.0, current version 4201.0.0)
-	/System/Library/Frameworks/AudioToolbox.framework/Versions/A/AudioToolbox (compatibility version 1.0.0, current version 1000.0.0)
-	/System/Library/Frameworks/IOKit.framework/Versions/A/IOKit (compatibility version 1.0.0, current version 275.0.0)
-	/System/Library/Frameworks/Security.framework/Versions/A/Security (compatibility version 1.0.0, current version 61901.60.40)
-	/System/Library/Frameworks/OpenGL.framework/Versions/A/OpenGL (compatibility version 1.0.0, current version 1.0.0)
-	/System/Library/Frameworks/Accelerate.framework/Versions/A/Accelerate (compatibility version 1.0.0, current version 4.0.0)
-	/System/Library/Frameworks/AppKit.framework/Versions/C/AppKit (compatibility version 45.0.0, current version 2685.30.107)
-	/System/Library/Frameworks/Foundation.framework/Versions/C/Foundation (compatibility version 300.0.0, current version 4201.0.0)
-	/System/Library/Frameworks/SystemConfiguration.framework/Versions/A/SystemConfiguration (compatibility version 1.0.0, current version 1385.60.3)
-	/usr/lib/libc++.1.dylib (compatibility version 1.0.0, current version 2000.67.0)
-	/System/Library/Frameworks/ApplicationServices.framework/Versions/A/ApplicationServices (compatibility version 1.0.0, current version 66.0.0)
-	/System/Library/Frameworks/CoreGraphics.framework/Versions/A/CoreGraphics (compatibility version 64.0.0, current version 1965.2.3)
-	/usr/lib/libobjc.A.dylib (compatibility version 1.0.0, current version 228.0.0)
-imports: 730
-_CFBundleCopyBundleURL _CFBundleGetIdentifier _CFBundleGetMainBundle _FSCreateDirectoryUnicode _IORegistryEntryCreateCFProperty _IOServiceGetMatchingService _IOServiceMatching _NSHomeDirectory _OBJC_CLASS_$_NSBundle _SecStaticCodeCheckValidity _SecStaticCodeCreateWithPath _dlopen _dlsym _mmap _mprotect _sysctl _sysctlbyname _vm_allocate _vm_deallocate 
-exports:
-0000000002454b68 T _ACCESS_DESCRIPTION_free
-0000000002454b38 T _ACCESS_DESCRIPTION_it
-0000000002454b5c T _ACCESS_DESCRIPTION_new
-0000000000020314 T _ACFCanUnloadNow
-00000000000202ec T _ACFGetClassFactory
-000000000002038c T _ACFGetSDKVersion
-00000000000202c4 T _ACFRegisterComponent
-000000000002029c T _ACFRegisterPlugin
-0000000000020364 T _ACFShutdown
-000000000002033c T _ACFStartup
-000000000244d564 T _ADMISSIONS_free
-000000000244db3c T _ADMISSIONS_get0_admissionAuthority
-000000000244db70 T _ADMISSIONS_get0_namingAuthority
-000000000244dbac T _ADMISSIONS_get0_professionInfos
-000000000244d4c8 T _ADMISSIONS_it
-000000000244d558 T _ADMISSIONS_new
-000000000244db44 T _ADMISSIONS_set0_admissionAuthority
-000000000244db78 T _ADMISSIONS_set0_namingAuthority
-000000000244dbb4 T _ADMISSIONS_set0_professionInfos
-000000000244d594 T _ADMISSION_SYNTAX_free
-000000000244dacc T _ADMISSION_SYNTAX_get0_admissionAuthority
-000000000244db00 T _ADMISSION_SYNTAX_get0_contentsOfAdmissions
-000000000244d4d4 T _ADMISSION_SYNTAX_it
-000000000244d588 T _ADMISSION_SYNTAX_new
-000000000244dad4 T _ADMISSION_SYNTAX_set0_admissionAuthority
-000000000244db08 T _ADMISSION_SYNTAX_set0_contentsOfAdmissions
-0000000002293204 T _AES_bi_ige_encrypt
-000000000229203c T _AES_cbc_encrypt
-0000000002292058 T _AES_cfb128_encrypt
-0000000002292064 T _AES_cfb1_encrypt
-LLVM ERROR: IO failure on output stream: Broken pipe
-strings:
- (100.0%)</b>, -2.00 -> <b>- (-200.0%)</b>... <p><value>frequency</value> : e.g. 66.00 -> <b>66.00 Hz</b>, 2345.00 -> <b>2345 Hz</b>, 12100.00 -> <b>12.1 kHz</b>... <p><value>note</value> : converts frequency into nearest MIDI note name, e.g. 66.00 -> <b>C2</b>, 440.00 -> <b>A4</b>... <p><value>cents</value> : converts frequency deviation from nearest MIDI note, e.g. 66.00 -> <b>+16 cents</b>, 440.00 -> <b>0 cents</b>... <p><value>noteandcents</value> : converts frequency into nearest MIDI note name and the deviation, e.g. 66.00 -> <b>C2 (+16 cents)</b>, 440.00 -> <b>A4 (0 cents)</b>... <p><value>ranges(x_0,x_1,...x_n; "{e1;d1}l1", "{e2;d2}l2",...,"{en;dn}ln")</value> : finds the interval [x_(i-1),x_i) containing the value of the expression, substitutes this value as "x" into "{ei;di}li}" and renders the result...  <p><p>  Here is the list of variables available for each expression: <p><p><value>x</value> = the multiparameter value in 0..1 <p><value>sr</value> = current sampling rate <p><value>mp{i}</value> = value of a multiparameter, e.g. mp1 for the first multiparameter. <p><value>p{i}</value> = value of a parameter attached to this multiparameter, e.g. p1 for the first parameter.  	Note that this includes disabled parameters, which provides a handy way to use any value from the plugins,  	even if it is not supposed to be controlled by this MP - map it and disable it, then use the p{i} variable to use in the expression. <p><p>  Functions and features of the expressions are available below. Now let's see a few examples: <p><example>Test: {x}</example> - 0.1234 -> <b>Test: 0.12</b> <p><example>{x} ({x*100;0}%)</example> - 0.1234 -> <b>0.12 (12%)</b> <p><example>{x} ({x;percents})</example> - 0.1234 -> <b>0.12 (12%)</b> <p><example>{ffrom01(x);frequency}</example> - 0.1234 -> <b>46.91 Hz</b>, 0.00 -> <b>20.0 Hz</b>, 1.00 -> <b>20 kHz</b> <p><example>{ffrom01(x);frequency} - {ffrom01(x);noteandcents}</example> - 0.1234 -> <b>46.91 Hz - F#1 (+24 cents)</b> <p><example>{todb(sqr(x));4} dB</example> - 0.00 -> <b>-200.0000 dB</b>, 0.50 -> <b>-12.0412 dB</b>. "sqr" is used to mimic the transformation used in pretty much every Volume parameter in MeldaProduction plugins. <p><example>{sqr(x);volume}</example> - 0.00 -> <b>silence</b>, 0.50 -> <b>-12.0412 dB</b> <p><example>{2*x - 1;panorama}</example> - 0.00 -> <b>100% left</b>, 0.50 -> <b>center</b>, 1.00 -> <b>100% right</b> <p><example>{100*(2*x - 1);ranges(-100,-0.1,0.1,100;"{abs(x);0} L", "C", "{x;0} R"}</example> - 0.00 -> <b>100% L</b>, 0.50 -> <b>C</b>, 1.00 -> <b>100% R</b> <p><p>{{{F_Expressions}}}
-%s.dylib
-) must match kernel_sizes size (
--[MeldaProductionAudioPluginKernelV11CocoaView description]
--[MeldaProductionAudioPluginKernelV11CocoaView init]
--[MeldaProductionAudioPluginKernelV11CocoaView interfaceVersion]
--[MeldaProductionAudioPluginKernelV11CocoaView uiViewForAudioUnit:withSize:]
--[MeldaProductionAudioPluginKernelV11OpenGLLayer .cxx_construct]
--[MeldaProductionAudioPluginKernelV11OpenGLLayer canDrawInOpenGLContext:pixelFormat:forLayerTime:displayTime:]
--[MeldaProductionAudioPluginKernelV11OpenGLLayer drawInOpenGLContext:pixelFormat:forLayerTime:displayTime:]
--[MeldaProductionAudioPluginKernelV11OpenGLLayer init]
--[MeldaProductionAudioPluginKernelV11OpenGLLayer openGLContextForPixelFormat:]
--[MeldaProductionAudioPluginKernelV11OpenGLLayer openGLPixelFormatForDisplayMask:]
--[MeldaProductionAudioPluginKernelV11View .cxx_construct]
--[MeldaProductionAudioPluginKernelV11View PrepareChangeStyle]
--[MeldaProductionAudioPluginKernelV11View acceptsFirstMouse:]
--[MeldaProductionAudioPluginKernelV11View acceptsFirstResponder]
--[MeldaProductionAudioPluginKernelV11View applyDeferredFrameSize]
--[MeldaProductionAudioPluginKernelV11View becomeFirstResponder]
--[MeldaProductionAudioPluginKernelV11View dealloc]
--[MeldaProductionAudioPluginKernelV11View destroy]
--[MeldaProductionAudioPluginKernelV11View draggingEnded:]
--[MeldaProductionAudioPluginKernelV11View draggingEntered:]
--[MeldaProductionAudioPluginKernelV11View drawRect:]
--[MeldaProductionAudioPluginKernelV11View getMouseXY:]
--[MeldaProductionAudioPluginKernelV11View getOpenGL]
--[MeldaProductionAudioPluginKernelV11View initWithMControl:WindowSystem:]
--[MeldaProductionAudioPluginKernelV11View init]
--[MeldaProductionAudioPluginKernelV11View insertText:]
--[MeldaProductionAudioPluginKernelV11View isFlipped]
--[MeldaProductionAudioPluginKernelV11View isGPU]
--[MeldaProductionAudioPluginKernelV11View isOpaque]
--[MeldaProductionAudioPluginKernelV11View keyDown:]
--[MeldaProductionAudioPluginKernelV11View keyUp:]
--[MeldaProductionAudioPluginKernelV11View makeBackingLayer]
--[MeldaProductionAudioPluginKernelV11View mouseDown:]
--[MeldaProductionAudioPluginKernelV11View mouseDragged:]
--[MeldaProductionAudioPluginKernelV11View mouseEntered:]
--[MeldaProductionAudioPluginKernelV11View mouseExited:]
--[MeldaProductionAudioPluginKernelV11View mouseMoved:]
--[MeldaProductionAudioPluginKernelV11View mouseUp:]
--[MeldaProductionAudioPluginKernelV11View otherMouseDown:]
--[MeldaProductionAudioPluginKernelV11View otherMouseDragged:]
--[MeldaProductionAudioPluginKernelV11View otherMouseUp:]
--[MeldaProductionAudioPluginKernelV11View performDragOperation:]
--[MeldaProductionAudioPluginKernelV11View performDragOperation:].cold.1
--[MeldaProductionAudioPluginKernelV11View performDragOperation:].cold.2
--[MeldaProductionAudioPluginKernelV11View performDragOperation:].cold.3
--[MeldaProductionAudioPluginKernelV11View prepareForDragOperation:]
--[MeldaProductionAudioPluginKernelV11View processKeyEvent::]
--[MeldaProductionAudioPluginKernelV11View processMouseEvent:::]
--[MeldaProductionAudioPluginKernelV11View removeFromSuperview]
--[MeldaProductionAudioPluginKernelV11View resetCursorRects]
--[MeldaProductionAudioPluginKernelV11View rightMouseDown:]
--[MeldaProductionAudioPluginKernelV11View rightMouseDragged:]
--[MeldaProductionAudioPluginKernelV11View rightMouseUp:]
--[MeldaProductionAudioPluginKernelV11View scale]
--[MeldaProductionAudioPluginKernelV11View scrollWheel:]
--[MeldaProductionAudioPluginKernelV11View setCursor:]
--[MeldaProductionAudioPluginKernelV11View setFrame:]
-sort: write failed: 'standard output': Broken pipe
+== PKG/GLOBAL/GLOBAL_18.00.00.pkgm 163566190
+unpacked 207439878 left 28 start b'\x00\x00\x00\x00\x0e\x03\x00\x00\x80\x90\x04\x00x\xda\x8d\x98\xdbJ[A\x14\x86\xef}\n\xc9}\xeb:\xcc\xac\x03\x18\xc5\x03\xa5\xd7\xa5o`c\x11Z\x05\xa3\xa5\xf4\xe9'
+0 names; first: []
+style files: []
+mentions of Onyx.mstyle18: 0
+== PKG/GLOBAL/GLOBAL_18.00.00.pkgm.md5 5351
+== PKG/GLOBAL_BYPLUGIN/GLOBAL_BYPLUGIN_17.06.00.pkgm 23579488
+unpacked 23631738 left 28 start b'\x00MBXXpresets\x00AMinX\x00s640\x00AMinY\x00s640\x00Xpreset\x00Acomp'
+0 names; first: []
+style files: []
+mentions of Onyx.mstyle18: 0
+== PKG/GLOBAL_BYPLUGIN/GLOBAL_BYPLUGIN_17.06.00.pkgm.md5 828
+== PKG/GLOBAL_BYPLUGINFOLDER/GLOBAL_MAutoDynamicEq/GLOBAL_BYPLUGINFOLDER_GLOBAL_MAutoDynamicEq_17.00.00.pkgm 2497829
+unpacked 2609367 left 28 start b'x\xda\xc5Y\xcbr\xa38\x14\xd5\xa7\xe4\x03\xa8X\x12\x02\xa4%$\xedN\xd7L\xca5\x9d\xea\xaal\xd5 \xdbt\xb0\xf0 1\xe9\xccb\xbe}\n\x08/\x87`'
+0 names; first: []
+style files: []
+mentions of Onyx.mstyle18: 0
+== PKG/GLOBAL_BYPLUGINFOLDER/GLOBAL_MAutoDynamicEq/GLOBAL_BYPLUGINFOLDER_GLOBAL_MAutoDynamicEq_17.00.00.pkgm.md5 147
+== PKG/GLOBAL_BYPLUGINFOLDER/GLOBAL_MAutopanMB/GLOBAL_BYPLUGINFOLDER_GLOBAL_MAutopanMB_17.00.00.pkgm 1703372
+unpacked 1756856 left 28 start b'x\xda\xedX\xcbr\xe28\x14\xd5\xa7\xb0\x9c\xa9\xf2\x10\xeba\xd9TV\x82\xc0$\xd5\x0f\xd2!T2\xb3\x13\xb6\xb05m$\xca\x12M2\x8b\xf9\xf6.\x1b\x0c6'
+0 names; first: []
+style files: []
+mentions of Onyx.mstyle18: 0
+== PKG/GLOBAL_BYPLUGINFOLDER/GLOBAL_MAutopanMB/GLOBAL_BYPLUGINFOLDER_GLOBAL_MAutopanMB_17.00.00.pkgm.md5 113
+== PKG/GLOBAL_BYPLUGINFOLDER/GLOBAL_MChorusMB/GLOBAL_BYPLUGINFOLDER_GLOBAL_MChorusMB_17.00.00.pkgm 2340776
+unpacked 2383462 left 28 start b'x\xda\xd5\x97Qs\xda8\x10\xc7\xf7\xa3\xf0\x01tA\x96e\xd9~T\xc0\xb9\xe4\xa1M\x87\xd0\x86>*\xb6\xc0\xbe:\x16\xa3\x15!\xbd\x87\xfb\xec\x1d\xdb\x98\x98$'
+0 names; first: []
+style files: []
+mentions of Onyx.mstyle18: 0
+== PKG/GLOBAL_BYPLUGINFOLDER/GLOBAL_MChorusMB/GLOBAL_BYPLUGINFOLDER_GLOBAL_MChorusMB_17.00.00.pkgm.md5 147
+== PKG/GLOBAL_BYPLUGINFOLDER/GLOBAL_MCombMB/GLOBAL_BYPLUGINFOLDER_GLOBAL_MCombMB_17.00.00.pkgm 931387
+unpacked 952336 left 28 start b'x\xda\xd5WMs\xe4&\x10\xe5\xa7\xe8\x94J\xaa\xb46 F\xc2G\xe6+\xeb\x8a\x9dM\xf9\xa3\xd692\x12\x96\x88eP\xa9\x91\xc7\xce!\xbf=%4\x1ai'
+0 names; first: []
+style files: []
+mentions of Onyx.mstyle18: 0
+== PKG/GLOBAL_BYPLUGINFOLDER/GLOBAL_MCombMB/GLOBAL_BYPLUGINFOLDER_GLOBAL_MCombMB_17.00.00.pkgm.md5 78
+== PKG/GLOBAL_BYPLUGINFOLDER/GLOBAL_MConvolutionMB/GLOBAL_BYPLUGINFOLDER_GLOBAL_MConvolutionMB_17.00.00.pkgm 8457059
+unpacked 8690865 left 28 start b'x\xda\xddY\xdbr\xa38\x10\xd5\xa7\xf8\x03T\x89\xd4\x08!\x1eql\xcf\xa4*\xb7u\x9c\x9a\xcc\xa3\x02\xb2\xcd\x86\x80\x0b\xc9If\x1f\xf6\xdb\xa7\x80\x10\xc0\x8eo'
+0 names; first: []
+style files: []
+mentions of Onyx.mstyle18: 0
+== PKG/GLOBAL_BYPLUGINFOLDER/GLOBAL_MConvolutionMB/GLOBAL_BYPLUGINFOLDER_GLOBAL_MConvolutionMB_17.00.00.pkgm.md5 351
+== PKG/GLOBAL_BYPLUGINFOLDER/GLOBAL_MDelayMB/GLOBAL_BYPLUGINFOLDER_GLOBAL_MDelayMB_17.00.00.pkgm 1903443
+unpacked 2052479 left 28 start b"x\xda\xe5\x9c[s\xda8\x18\x86\xf5S\xf8\x01\x9eF'\x9f.Mb\xdaLO\xd9@g\xd3\xab\x8c1\x8a\xf1b,\xc6\x12M\x9a\x8b\xfd\xed;2\x87\x18\x1a\xb4"
+0 names; first: []
+style files: []
+mentions of Onyx.mstyle18: 0
+== PKG/GLOBAL_BYPLUGINFOLDER/GLOBAL_MDelayMB/GLOBAL_BYPLUGINFOLDER_GLOBAL_MDelayMB_17.00.00.pkgm.md5 113
+== PKG/GLOBAL_BYPLUGINFOLDER/GLOBAL_MDistortionMB/GLOBAL_BYPLUGINFOLDER_GLOBAL_MDistortionMB_17.00.00.pkgm 4141588
+unpacked 4401549 left 28 start b'x\xda\xdd\x98Qs\xa36\x10\xc7\xf5Q\xf8\x004\x06!\xb0x\x94\x1d|\xc9L\xee\xdc\xda\xb9\xd6}\x94A\x06\xb5X\xf2Hr\x9c\xdcC?{G\xd8`\xf0\xc5'
+0 names; first: []
+style files: []
+mentions of Onyx.mstyle18: 0
+== PKG/GLOBAL_BYPLUGINFOLDER/GLOBAL_MDistortionMB/GLOBAL_BYPLUGINFOLDER_GLOBAL_MDistortionMB_17.00.00.pkgm.md5 181
+== PKG/GLOBAL_BYPLUGINFOLDER/GLOBAL_MDrumEnhancer/GLOBAL_BYPLUGINFOLDER_GLOBAL_MDrumEnhancer_17.00.00.pkgm 1700770
+unpacked 2196680 left 28 start b'\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x10\x00\x00\x00\x10\x08\x06\x00\x00\x00\x1f\xf3\xffa\x00\x00\x00\x19tEXtSoftwar'
+0 names; first: []
+style files: []
+mentions of Onyx.mstyle18: 0
+== PKG/GLOBAL_BYPLUGINFOLDER/GLOBAL_MDrumEnhancer/GLOBAL_BYPLUGINFOLDER_GLOBAL_MDrumEnhancer_17.00.00.pkgm.md5 113
+== PKG/GLOBAL_BYPLUGINFOLDER/GLOBAL_MDrumStrip/GLOBAL_BYPLUGINFOLDER_GLOBAL_MDrumStrip_17.00.00.pkgm 2082913
+unpacked 2217288 left 28 start b'x\xda\xe5]\xd9r\xe3\xc6\x15\xc58\xb1S\xb1\x1dguV\'V"\'qF\x90\xa7\xb15\x00+\xce\x0cH\x82\xcb\x88\x9bHJ\xa2h\xbb\xc6 \x01\x92\x10A'
+0 names; first: []
+style files: []
+mentions of Onyx.mstyle18: 0
+== PKG/GLOBAL_BYPLUGINFOLDER/GLOBAL_MDrumStrip/GLOBAL_BYPLUGINFOLDER_GLOBAL_MDrumStrip_17.00.00.pkgm.md5 113
+== PKG/GLOBAL_BYPLUGINFOLDER/GLOBAL_MDynamics/GLOBAL_BYPLUGINFOLDER_GLOBAL_MDynamics_17.00.00.pkgm 2551861
+unpacked 2648209 left 28 start b'x\xda\xcdV\xc1r\xda0\x10\xd5\xa7\xe4\x03\x94"\xc9\xb2,\x8e2\x81Ng\x9aI\x07\x92\x19\xae\xaa\xad\x80\x1a\xc7b\xbc\xa2$=\xf4\xdb;\x16\x18\x9c\x86P\x02'
+0 names; first: []
+style files: []
+mentions of Onyx.mstyle18: 0
+== PKG/GLOBAL_BYPLUGINFOLDER/GLOBAL_MDynamics/GLOBAL_BYPLUGINFOLDER_GLOBAL_MDynamics_17.00.00.pkgm.md5 147
+== PKG/GLOBAL_BYPLUGINFOLDER/GLOBAL_MDynamicsMB/GLOBAL_BYPLUGINFOLDER_GLOBAL_MDynamicsMB_17.08.00.pkgm 1832140
+unpacked 1887909 left 28 start b'x\xda\xed\x98\xdbn\xe36\x10\x86\'=\\t\xafzX\xb4\xe8\x01\xad\x1f@m(YV\xa4^\xec\x86\xf6:\xc1\x02\x9bzaa\x8b\xdcr%\xda"\xc2\x90\x06'
+0 names; first: []
+style files: []
+mentions of Onyx.mstyle18: 0
+== PKG/GLOBAL_BYPLUGINFOLDER/GLOBAL_MDynamicsMB/GLOBAL_BYPLUGINFOLDER_GLOBAL_MDynamicsMB_17.08.00.pkgm.md5 113
+== PKG/GLOBAL_BYPLUGINFOLDER/GLOBAL_MFilter/GLOBAL_BYPLUGINFOLDER_GLOBAL_MFilter_17.00.00.pkgm 2895469
+unpacked 2957623 left 28 start b'x\xda\xd5\x97Qo\xda0\x10\xc7\xfdQ\xf2\x01\xac\xd6v\x1c\x13\x1e\r\x85\x0e\xa9-\x13\xa5Z\xf7h\x12\x93xum\x14\x9b\xd1\xeea\x9f}JB\x80\xb0\x16\xb5'
+0 names; first: []
+style files: []
+mentions of Onyx.mstyle18: 0
+== PKG/GLOBAL_BYPLUGINFOLDER/GLOBAL_MFilter/GLOBAL_BYPLUGINFOLDER_GLOBAL_MFilter_17.00.00.pkgm.md5 147
+== PKG/GLOBAL_BYPLUGINFOLDER/GLOBAL_MFlangerMB/GLOBAL_BYPLUGINFOLDER_GLOBAL_MFlangerMB_17.00.00.pkgm 3285578
+unpacked 3339049 left 28 start b'x\xda\xe5X\xcdR\xe38\x10\xd6\xa3\xe4\x01< \xc9\xb6,\x1f\x95\x90\x005\xc30\x15\xa0`O\x94b+\xb1\x16#\xa5,\x850\x1c\xf6\xd9\xb7l\xc7\xb1\x02\xe1'
+0 names; first: []
+style files: []
+mentions of Onyx.mstyle18: 0
+== PKG/GLOBAL_BYPLUGINFOLDER/GLOBAL_MFlangerMB/GLOBAL_BYPLUGINFOLDER_GLOBAL_MFlangerMB_17.00.00.pkgm.md5 181
+== PKG/GLOBAL_BYPLUGINFOLDER/GLOBAL_MFreqShifterMB/GLOBAL_BYPLUGINFOLDER_GLOBAL_MFreqShifterMB_17.00.00.pkgm 3069292
+unpacked 3224880 left 28 start b'x\xda\xdd\x96]o\x9b0\x14\x86\xcfO\xe9\x0f\xb0V0\xd8\xc0\xa5\xf3\xb5E\xd3\xd6\xa9M\xd5\xee\xd2\x01\x07\xac\x12\x1c\xd9N\xd3\xeeb\xbf}\xc2@B\xda&k'
+0 names; first: []
+style files: []
+mentions of Onyx.mstyle18: 0
+== PKG/GLOBAL_BYPLUGINFOLDER/GLOBAL_MFreqShifterMB/GLOBAL_BYPLUGINFOLDER_GLOBAL_MFreqShifterMB_17.00.00.pkgm.md5 147
+== PKG/GLOBAL_BYPLUGINFOLDER/GLOBAL_MGranularMB/GLOBAL_BYPLUGINFOLDER_GLOBAL_MGranularMB_17.00.00.pkgm 3000345
+unpacked 3091337 left 28 start b'x\xda\xd5\x99]s\x9b8\x14\x86\xf5S\xf8\x014\xd6\x17B\x0cW\xc4\x1f\x8dg6v\xc6q\xa6\xee\xde\x11\x90m6\x14<HN\xda\xbd\xd8\xdf\xbe\x83(6J'
+0 names; first: []
+style files: []
+mentions of Onyx.mstyle18: 0
+== PKG/GLOBAL_BYPLUGINFOLDER/GLOBAL_MGranularMB/GLOBAL_BYPLUGINFOLDER_GLOBAL_MGranularMB_17.00.00.pkgm.md5 147
+== PKG/GLOBAL_BYPLUGINFOLDER/GLOBAL_MHarmonizerMB/GLOBAL_BYPLUGINFOLDER_GLOBAL_MHarmonizerMB_17.00.00.pkgm 1357597
+unpacked 1431187 left 28 start b'x\xda\xdd\x98\xdbr\x9b0\x10\x86\xf5(~\x00\x9aH\xe2`\x98^\xc9\x187\x99\xa6q\xc6v&\xe9\xa5\x022\xd0\x10\x89\x91\xe4\x1cz\xd1g\xef\x00\x06\x83]h'
+0 names; first: []
+style files: []
+mentions of Onyx.mstyle18: 0
+== PKG/GLOBAL_BYPLUGINFOLDER/GLOBAL_MHarmonizerMB/GLOBAL_BYPLUGINFOLDER_GLOBAL_MHarmonizerMB_17.00.00.pkgm.md5 113
+== PKG/GLOBAL_BYPLUGINFOLDER/GLOBAL_MLimiterMB/GLOBAL_BYPLUGINFOLDER_GLOBAL_MLimiterMB_17.00.00.pkgm 311121
+unpacked 319917 left 28 start b'x\xda\xddYKS\xb3H\x14\xed\x9f\x92\xe5L\x15\x89\xf4\x83We\xd5IPSj2E\xd0q\xdb\x9260AH\xd1\x1d\xa3.\xbe\xdf>\x05\x18\x021\x0fq'
+0 names; first: []
+style files: []
+mentions of Onyx.mstyle18: 0
+== PKG/GLOBAL_BYPLUGINFOLDER/GLOBAL_MLimiterMB/GLOBAL_BYPLUGINFOLDER_GLOBAL_MLimiterMB_17.00.00.pkgm.md5 78
+== PKG/GLOBAL_BYPLUGINFOLDER/GLOBAL_MLimiterX/GLOBAL_BYPLUGINFOLDER_GLOBAL_MLimiterX_17.00.00.pkgm 182632
+unpacked 185305 left 28 start b'x\xda\xc5\x96\xdbn\xe20\x10\x86\xfd(<@J\xe3$\x04P\xaf\x0c\x84\x16\xf5\xc0\n\xe8\x8a[\xe3\x98\xc4\x8bkG\x1es\xe8^\xec\xb3\xaf\x92\x10Hi\x91X'
+0 names; first: []
+style files: []
+mentions of Onyx.mstyle18: 0
+== PKG/GLOBAL_BYPLUGINFOLDER/GLOBAL_MLimiterX/GLOBAL_BYPLUGINFOLDER_GLOBAL_MLimiterX_17.00.00.pkgm.md5 78
+== PKG/GLOBAL_BYPLUGINFOLDER/GLOBAL_MMetronome/GLOBAL_BYPLUGINFOLDER_GLOBAL_MMetronome_17.00.00.pkgm 243534
+unpacked 245003 left 28 start b'fLaC\x00\x00\x00"\x10\x00\x10\x00\x00\x053\x00\x1b)\x0b\xb8\x02\xf0\x00\x007\xf8\xa1)#\xdd\xf4\xd4:\x0b\xb3X^4*\x85\xeb]\x04\x00\x00( \x00'
+0 names; first: []
+style files: []
+mentions of Onyx.mstyle18: 0
+== PKG/GLOBAL_BYPLUGINFOLDER/GLOBAL_MMetronome/GLOBAL_BYPLUGINFOLDER_GLOBAL_MMetronome_17.00.00.pkgm.md5 78
+== PKG/GLOBAL_BYPLUGINFOLDER/GLOBAL_MMicSim/GLOBAL_BYPLUGINFOLDER_GLOBAL_MMicSim_17.08.00.pkgm 16002938
+unpacked 16439781 left 28 start b'x\xda\x00\x0c@\xf3\xbf\x00MBXXAnalysis\x00ADefined\x001\x01X0\x00XSpectrum\x00Vz9'
+0 names; first: []
+style files: []
+mentions of Onyx.mstyle18: 0
+== PKG/GLOBAL_BYPLUGINFOLDER/GLOBAL_MMicSim/GLOBAL_BYPLUGINFOLDER_GLOBAL_MMicSim_17.08.00.pkgm.md5 590
+== PKG/GLOBAL_BYPLUGINFOLDER/GLOBAL_MMorph/GLOBAL_BYPLUGINFOLDER_GLOBAL_MMorph_17.00.00.pkgm 337941
+unpacked 349900 left 28 start b'x\xda\xcdV\xddn\xa38\x14\xf6\xa3\xe4\x01\xd8\xd6\x18\x02\xe4\xd2\xf9\xeb\x8c\xb4\xd3\xae2\xa9\xd4\xb94\xe0\x80\xb7\x8e\x8dl\xd3\xa4{\xb1\xcf\xbe\xb2\t\xc1\xa4\xc9h'
+0 names; first: []
+style files: []
+mentions of Onyx.mstyle18: 0
+== PKG/GLOBAL_BYPLUGINFOLDER/GLOBAL_MMorph/GLOBAL_BYPLUGINFOLDER_GLOBAL_MMorph_17.00.00.pkgm.md5 78
+== PKG/GLOBAL_BYPLUGINFOLDER/GLOBAL_MPhaserMB/GLOBAL_BYPLUGINFOLDER_GLOBAL_MPhaserMB_17.00.00.pkgm 2503507
+unpacked 2587239 left 28 start b'x\xda\xedW\xd9V\xe38\x10\xd5\xa7\xe4\x034\xa0\xcd\xb2\xf3\xe8l3\x9c\x99\x86\x1e\x96\x03<\n[\xb15q\xac\x1cK!\xd0\x0f\xf3\xeds\xbc\xc5\x0e\x10\x13h'
+0 names; first: []
+style files: []
+mentions of Onyx.mstyle18: 0
+== PKG/GLOBAL_BYPLUGINFOLDER/GLOBAL_MPhaserMB/GLOBAL_BYPLUGINFOLDER_GLOBAL_MPhaserMB_17.00.00.pkgm.md5 147
+== PKG/GLOBAL_BYPLUGINFOLDER/GLOBAL_MRatioMB/GLOBAL_BYPLUGINFOLDER_GLOBAL_MRatioMB_17.00.00.pkgm 1113736
+unpacked 1159846 left 28 start b'x\xda\xedY]s\xe26\x14\xd5O\xe1\x07x7\x92,\x0b\xf3\xa8\x10\xc82\x93,\x99@\x9a\xf4Q\xd8\xc2\xf6\xd4\xb12\x92\xc8G\x1f\xfa\xdb;\xb21\x88l`'
+0 names; first: []
+style files: []
+mentions of Onyx.mstyle18: 0
+== PKG/GLOBAL_BYPLUGINFOLDER/GLOBAL_MRatioMB/GLOBAL_BYPLUGINFOLDER_GLOBAL_MRatioMB_17.00.00.pkgm.md5 113
+== PKG/GLOBAL_BYPLUGINFOLDER/GLOBAL_MRingModulatorMB/GLOBAL_BYPLUGINFOLDER_GLOBAL_MRingModulatorMB_17.00.00.pkgm 1775126
+unpacked 1884037 left 28 start b"x\xda\xd5\x96\xcdr\x9b0\x10\xc7\xf7Q\xf2\x00\x9a\x18}\x00\xe2\xa8\xd8\xb8\xc9!u\xea\xc6\x13\xe7(\x83\x82i\t\xf2 9\x1f=\xf4\xd9;@\xc0&\xa9]'"
+0 names; first: []
+style files: []
+mentions of Onyx.mstyle18: 0
+== PKG/GLOBAL_BYPLUGINFOLDER/GLOBAL_MRingModulatorMB/GLOBAL_BYPLUGINFOLDER_GLOBAL_MRingModulatorMB_17.00.00.pkgm.md5 113
+== PKG/GLOBAL_BYPLUGINFOLDER/GLOBAL_MRotary/GLOBAL_BYPLUGINFOLDER_GLOBAL_MRotary_17.00.00.pkgm 1938113
+unpacked 1970008 left 28 start b'x\xda\xd5X\xd1R\xdb8\x14\xd5\xa7\xe4\x03\xbc \xcb\xb2$?\x8a\x10\xdaL\x81t\x02\xb4\xec\x13\xa38J\xac\xadce,\x85@\x1f\xf6\xdbwd\xc7\xb1\x1d\x12'
+0 names; first: []
+style files: []
+mentions of Onyx.mstyle18: 0
+== PKG/GLOBAL_BYPLUGINFOLDER/GLOBAL_MRotary/GLOBAL_BYPLUGINFOLDER_GLOBAL_MRotary_17.00.00.pkgm.md5 113
+== PKG/GLOBAL_BYPLUGINFOLDER/GLOBAL_MSaturatorMB/GLOBAL_BYPLUGINFOLDER_GLOBAL_MSaturatorMB_17.00.00.pkgm 662831
+unpacked 701995 left 28 start b'x\xda\xedX]s\xdb(\x14\xe5\xa7\xe4\x07\xb0\x0e\x9f\x12z\x94\xbfv2\x93\xd4\x1d;\xeef\x1f\xb1Ll6Xx\x04\xa9\x9b}\xd8\xdf\xdeA\xb2d\xc9\x8d;'
+0 names; first: []
+style files: []
+mentions of Onyx.mstyle18: 0
+== PKG/GLOBAL_BYPLUGINFOLDER/GLOBAL_MSaturatorMB/GLOBAL_BYPLUGINFOLDER_GLOBAL_MSaturatorMB_17.00.00.pkgm.md5 78
+== PKG/GLOBAL_BYPLUGINFOLDER/GLOBAL_MSpectralDelay/GLOBAL_BYPLUGINFOLDER_GLOBAL_MSpectralDelay_17.00.00.pkgm 4016612
+unpacked 4103437 left 28 start b'x\xda\xd5\x98Qw\xa28\x14\xc7\xf3Q\xfc\x00lMB\x80p\xfa\x84\x8a;=\xdbN;jO;\x8f)D\xcdJ\x89\x87\xc4\xe9L\x1f\xe6\xb3\xef\t\x08\x05['
+0 names; first: []
+style files: []
+mentions of Onyx.mstyle18: 0
+== PKG/GLOBAL_BYPLUGINFOLDER/GLOBAL_MSpectralDelay/GLOBAL_BYPLUGINFOLDER_GLOBAL_MSpectralDelay_17.00.00.pkgm.md5 181
+== PKG/GLOBAL_BYPLUGINFOLDER/GLOBAL_MSpectralDynamics/GLOBAL_BYPLUGINFOLDER_GLOBAL_MSpectralDynamics_17.00.00.pkgm 751392
+unpacked 775476 left 28 start b'x\xda\xedX\xc1r\xe28\x10\xd5\xa7\xe4\x034 \xc9\xb2l\x1f\x05q\x96\xd4$a\n\x93Z\xf6(\x8cb\xbcc,\xd6\x12\x99$\x87\xfd\xf6-\xd9\x18\xec\x0cP'
+0 names; first: []
+style files: []
+mentions of Onyx.mstyle18: 0
+== PKG/GLOBAL_BYPLUGINFOLDER/GLOBAL_MSpectralDynamics/GLOBAL_BYPLUGINFOLDER_GLOBAL_MSpectralDynamics_17.00.00.pkgm.md5 78
+== PKG/GLOBAL_BYPLUGINFOLDER/GLOBAL_MStompBox/GLOBAL_BYPLUGINFOLDER_GLOBAL_MStompBox_17.00.00.pkgm 4490573
+unpacked 4644496 left 28 start b'x\xda}\x93\xcdr\xd30\x14\x85\xef\xa3\x84\xbd\x9b\xd8\xb2\xe3\x9a\xa5\x9c\x1f\xe8\x0c\x81\x0e\x85\x99\xb0Td\xd5\x16Q$\x8f\xeeuK\xba\xe0\xd9;\xb2\x9b\xc4\x05\x8a'
+0 names; first: []
+style files: []
+mentions of Onyx.mstyle18: 0
+== PKG/GLOBAL_BYPLUGINFOLDER/GLOBAL_MStompBox/GLOBAL_BYPLUGINFOLDER_GLOBAL_MStompBox_17.00.00.pkgm.md5 215
+== PKG/GLOBAL_BYPLUGINFOLDER/GLOBAL_MTransformer/GLOBAL_BYPLUGINFOLDER_GLOBAL_MTransformer_17.00.00.pkgm 3066063
+unpacked 3190645 left 28 start b'x\xda\xedX]o\xe28\x14\xf5O\xe9\x0f\xb0\x86\xd8qL\xf2\xe8\xd2P\xaamK\x97\x0fm\xe7e$\x13\x0cDM\xed\xca6mg\x1f\xf6\xb7\xaflH\x93\xcc'
+0 names; first: []
+style files: []
+mentions of Onyx.mstyle18: 0
+== PKG/GLOBAL_BYPLUGINFOLDER/GLOBAL_MTransformer/GLOBAL_BYPLUGINFOLDER_GLOBAL_MTransformer_17.00.00.pkgm.md5 147
+== PKG/GLOBAL_BYPLUGINFOLDER/GLOBAL_MTransient/GLOBAL_BYPLUGINFOLDER_GLOBAL_MTransient_17.00.00.pkgm 455071
+unpacked 461969 left 28 start b'x\xda\xd5\x95\xdb\x8e\x9b0\x14E\xcf\xa7\xe4\x03hb\x8c!\xc9\xa3\xc3d\xaaQg\x9a*\x17)\xaf\x0e8\xe0\x96\xd8\xc8\xc7\x99K\x1f\xfa\xed\x150\x90\xcb\xb4Q'
+0 names; first: []
+style files: []
+mentions of Onyx.mstyle18: 0
+== PKG/GLOBAL_BYPLUGINFOLDER/GLOBAL_MTransient/GLOBAL_BYPLUGINFOLDER_GLOBAL_MTransient_17.00.00.pkgm.md5 78
+== PKG/GLOBAL_BYPLUGINFOLDER/GLOBAL_MTransientMB/GLOBAL_BYPLUGINFOLDER_GLOBAL_MTransientMB_17.00.00.pkgm 601706
+unpacked 614296 left 28 start b'x\xda\xd5\x95\xdb\x8e\x9b0\x14E\xcf\xa7\xe4\x03hb\x8c!\xc9\xa3\xc3d\xaaQg\x9a*\x17)\xaf\x0e8\xe0\x96\xd8\xc8\xc7\x99K\x1f\xfa\xed\x150\x90\xcb\xb4Q'
+0 names; first: []
+style files: []
+mentions of Onyx.mstyle18: 0
+== PKG/GLOBAL_BYPLUGINFOLDER/GLOBAL_MTransientMB/GLOBAL_BYPLUGINFOLDER_GLOBAL_MTransientMB_17.00.00.pkgm.md5 78
+== PKG/GLOBAL_BYPLUGINFOLDER/GLOBAL_MTremoloMB/GLOBAL_BYPLUGINFOLDER_GLOBAL_MTremoloMB_17.00.00.pkgm 2153773
+unpacked 2199957 left 28 start b"x\xda\xddW]s\xab6\x10\xd5O\xf1c;C\x13\x102\xc6\x93'\xf9\xabI\xdb\xdc\xa4\xb1=I\xfb\xa6\x80b\xd4`\xc9\xa3\x15qr\x1f\xfa\xdb;\x08C\xc0"
+0 names; first: []
+style files: []
+mentions of Onyx.mstyle18: 0
+== PKG/GLOBAL_BYPLUGINFOLDER/GLOBAL_MTremoloMB/GLOBAL_BYPLUGINFOLDER_GLOBAL_MTremoloMB_17.00.00.pkgm.md5 147
+== PKG/GLOBAL_BYPLUGINFOLDER/GLOBAL_MTurboComp/GLOBAL_BYPLUGINFOLDER_GLOBAL_MTurboComp_17.04.00.pkgm 1408433
+unpacked 1477140 left 28 start b"x\xda\xdd\x98\xddn\xe3D\x14\xc7\xa7\xec\xae\xb4\xecM\x91\x16\xc4vW\x82\\q5\xa2\x9e\x0f\x8f\xc7\x12\x12u\xbe\xd8\x8a~,I*\xca\xa5kOcS\xaf'"
+0 names; first: []
+style files: []
+mentions of Onyx.mstyle18: 0
+== PKG/GLOBAL_BYPLUGINFOLDER/GLOBAL_MTurboComp/GLOBAL_BYPLUGINFOLDER_GLOBAL_MTurboComp_17.04.00.pkgm.md5 113
+== PKG/GLOBAL_BYPLUGINFOLDER/GLOBAL_MTurboDelay/GLOBAL_BYPLUGINFOLDER_GLOBAL_MTurboDelay_17.00.00.pkgm 8439289
+unpacked 9009969 left 28 start b'x\xda\xedZ\xd9r\xdb6\x14E\x92\xb6i3\xdd\xb7\xe96S}\x00\xa7&\t\x8a\xa4F3M \x99\xb2\xd5h\xab\x96\xd4~\xa4HXBM\x11\x1e\x02\xf2\x92'
+0 names; first: []
+style files: []
+mentions of Onyx.mstyle18: 0
+== PKG/GLOBAL_BYPLUGINFOLDER/GLOBAL_MTurboDelay/GLOBAL_BYPLUGINFOLDER_GLOBAL_MTurboDelay_17.00.00.pkgm.md5 351
+== PKG/GLOBAL_BYPLUGINFOLDER/GLOBAL_MTurboEQ/GLOBAL_BYPLUGINFOLDER_GLOBAL_MTurboEQ_17.00.00.pkgm 1305818
+unpacked 1373405 left 28 start b'x\xda\xdd\x99]s\xa2H\x14\x86\xfb\xa7\xf0\x03\xba&\xfdE\x03\xb5W\x98h\x92\xda$\xb3k\x92\xda\xcc%BG\xbbD\xda\xa2\xdb|\xcc\xc5\xfc\xf6-@\x14X'
+0 names; first: []
+style files: []
+mentions of Onyx.mstyle18: 0
+== PKG/GLOBAL_BYPLUGINFOLDER/GLOBAL_MTurboEQ/GLOBAL_BYPLUGINFOLDER_GLOBAL_MTurboEQ_17.00.00.pkgm.md5 113
+== PKG/GLOBAL_BYPLUGINFOLDER/GLOBAL_MTurboReverb/GLOBAL_BYPLUGINFOLDER_GLOBAL_MTurboReverb_17.00.00.pkgm 16797950
+unpacked 17279719 left 28 start b'x\xda\xdd\\[s\xa2\xca\x16\xe6\xa7\xf8\x03z2}\xa3\xe9\xae\xfd\x84\xb7\x8cuL\x9cRS\x93\xd9oD\x89rb \x058\x99\xd9\x0f\xe7\xb7\x9fj\x90K\x1b'
+0 names; first: []
+style files: []
+mentions of Onyx.mstyle18: 0
+== PKG/GLOBAL_BYPLUGINFOLDER/GLOBAL_MTurboReverb/GLOBAL_BYPLUGINFOLDER_GLOBAL_MTurboReverb_17.00.00.pkgm.md5 624
+== PKG/GLOBAL_BYPLUGINFOLDER/GLOBAL_MUnison/GLOBAL_BYPLUGINFOLDER_GLOBAL_MUnison_17.00.00.pkgm 390507
+unpacked 427751 left 28 start b'x\xda\xd5\x98\xdbr\x9b:\x14\x86\xf5(y\x005\xd1\t\x01\x97\xb2c7\x99\xed\xc6{\x9c\xa4\xcd\xbe\xca\x10\x90A-A\x19$\xd7I/\xfa\xec{\x00c\xc0-'
+0 names; first: []
+style files: []
+mentions of Onyx.mstyle18: 0
+== PKG/GLOBAL_BYPLUGINFOLDER/GLOBAL_MUnison/GLOBAL_BYPLUGINFOLDER_GLOBAL_MUnison_17.00.00.pkgm.md5 78
+== PKG/GLOBAL_BYPLUGINFOLDER/GLOBAL_MVibratoMB/GLOBAL_BYPLUGINFOLDER_GLOBAL_MVibratoMB_17.00.00.pkgm 2704059
+unpacked 2769263 left 28 start b'x\xda\xddXMS\xe38\x10\xd5O\xc9q\xb7J\x04K\x96e\xa78)_Kj\x97\x8f\x05R\xb0s3\xb6H4\x18+\xe5V\x08\xeca\x7f\xfb\x96\xec\xd8\xb1'
+0 names; first: []
+style files: []
+mentions of Onyx.mstyle18: 0
+== PKG/GLOBAL_BYPLUGINFOLDER/GLOBAL_MVibratoMB/GLOBAL_BYPLUGINFOLDER_GLOBAL_MVibratoMB_17.00.00.pkgm.md5 147
+== PKG/GLOBAL_BYPLUGINFOLDER/GLOBAL_MWaveFolderMB/GLOBAL_BYPLUGINFOLDER_GLOBAL_MWaveFolderMB_17.00.00.pkgm 1845862
+unpacked 1901243 left 28 start b'x\xda\xddX]s\xa36\x14\xd5O\xe1\xb1;\xa3\x89%!\x04~T\x1c\xd2\xa6M\x9a\x8e\xb3\xbb\xf5>\xca\xa0\x80j\x8c<H\xce\xc7>\xf4\xb7w\x04\x01\xe3\xac'
+0 names; first: []
+style files: []
+mentions of Onyx.mstyle18: 0
+== PKG/GLOBAL_BYPLUGINFOLDER/GLOBAL_MWaveFolderMB/GLOBAL_BYPLUGINFOLDER_GLOBAL_MWaveFolderMB_17.00.00.pkgm.md5 113
+== PKG/GLOBAL_BYPLUGINFOLDER/GLOBAL_MWaveShaperMB/GLOBAL_BYPLUGINFOLDER_GLOBAL_MWaveShaperMB_17.00.00.pkgm 2031017
+unpacked 2119548 left 28 start b'x\xda\xddV[s\xe3&\x14\xe6\xa7\xe8\x07\xd0\x8d@WO\x9e\xf0m\x9bi\xf6Rg\xdd\xa6\x8f\x18a\x89\x1a\x83\x06P.\xfb\xb0\xbf\xbd#\xc9\xb2\x89\xbbv\xb2'
+0 names; first: []
+style files: []
+mentions of Onyx.mstyle18: 0
+== PKG/GLOBAL_BYPLUGINFOLDER/GLOBAL_MWaveShaperMB/GLOBAL_BYPLUGINFOLDER_GLOBAL_MWaveShaperMB_17.00.00.pkgm.md5 113
+== PKG/GLOBAL_BYPLUGINFOLDER/GLOBAL_MWobbler/GLOBAL_BYPLUGINFOLDER_GLOBAL_MWobbler_17.00.00.pkgm 3224664
+unpacked 3270551 left 28 start b'x\xda\xedZ]s\x9b8\x14\xd5O\xc9\x0f\xa0\r\xba\x02Y<\x12\xc7i2\xeb6\xa9\xedl\xd2}\xc9\x10\xa3\x186\x04y\x90\\\xa7y\xe8o\xdf\x116\x04\x88'
+0 names; first: []
+style files: []
+mentions of Onyx.mstyle18: 0
+== PKG/GLOBAL_BYPLUGINFOLDER/GLOBAL_MWobbler/GLOBAL_BYPLUGINFOLDER_GLOBAL_MWobbler_17.00.00.pkgm.md5 181
+== PKG/GLOBAL_IR/GLOBAL_IR_17.00.00.pkgm 79792664
+unpacked 85746150 left 28 start b'fLaC\x00\x00\x00"\x10\x00\x10\x00\x00\x07\xd2\x00\x14\'\n\xc4Ap\x00\x00\xacHfG\x12\xa9v\'Bi\xe4\x08\x89\xad\xad\xe8o\xb9\x03\x00\x00\x12\x00\x00'
+0 names; first: []
+style files: []
+mentions of Onyx.mstyle18: 0
+== PKG/GLOBAL_IR/GLOBAL_IR_17.00.00.pkgm.md5 2664
+== engine file calls
+
