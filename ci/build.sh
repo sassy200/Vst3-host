@@ -6,7 +6,8 @@ set -eo pipefail
 # Changes to the test scripts for this branch:
 # simtest.py must survive a frozen launch, and must copy SfzData (keeping its links) into the simulator app.
 # sfz.py must look for folders only, and point libcurl (not on iOS) at do-nothing stand-ins.
-# Logging: every image and symbol lookup (Compat.m), and each stand-in the first time it is called.
+# Logging: every library opened (dyld's own printing), image and symbol lookups (Compat.m), stand-ins called,
+# and which loading and settings functions sforzando imports.
 python3 - <<'PY'
 import pathlib
 def edit(path, pairs):
@@ -22,6 +23,9 @@ edit("tools/simtest.py", [
      '    if (IPA / "SfzData").is_dir():\n'
      '        shutil.copytree(IPA / "SfzData", APP / "SfzData", symlinks=True, dirs_exist_ok=True)\n'
      '    for extra in ("SurgeData", "SupportData"):\n'),
+    ('    console, hung = launch(udid, 90, SELFTEST=name, SELFTEST_STUBS=stubs)\n',
+     '    console, hung = launch(udid, 90, SELFTEST=name, SELFTEST_STUBS=stubs, DYLD_PRINT_LIBRARIES="1", DYLD_PRINT_APIS="1")\n'
+     '    console = "\\n".join(l for l in console.splitlines() if not l.startswith("dyld[") or "Vst3Host.app" in l or "SfzData" in l)\n'),
 ])
 edit("MacOSShim/Compat.m", [
     ("{ return dlopen(path, RTLD_LAZY); }",
@@ -43,6 +47,9 @@ edit("tools/sfz.py", [
     ("hits = sorted(X.glob(pattern))", "hits = sorted(h for h in X.glob(pattern) if h.is_dir())"),
     ('        new, flat = plugins.analyse(copy / "Contents/MacOS" / exe.name, sdk, have)\n',
      '        program = str(copy / "Contents/MacOS" / exe.name)\n'
+     '        if name == "sforzando":\n'
+     '            print("sforzando imports:", *[w for w in sh("xcrun", "nm", "-u", "-arch", "arm64", program).split()\n'
+     '                                          if re.search("Bundle|^_dl|NSAdd|NSModule|Preferences|stat|access|Gestalt|SecCode|SecStatic", w)])\n'
      '        curl = set(re.findall(r"external (\\S+) \\(from libcurl\\)", sh("xcrun", "nm", "-m", "-arch", "arm64", program)))\n'
      '        if curl:\n'
      '            sh("install_name_tool", "-change", "/usr/lib/libcurl.4.dylib", "@rpath/" + "./" * 9 + "MacOSShim.framework/MacOSShim", program)\n'
