@@ -1,6 +1,7 @@
 import SwiftUI
 import AVFoundation
 import CoreAudioKit
+import CoreMIDI
 
 final class AudioUnitViewController: AUViewController, AUAudioUnitFactory {
     private var unit: HostAudioUnit?
@@ -30,6 +31,33 @@ final class AudioUnitViewController: AUViewController, AUAudioUnitFactory {
 final class Player: ObservableObject {
     let engine = AVAudioEngine()
     @Published var model: Model?
+    private var midiClient = MIDIClientRef(), midiPort = MIDIPortRef()
+
+    /// Plays the loaded instrument from any connected keyboard. A DAW does this for the extensions; on its
+    /// own the app has to listen itself.
+    private func listenToMIDI() {
+        MIDIClientCreateWithBlock("VST3 Host" as CFString, &midiClient) { [weak self] message in
+            if message.pointee.messageID == .msgSetupChanged { DispatchQueue.main.async { self?.connectSources() } }
+        }
+        MIDIInputPortCreateWithProtocol(midiClient, "In" as CFString, ._1_0, &midiPort) { [weak self] list, _ in
+            var messages: [(UInt8, UInt8, UInt8)] = []
+            for packet in list.unsafeSequence() {
+                let words = Mirror(reflecting: packet.pointee.words).children.prefix(Int(packet.pointee.wordCount))
+                for case let (_, word as UInt32) in words where word >> 28 == 2 {  // a MIDI 1.0 channel message
+                    messages.append((UInt8(word >> 16 & 0xff), UInt8(word >> 8 & 0x7f), UInt8(word & 0x7f)))
+                }
+            }
+            if messages.isEmpty { return }
+            DispatchQueue.main.async {
+                for m in messages { self?.model?.unit.sendMIDI(m.0, data1: m.1, data2: m.2) }
+            }
+        }
+        connectSources()
+    }
+
+    private func connectSources() {
+        for i in 0..<MIDIGetNumberOfSources() { MIDIPortConnectSource(midiPort, MIDIGetSource(i), nil) }
+    }
 
     func start() {
         guard model == nil else { return }
@@ -46,6 +74,7 @@ final class Player: ObservableObject {
                 try? self.engine.start()
                 let model = Model(unit: u)
                 self.model = model
+                self.listenToMIDI()
                 self.reopen(model)
             }
         }
