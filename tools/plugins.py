@@ -161,6 +161,9 @@ def embed(app):
         if res.exists():
             # Never "Resources": iOS would then look for Info.plist inside it and refuse to install.
             shutil.copytree(res, fw / "PluginResources", dirs_exist_ok=True)
+            # sfizz's window looks for its theme, fonts and pictures beside its binary, where a Mac has Resources.
+            if name == "sfizz":
+                shutil.copytree(res, fw, dirs_exist_ok=True, ignore=shutil.ignore_patterns("Info.plist"))
             # plugdata also looks for its data file beside its binary, as its LV2 build is installed.
             if (data := fw / "PluginResources/plugdata.lproj/plugdata-resources.bin").exists():
                 data.rename(fw / data.name)

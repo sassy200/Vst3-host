@@ -33,3 +33,12 @@ for folder in ("plugins/common/ghc", "plugins/editor/src/ghc"):
         "#pragma once\n#include <filesystem>\n#include <fstream>\n#include <string>\nnamespace fs {\n"
         "using namespace std::filesystem;\nusing ifstream = std::ifstream;\nusing ofstream = std::ofstream;\n"
         "using fstream = std::fstream;\n}\n")
+
+# On a Mac the window draws in the screen's own colour space, which an iPad does not hand out: every colour
+# came out empty and drawing the first button's fade crashed. The iOS branch of the toolkit does the right thing.
+p = Path(sys.argv[1]) / "plugins/editor/external/vstgui4/vstgui/lib/platform/mac/macglobals.cpp"
+s = p.read_text()
+start = s.index("CreateMainDisplayColorSpace ()\n")
+head, tail = s[:start], s[start:]
+assert "#if TARGET_OS_IPHONE" in tail, "the toolkit changed: the colour patch no longer fits"
+p.write_text(head + tail.replace("#if TARGET_OS_IPHONE", "#if 1", 1))
