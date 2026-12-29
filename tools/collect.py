@@ -256,8 +256,8 @@ def collect():
             # The copy of the ST plug-ins on this repository's release is older than the maker's: it is
             # only used (further down) if the newer one cannot be had.
             elif p.suffix.lower() in INSTALLERS and p.is_file() and not p.name.startswith("Storkarski"):
-                # These two licences do not allow handing the programs on, and this app is downloadable by anyone.
-                if "sforzando" in p.name.lower() or "bleass" in p.name.lower():
+                # This licence does not allow handing the program on, and this app is downloadable by anyone.
+                if "bleass" in p.name.lower():
                     warn(f"{p.name}: left out, its licence does not allow sharing it")
                     continue
                 unpack(p, sub or None)
