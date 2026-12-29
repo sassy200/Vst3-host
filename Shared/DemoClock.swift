@@ -18,17 +18,36 @@ struct DemoClock: View {
     var body: some View {
         ZStack {
             if shown {
-                Button { left = Self.period } label: {
-                    Text("DEMO fade in ~\(Int(left.rounded(.up)))s")
-                        .font(.system(.caption, design: .monospaced).weight(.semibold))
-                        .foregroundColor(left <= 5 ? .black : Theme.amber)
-                        .padding(.horizontal, 10).padding(.vertical, 5)
-                        .background(left <= 5 ? Theme.amber : Theme.panel, in: Capsule())
-                }
-                .buttonStyle(.plain)
+                Button { left = Self.period } label: { island }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Demo fade in about \(Int(left.rounded(.up))) seconds. Tap to sync.")
             }
         }
         .onReceive(timer) { now in update(now) }
+    }
+
+    /// A small black pill with a ring that empties. It widens for the last 5 seconds.
+    private var island: some View {
+        let soon = left <= 5
+        return HStack(spacing: 6) {
+            Circle()
+                .trim(from: 0, to: left / Self.period)
+                .stroke(Theme.amber, style: StrokeStyle(lineWidth: 2, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+                .frame(width: 11, height: 11)
+            if soon {
+                Text("fade").font(.system(size: 11, weight: .medium)).foregroundColor(.white)
+            }
+            Text("\(Int(left.rounded(.up)))")
+                .font(.system(size: 12, weight: .semibold, design: .monospaced))
+                .foregroundColor(Theme.amber)
+                .frame(minWidth: 16, alignment: .trailing)
+        }
+        .padding(.horizontal, 10)
+        .frame(height: 24)
+        .background(Color.black, in: Capsule())
+        .overlay(Capsule().strokeBorder(Theme.border, lineWidth: 1))
+        .animation(.spring(response: 0.3, dampingFraction: 0.8), value: soon)
     }
 
     private func update(_ now: Date) {
@@ -46,7 +65,7 @@ struct DemoClock: View {
     }
 }
 
-/// Puts the badge at the top of the window. It takes no space unless a demo is loaded.
+/// Puts the pill at the top of the window. It takes no space unless a demo is loaded.
 func addDemoClock(_ model: Model, to parent: UIViewController) {
     let host = UIHostingController(rootView: DemoClock(model: model))
     host.sizingOptions = .intrinsicContentSize
