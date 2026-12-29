@@ -668,5 +668,10 @@ SHIM UInt32 GetCurrentKeyModifiers(void) { return 0; }
 SHIM UInt32 GetCurrentEventKeyModifiers(void) { return 0; }
 SHIM UInt8 LMGetKbdType(void) { return 0; }
 SHIM void *TISCopyCurrentKeyboardLayoutInputSource(void) { return NULL; }
-SHIM void *TISGetInputSourceProperty(void) { return NULL; }
+// plugdata reads which keyboard layout is in use from its name, and crashed on getting none. Everything
+// else asked about the keyboard still gets no answer.
+SHIM const void *TISGetInputSourceProperty(const void *source, CFStringRef key) {
+    if (key && CFStringFind(key, CFSTR("InputSourceID"), 0).location != kCFNotFound) return CFSTR("com.apple.keylayout.US");
+    return NULL;
+}
 SHIM int SetSystemUIMode(void) { return 0; }

@@ -39,7 +39,7 @@ def handwritten():
     text = (ROOT / "MacOSShim" / "Shim.m").read_text()
     classes = re.findall(r"@implementation (\w+)", text)
     names = {p + n for n in classes for p in ("_OBJC_CLASS_$_", "_OBJC_METACLASS_$_")}
-    return names | {"_NSApp"} | {"_" + n for n in re.findall(r"^SHIM .*?(\w+)\(void\)", text, re.M)}
+    return names | {"_NSApp"} | {"_" + n for n in re.findall(r"^SHIM [^(\n]*?(\w+)\([^)\n]*\)", text, re.M)}
 
 def tbd_tokens(sdk, lib, cache={}):
     if lib not in cache:
