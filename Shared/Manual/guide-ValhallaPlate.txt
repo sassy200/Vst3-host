@@ -1,0 +1,54 @@
+A plate reverb: the dense, smooth, bright reverb that studios once made with a large sheet of steel. It has no room walls, so it flatters without sounding like a place. Use it on vocals, snare, guitars and keys.
+
+## Demo limits
+Your window says the reverb fades out every 45 seconds. The maker also says demos cannot save presets.
+
+## Quick start
+- Start on **Chrome**.
+- Set **Decay** to about 1.8 s and **Predelay** to 20 ms.
+- Set **Mix** to 25%, or 100% on a send.
+- Cut lows with **LowFreq** around 300 Hz and **LowGain** a few dB down.
+
+## Basic controls
+- **Mix:** dry against reverb. Click the word to lock it while browsing presets.
+- **Predelay:** gap before the reverb starts, keeping words clear. The knob is finer at short times.
+- **Decay:** tail length at middle frequencies. Most of the knob covers roughly 0.5 to 6 seconds; the last quarter goes much longer. Low frequencies ring shorter than the middle below 1 s and longer above 2 s.
+- **Size:** how big the plate is. Below 100% sounds more metallic, above 100% smoother.
+- **Width:** 100% normal plate, 0% mono, above 100% wider.
+
+## Advanced controls
+- **LowFreq** and **LowGain:** a low shelf on the reverb only. Cut to stop mud, boost for warmth.
+- **HighFreq** and **HighGain:** a high shelf. Negative is warmer, positive is shinier.
+- **Mod Rate:** chorus speed in Hz. 0.2 to 0.5 Hz is typical; up to 2 Hz for big synth sounds.
+- **Mod Depth:** amount of movement. A real plate has none; some reduces ringing.
+
+## Modes
+Change with the arrows or the MODE name. The names are only labels.
+- **Chrome:** neutral, medium attack, slightly bright.
+- **Steel:** like Chrome, darker.
+- **Cobalt:** slower, more distant attack; dark, some low-mid resonance.
+- **Brass:** very fast attack, bright.
+- **Aluminum:** very dense, fairly bright, less metallic.
+- **Copper:** dense, deeper and darker than Aluminum.
+- **Unobtanium:** dense and bright with longer highs.
+- **Adamantium:** mono in, stereo out; lots of air.
+- **Titanium:** mono in, stereo out; darker than Adamantium.
+- **Osmium:** mono in, stereo out; dark with big lows.
+- **Radium:** chamber and plate blend that keeps the stereo image.
+- **Lithium:** lush chamber and plate blend that fills out over time.
+
+## Presets
+Click the preset name to select, save, import or export as text; arrows step through. Saving is blocked in the demo.
+
+## Starting points
+- **Vocal:** Chrome, Predelay 30 ms, Decay 2 s, LowGain −4 dB at 400 Hz.
+- **Snare:** Brass, Decay 1.2 s, Size 90%, Mix 20%.
+- **Acoustic guitar:** Aluminum, Decay 1.6 s, Size 120%.
+- **Pad:** Copper, Size 200%, Decay 6 s, Depth 30%.
+
+## Tips and problems
+- Metallic ringing: raise Size, try Aluminum or Copper, or add a little Depth.
+- Harsh "s" sounds: lower HighGain or choose Steel.
+- On mono-input modes, a stereo source is heard as mono in the reverb.
+
+Sources: https://valhalladsp.com/2015/11/08/valhallaplate-the-controls/ https://valhalladsp.com/2015/11/08/valhallaplate-the-reverb-modes/ https://valhalladsp.com/faq/demo/

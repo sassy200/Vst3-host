@@ -1,0 +1,66 @@
+A lush, coloured reverb modelled on the digital reverbs of the 1970s and 1980s. Use it on vocals, drums, synths and guitars when you want a reverb that flatters and moves rather than copies a real room. Your copy says Demo version.
+
+## Demo limits
+Your window says the reverb fades out every 45 seconds. The maker also says demos cannot save presets.
+
+## Quick start
+- Choose **MODE: Concert Hall** and **COLOR: 1970s** (the start), or **Now** for a cleaner sound.
+- **Decay** 2 s, **Predelay** 20 ms, **Mix** 20% (100% on a send).
+- Too boomy: lower **BassMult**. Too bright: lower **HighCut**.
+
+## Basic controls
+- **Mix:** dry against reverb.
+- **Predelay:** gap before the reverb starts.
+- **Decay:** tail length.
+- **EQ HighCut:** removes highs from the reverb.
+- **EQ LowCut:** removes lows from the reverb.
+
+## Advanced controls
+The maker's product page does not describe each of these, so the explanations follow their names and usual reverb practice.
+- **Damping HighFreq:** the frequency above which highs are shaped.
+- **HighShelf:** how much the highs are turned down there (0 to strongly negative). More negative is darker as the tail fades.
+- **BassFreq** (100 Hz to 10 kHz): where the low band ends.
+- **BassMult:** low-frequency decay as a multiple of Decay. 1.50X lasts half as long again.
+- **Shape Size:** scale of the space; small is tighter and grainier, large is slower and smoother. In Nonlin it sets the length.
+- **Attack:** how the reverb builds. In Ambience it balances early and late sound; in Nonlin it moves between cut-off, flat gated and reverse shapes.
+- **Diff Early** and **Late:** how smeared the start and the tail are. Low is grainy with separate echoes, high is smooth.
+- **Mod Rate** and **Depth:** movement in the tail. More is chorus-like; too much detunes held notes.
+
+## Colors
+- **1970s:** reduced to about 10 kHz bandwidth, downsampled, noisy and dark.
+- **1980s:** full range, brighter, still characterful.
+- **Now:** full range and clean.
+
+## Modes
+- **Concert Hall:** huge classic chorused hall.
+- **Bright Hall:** brighter start, deeper movement.
+- **Plate:** bright, dense.
+- **Room:** medium density, darker.
+- **Chamber:** dense, little colouring.
+- **Random Space:** deep and wide, slow start.
+- **Chorus Space:** the same with chorus.
+- **Ambience:** early reflections plus tail; adds air.
+- **Sanctuary:** 1970s German digital style with grit.
+- **Dirty Hall** and **Dirty Plate:** warm, gritty; Plate is wider and metallic.
+- **Smooth Plate**, **Smooth Room**, **Smooth Random:** clean, transparent versions.
+- **Nonlin:** gated and reverse.
+- **Chaotic Hall**, **Chaotic Chamber**, **Chaotic Neutral:** tape-like wobble; Neutral is the least coloured.
+- **Cathedral:** long and clear.
+- **Palace:** large room simulation, lush.
+- **Chamber1979:** colourful chamber, good short.
+- **Hall1984:** smoother vintage hall.
+
+## Presets
+Click the preset name to browse; arrows step through. The text at the bottom describes the mode and color.
+
+## Starting points
+- **Vocal:** Plate, Decay 1.8 s, Predelay 30 ms, LowCut 200 Hz, HighCut 7 kHz.
+- **Snare:** Chamber1979, Decay 1 s, Size 60%.
+- **80s gate:** Nonlin, Size small, Predelay 0.
+- **Synth pad:** Concert Hall, 1970s, Decay 6 s, BassMult 1.2X, Mix 40%.
+
+## Tips and problems
+- Noise or grain: you are in 1970s or a Dirty mode; choose Now.
+- Pitch wobble on piano: lower Depth or avoid Chaotic modes.
+
+Sources: https://valhalladsp.com/shop/reverb/valhalla-vintage-verb/ https://valhalladsp.com/faq/demo/

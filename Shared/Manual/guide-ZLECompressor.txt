@@ -1,0 +1,48 @@
+ZL ECompressor (the maker's name is ZLEComp) is an earlier free compressor from ZL Audio with very deep control over its curve and timing. Use it when you want to shape compression in detail. ZL Compressor is the newer, more visual one.
+
+## Quick start
+- Lower **Threshold** and raise **Ratio** until the moving graph shows the reduction you want.
+- Set **Attack** and **Release**.
+- Use **Out Gain** to match loudness.
+
+## Top row
+- **Style:** the compressor's structure (Clean in the window).
+- **Bypass:** switches the effect without clicks.
+- **Computer:** shown ON; this controls the curve section.
+- **Detector:** shown OFF; detector settings.
+- **Monitor:** meter/graph setting (Medium). The maker's notes do not explain these last three.
+
+## Output group
+- **Out Gain (dB)** and **Mix (%)** (dry/wet).
+- **Over Sampling:** cleaner, more delay.
+- **RMS (ms):** averaging time for level detection; 0 means peak detection.
+- **Lookahead (ms):** react early; adds delay.
+- **Segment (ms):** processes in short blocks; 0 means sample by sample. RMS is rounded to multiples of it.
+
+## Curve group
+- **Threshold (dB)** and **Ratio**.
+- **Knee Width, Knee Depth, Knee Slope:** shape of the bend around the threshold.
+- **Bound (dB):** the most compression allowed.
+
+## Timing and side-chain group
+- **Side Gain (dB):** level into the detector.
+- **Attack (ms)** and **Release (ms)**.
+- **External:** use an outside side-chain, if the host provides one.
+- **Audit:** listen to the side-chain.
+- **Style** (under Attack and Release): the shape of each stage (Typical by default).
+- **Smooth:** smooths attack and release.
+- **Stereo Link:** 1 links left and right fully.
+
+## Graphs
+Left shows the input/output curve. Right shows levels and reduction over time.
+
+## Starting points
+- **Vocal:** Threshold −20, Ratio 3, Attack 10, Release 120, RMS 10.
+- **Drums:** Ratio 4, Attack 25, Release 80, Mix 60.
+- **Safety:** Ratio high, Bound 6, Lookahead a few ms.
+
+## Good to know
+- Changing oversampling, RMS, lookahead or segment can click; do it while stopped.
+- Other ranges and the names of the style choices are not published.
+
+Sources: github.com/ZL-Audio/ZLEComp/wiki

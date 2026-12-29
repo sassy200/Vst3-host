@@ -1,0 +1,65 @@
+ZL Equalizer 2 by ZL Audio is a free, open-source equaliser with up to 24 bands, each of which can be dynamic. It has a spectrum analyser, several filter engines and EQ matching. Use it for corrective and tonal EQ on anything.
+
+## Quick start
+- Double-click the graph to add a band.
+- Drag it: sideways for frequency, up and down for gain.
+- Scroll over it to change Q (width).
+- Keep the filter structure on **Minimum Phase** unless you have a reason not to.
+
+## Top bar
+- **Logo** opens interface settings. Beside it are the preset browser and EQ Match.
+- **Analyzer** opens analyser settings.
+- **Filter structure** (middle, shows Minimum Phase).
+- **100%** is the gain scale and **0.0dB** the output gain; scroll over them, or open the output panel.
+- External side-chain and power (bypass) are on the right.
+
+## Bands
+- Types: Peak, Low Shelf, High Shelf, Low Pass, High Pass, Notch, Band Pass, Tilt Shelf, Flat Tilt, All Pass and Flat Gain.
+- Slopes: 6, 12, 24, 36, 48, 72 or 96 dB per octave.
+- Stereo placement: Stereo, Left, Right, Mid or Side.
+- **FREQ, GAIN, Q**. Low and High Pass show **SCALE** (0 to 100%) instead of Gain.
+- Each band can be bypassed, soloed (hold the right button on it) or deleted.
+- Right-click menu: invert gain, split into L/R or M/S, copy, paste.
+
+## Dynamic EQ (advanced)
+Available on Peak, shelves, Tilt Shelf, Flat Tilt and Flat Gain. Ctrl/Cmd double-click adds a dynamic band. Drag Gain with the right button to set where it moves to.
+- **Threshold:** absolute (dBFS) or relative to the whole side-chain.
+- **Manual** mode has a threshold (starts −40 absolute, −10 relative) and knee width.
+- **Auto** mode learns from the signal: Offset (−12 to +12 dB) and Knee (0 to 200%).
+- **Attack** and **Release:** how fast the band moves.
+- **Length** (RMS window; 0 is peak), **Mix** (peak/RMS) and **Smooth**.
+- **Side-chain filter:** band, low, high or all, with its own frequency, Q, slope and stereo placement. **Link** ties it to the band.
+
+## Filter structures
+- **Minimum Phase:** classic EQ.
+- **State Variable:** best for heavy automation.
+- **Parallel:** good for gentle shapes; the real curve can differ from the drawn one.
+- **Matched Phase** (about 11 ms delay) and **Mixed Phase** (about 21 ms): closer to analogue shapes.
+- **Zero Phase** (about 171 ms): no phase shift but long delay and possible pre-ringing.
+- Do not automate bands in the last three.
+
+## Output panel
+- **Scale** all band gains and **Gain** the output.
+- Static and automatic gain compensation and loudness matching. Automatic compensation adds a hard clipper at 0 dB.
+- Phase invert, output stereo mode, Lookahead.
+
+## Analyzer
+- Show input, output and side-chain spectra; set decay, tilt (4.5 dB per octave by default) and smoothing.
+- Freeze (tap Shift), level meter, and **collision** display showing clashes with the side-chain.
+
+## EQ Match
+- Pick a target: side-chain, a saved CSV preset, Flat, Balanced or Natural.
+- Adjust Shift, Scale, Tilt and the gain Limit, or draw changes on the graph.
+- Fitting replaces all your bands and needs at least 4 seconds of audio. To use a CSV file, the host must let you import it.
+
+## Starting points
+- **Rumble:** High Pass at 30 to 80 Hz.
+- **Mud:** Peak, −3 dB at 300 Hz.
+- **Harshness:** dynamic Peak at 3 to 5 kHz.
+- **Air:** High Shelf, +2 dB at 10 kHz.
+
+## Good to know
+- Ctrl/Cmd and Alt shortcuts need a keyboard.
+- Bypass a band (Alt/Option click) to compare.
+
+Sources: zl-audio.github.io/plugins/zlequalizer2/manual

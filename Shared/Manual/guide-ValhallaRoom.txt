@@ -1,0 +1,69 @@
+A room, chamber and hall reverb where you set the early reflections and the late tail separately. Use it when you want a sense of real space, from a tight drum room to something vast. Your copy says Demo version.
+
+## Demo limits
+Your window says the reverb fades in and out every 45 seconds. The maker also says demos cannot save presets.
+
+## How it works
+**Early** is the first burst of reflections, which tells your ear the size and closeness of the room. **Late** is the tail. **Depth** balances the two, and **Early Send** can feed the early part into the late one.
+
+## Quick start
+- Choose a **REVERB MODE**; Large Room is the start.
+- Set **Decay** (1 to 2 s), **Predelay** (10 to 20 ms) and **Depth** 50%.
+- Set **Mix** to 20%, or 100% on a send.
+- Lower **Hi Cut** if it is too bright.
+
+## Main sliders
+- **Mix:** dry against reverb.
+- **Predelay:** gap before the reverb. Keeps the source clear and suggests a bigger room.
+- **Decay:** late tail length (time to fall 60 dB) at middle frequencies.
+- **Lo Cut:** removes low end from the reverb.
+- **Hi Cut:** low-pass on the reverb. About 3000 to 7500 Hz suits most large rooms; higher for plates or brighter digital sounds.
+- **Depth:** 0% early only, 100% late only.
+
+## Early tab
+- **Early Size** (ms): length of the early burst. 10 to 50 ms is small, 50 to 100 ms has a squashed punch, above 100 ms sounds gated.
+- **Early Cross:** how much left and right mix. 0 keeps the stereo picture.
+- **Mod Rate:** chorus speed. 0.25 to 0.5 Hz warms; 1 to 2 Hz sounds like a string ensemble.
+- **Mod Depth:** amount; keep low for realistic small rooms.
+- **Early Send** (0 to 1): how much early sound goes into the tail.
+- **Diffusion** (0 to 1): sparse to dense. 1.0 suits most things.
+- **Space:** shown in your window, but not explained in the maker pages found; adjust by ear.
+
+## Late tab
+- **Late Size:** size of the tail's room. High values can give audible echoes in some modes.
+- **Late Cross:** how quickly left and right blend as the tail decays.
+- **Mod Rate / Mod Depth:** movement in the tail. About 0.5 Hz smooths; above 1 Hz is lush. Too much wobbles pitch, most obviously in Bright Room.
+- **Bass Mult:** low decay as a multiple of Decay. 0.5X of 2 s is 1 s. Above 1 is warmer.
+- **Bass Xover:** where bass begins, usually 300 to 1500 Hz.
+- **High Mult:** high decay as a multiple. 0.5X or lower sounds natural.
+- **High Xover:** where highs begin, usually 3000 to 8000 Hz.
+
+## Reverb modes
+- **Large Room:** wide, smooth, builds quickly.
+- **Medium Room:** sparser; long decays can drift in pitch like old digital units.
+- **Bright Room:** lush, slow, strongly chorused.
+- **Large Chamber:** very dense from the start.
+- **Dark Room:** lo-fi, nothing above 11 kHz, light on CPU.
+- **Dark Chamber:** bigger, darker chamber.
+- **Dark Space:** very large and dark.
+- **Nostromo:** the biggest, sparse and slowly evolving.
+- **Narcissus:** denser, smaller relative of Nostromo, very light on CPU.
+- **Sulaco:** dark, centred, lush; Late Size spans tight to vast.
+- **LV-426:** deep dark space, slower attack.
+- **Dense Room:** bright and dense; good on snare.
+
+## Presets and look
+Click the preset name to load, save, copy or paste settings (saving is blocked in the demo). **GUI Mode** at the top changes the colour scheme only. The bottom text describes whatever you point at.
+
+## Starting points
+- **Drum room:** Dense Room, Decay 0.6 s, Predelay 0, Depth 30%.
+- **Vocal:** Large Chamber, Decay 1.6 s, Predelay 30 ms, Hi Cut 6 kHz, Bass Mult 0.8.
+- **Concert hall:** Large Room, Decay 2.5 s, Early Size 60 ms, Early Send 1.0, Depth 70%, High Mult 0.4.
+- **Endless pad:** Nostromo, Decay 15 s, Mix 50%.
+
+## Tips and problems
+- Muddy: lower Bass Mult or raise Lo Cut.
+- Grainy transients: raise Diffusion.
+- Pitch wobble on piano: lower both Mod Depth knobs.
+
+Sources: https://valhalladsp.com/shop/reverb/valhalla-room/ https://valhalladsp.com/2011/05/02/valhallaroom-the-high-level-sliders/ https://valhalladsp.com/2011/05/18/valhallaroom-the-early-controls/ https://valhalladsp.com/2011/05/18/valhallaroom-the-late-controls/ https://valhalladsp.com/faq/demo/

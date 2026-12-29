@@ -1,0 +1,64 @@
+A free delay and reverb built for huge, evolving space: long echoes, clouds, slow swells and tails that last for minutes or more. Use it on pads, guitars, vocals, sound design, or anywhere a normal reverb is too small.
+
+## Quick start
+- Pick **MODE: Gemini**.
+- **MIX** 30% (100% on a send).
+- **DELAY** 300 ms, **WARP** 50%, **FEEDBACK** 50%, **DENSITY** 80%.
+- Then try other modes; each changes how the sound starts and fades.
+
+## Basic controls
+- **MIX:** dry against effect. Click the word to lock it while browsing presets.
+- **WIDTH** (−100% to 100%): stereo width of the effect. 0% is mono; negative swaps sides.
+- **DELAY:** the longest delay time. The unit box under it switches between milliseconds and tempo-synced note, dotted or triplet values.
+- **FEEDBACK:** length of the tail; in some modes also how slowly it swells.
+- **CLEAR:** the button under WARP. Going by its label it empties the echoes so you can stop a runaway tail; the maker pages found do not describe it.
+
+## Advanced controls
+- **WARP:** spreads the internal delay times. 0% gives equal echoes; 5 to 15% harmonic patterns; 20 to 50% clusters; above 50% reverb.
+- **DENSITY:** how much the delays mix into each other. 0% is clearest echo; 100% is smoothest reverb and most left-right blending.
+- **MOD Rate** (Hz) and **Depth:** movement in the delays. Depth 0 is drier and exposes WARP ringing.
+- **EQ High:** gentle high cut on the output.
+- **EQ Low:** gentle low cut on the output. These are not inside the feedback loop, so they tone the whole tail equally.
+
+## Modes
+- **Gemini:** quick start, short, dense.
+- **Hydra:** fairly quick; very responsive to DENSITY.
+- **Centaurus:** medium swell, long.
+- **Sagittarius:** very slow swell, long and dense.
+- **Great Annihilator:** bigger Centaurus with a gap before it and very long decay.
+- **Andromeda:** slowest swell; decay can reach thousands of seconds.
+- **Lyra:** quick, long, thin and echo-like.
+- **Capricorn:** bigger Lyra; chorus-like.
+- **Large Magellanic Cloud:** very long first delays at low DENSITY; loops or vast reverb.
+- **Triangulum:** looping delay or large reverb.
+- **Cirrus Major** and **Cirrus Minor:** unusual repeating patterns, fast start; Minor is smaller and sparser.
+- **Cassiopeia:** starts sparse, grows lush.
+- **Orion:** bigger Cassiopeia with resonances.
+- **Aquarius:** a strong echo that can melt into reverb.
+- **Pisces:** bigger, denser Aquarius.
+- **Scorpio:** fast, short, dense, with filtered cross feedback.
+- **Libra:** medium start, long, very dense.
+- **Leo:** very slow, very long, the largest.
+- **Virgo:** fast, short, sparse; a stereo delay until DENSITY rises.
+- **Pleiades:** fast, smooth, clear.
+- **Sirius:** fast, clear.
+- **Sól:** warm and damped.
+
+Your version may list them in a slightly different set.
+
+## Presets
+Click the preset name to choose, Save as, copy or paste.
+
+## Starting points
+- **Echo:** Virgo, DELAY 1/4, DENSITY 0, WARP 0, FEEDBACK 40%.
+- **Vocal space:** Gemini or Pleiades, DENSITY 100%, WARP 60%, MIX 20%, EQ Low 200 Hz.
+- **Swelling pad:** Andromeda, FEEDBACK 80%, MIX 50%, High 6 kHz.
+- **Endless drone:** FEEDBACK 100%, play one chord, then stop.
+
+## Tips and problems
+- Nothing for a second or two: slow modes and long DELAY take time to appear.
+- Never stops: lower FEEDBACK or press CLEAR.
+- Metallic: raise DENSITY, WARP or Mod Depth.
+- High feedback stacks up level; leave headroom.
+
+Sources: https://valhalladsp.com/shop/reverb/valhalla-supermassive/ https://valhalladsp.com/2020/05/06/valhallasupermassive-the-controls/ https://valhalladsp.com/2020/05/07/valhallasupermassive-the-modes/

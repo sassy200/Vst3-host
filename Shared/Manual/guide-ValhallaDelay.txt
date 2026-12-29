@@ -1,0 +1,94 @@
+A delay (echo) plug-in that covers tape, analog bucket-brigade, early digital, clean digital, pitch-shifting and reverse echoes. Use it for slapback, rhythmic echoes, doubling and widening, or long washes that turn into reverb. Your copy says Demo version.
+
+## Demo limits
+- The sound is cut or faded every 45 seconds (your window says the output is muted). This is normal, not a fault.
+- The maker says demos cannot save presets.
+- The demo is a separate download. Buying a licence does not unlock it; you install the full version instead.
+
+## Signal path
+Input → Color (drive and age) and delay line, with EQ, diffusion and modulation working in the echoes → Width → Mix. Feedback sends the echoes round again, so they change a little more on every repeat.
+
+## Quick start
+- Pick MODE at the bottom left. **Tape** is a good first choice.
+- Keep STYLE on **Single**.
+- Set DELAY to about 300 ms, FEEDBACK to 35%, MIX to 30%.
+- On a send or bus, set MIX to 100% instead.
+- To lock the echoes to the song, change the unit under DELAY from Msec to a note value.
+
+## Basic controls
+- **MIX:** balance of dry and delayed sound. 0% is dry, 100% is echoes only. Click the word MIX to lock it, so browsing presets does not change it.
+- **STYLE:** how the left and right delays are wired (see below).
+- **DELAY:** the echo time, from under 1 ms to 20 seconds. Short times double or flange; long times give distinct echoes.
+- **Msec / sync selector:** milliseconds, or tempo-synced straight, dotted and triplet notes.
+- **SPREAD** (Single style): adds a little time to one side and takes it from the other, for width.
+- **FEEDBACK:** how much goes round again. It runs up to 200%. Near 100% and above the echoes build into self-oscillation, which gets loud fast.
+- **WIDTH:** 100% keeps left and right as they are, 0% mixes them to the middle, −100% swaps them.
+
+## Styles
+- **Single:** one time and one modulation for both sides, with SPREAD to offset them.
+- **Dual:** separate DELAY L and DELAY R that do not feed each other. Two independent delays.
+- **Ratio:** DELAY sets the left side and RATIO sets the right as a percentage of it. The two feed into each other. About 61.8% with high feedback makes a reverb-like build-up.
+- **PingPong:** the input is summed to mono and bounces left and right. WIDTH at −100% starts on the right.
+- **Quad:** up to four tape-head taps. **TapA–TapD** switch each on or off, SPACING sets their spacing, and **REPEAT** feeds back only TapD (tidy patterns) while **SWELL** feeds back all active taps (thicker, can run away).
+
+## Color
+- **Drive:** pushes the saturation, in dB, while keeping level roughly steady.
+- **Age:** wear and noise, different per mode. Tape and Ghost add tape noise (Tape also adds splice bumps), BBD adds chip noise, and in Digital and the pitch modes it lowers the bit depth (50% is about 12-bit in Digital). In Clarity it sets bandwidth; in Phaser DDL it becomes a resonance control.
+
+## Diffusion
+- **DIFF Amount:** smears each echo. Fully down it is off. Around 68% each echo fades in and out evenly; around 91% you get reverb even without feedback.
+- **DIFF Size:** how spread out the smear is, relative to the delay time. Small softens attacks; large sounds like a room.
+
+## Modulation
+The two knobs change with the mode. Only controls that apply to the current mode are shown.
+- **Wow and Flutter** (Tape family): slow and fast random pitch wobble. Their speed follows the delay time.
+- **Rate and Depth** (HiFi, BBD, Digital and others): speed and amount of pitch movement. In HiFi it is random; in BBD and Digital it is a smooth regular wave.
+
+## EQ
+- **High:** high cut. Lower makes each repeat darker.
+- **Low:** low cut. Raise it to stop repeats building up mud.
+
+## Ghost and pitch controls
+- **FREQ Shift / Detune** (Ghost): shifts every repeat by a number of Hz, which soon sounds metallic or strange. Detune offsets left against right.
+- **PITCH Shift / Detune** (Pitch and Reverse Pitch): shift in semitones, detune between sides in cents. In Reverse Pitch the DELAY time also sets the length of each reversed slice.
+- **Ducking** (the duck modes): one knob that turns the echoes down while you play and lets them rise in the gaps.
+
+## Modes
+- **Tape:** vintage tape echo based on Roland units; wobble and tone follow delay time.
+- **HiFi:** cleaner studio tape echo with wobble you set independently.
+- **BBD:** dark, grainy analog pedal echo.
+- **Digital:** gritty 1980s digital rack delay.
+- **Ghost:** tape-style echo with frequency shifting and extra diffusion.
+- **Pitch:** echoes that shift in pitch.
+- **Reverse Pitch:** reversed, pitch-shifted echoes.
+- **BBD Duck:** brighter bucket-brigade with ducking.
+- **Clarity:** clean digital with a built-in limiter and ducking.
+- **DuckTape:** low-noise tape with ducking.
+- **PitchDuck:** pitch shifting with ducking, for shimmer that stays out of the way.
+- **LoFi:** broken, noisy, fuzzy tape.
+- **Quartz:** very clean and unfiltered in the feedback path.
+- **Phaser DDL:** digital delay with a 4, 6 or 12 stage phaser in the repeats.
+- **RichPitch:** detuned chorus with smooth pitch shifting and a PitchMix knob.
+- **Chrome Tape:** like Tape with much less noise.
+- **Analog:** wider-bandwidth, quieter bucket-brigade than BBD.
+
+## Era
+ERA picks a variation inside the current mode. In Tape, Past and Present are darker and dirtier and Future is more refined. In BBD, Future is the brighter one. In Ghost it changes the diffusion type, in Clarity the modulation shape, and in LoFi the brightness.
+
+## Presets
+Press PRESET or use the arrows at the bottom. Arrows next to MODE and ERA step through those too. The line along the bottom explains whatever you point at.
+
+## Starting points
+- **Vocal slapback:** Tape, Single, 110 ms, Feedback 10%, Mix 20%, EQ High 5 kHz.
+- **Rhythmic vocal echo:** Digital or Clarity, 1/8 dotted, Feedback 35%, EQ Low 200 Hz, High 4 kHz.
+- **Guitar dub:** BBD or Analog, 1/4, Feedback 70%, Drive up a few dB.
+- **Widener:** Pitch, Single, 15 ms, Spread 5 ms, detune 8 cents, Feedback 0, Mix 30%.
+- **Ambient wash:** Ghost or Quartz, Ratio 61.8%, Feedback 80%, Diff Amount 70%.
+
+## Tips and problems
+- Echoes keep growing: lower FEEDBACK.
+- A gap or dip every 45 seconds is the demo.
+- Changing delay time while audio plays bends the pitch in the tape-style modes, like a real machine.
+- Exact ranges for most knobs are not published, so the numbers above are ones to try, not limits.
+
+Sources: https://valhalladsp.com/shop/delay/valhalladelay/ https://valhalladsp.com/2019/04/16/valhalladelay-the-controls/ https://valhalladsp.com/2019/04/16/valhalladelay-the-mode-control/ https://valhalladsp.com/2019/04/16/valhalladelay-the-style-control/ https://valhalladsp.com/faq/demo/

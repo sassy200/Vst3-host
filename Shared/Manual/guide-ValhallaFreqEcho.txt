@@ -1,0 +1,40 @@
+A free frequency shifter joined to an analog-style echo. It does chorus, doubling, endlessly rising or falling phasing and flanging, sliding pitch effects and runaway dub echoes. Use it when you want movement or strangeness rather than a tidy delay.
+
+## What a frequency shifter does
+It adds or subtracts the same number of Hz from every part of the sound. That is not pitch shifting: harmonics stop lining up. A shift of a fraction of a Hz gives gentle swirling; a large shift sounds metallic and bell-like.
+
+## Quick start
+- Set **Mix** to 50%.
+- Set **Delay** very short and **Shift** to about 0.20 Hz for a slow swirl.
+- Raise **Feedback** to 50% to make the sweep deeper.
+- For echoes, turn **Delay** up or choose a tempo value with **Delay Sync**.
+
+## Basic controls
+- **Mix:** dry against effected sound. 100% is effect only.
+- **Delay:** echo time. At its shortest you hear the shifter combined with the dry sound as phasing or flanging; longer gives echoes.
+- **Shift:** the big white knob. The middle is 0 Hz. One way shifts up, the other down.
+- **Feedback:** how much echo goes round again. Each pass is shifted again, so repeats climb or fall further. High settings run away, so keep your volume modest.
+
+## Advanced controls
+- **Low Cut** and **High Cut:** tone filters inside the feedback loop. They do not touch the dry sound or the first echo; they make later repeats thinner or darker.
+- **Delay Sync:** Free uses the Delay knob in time; the other choices lock to the song tempo.
+- **Output Mode:** your window shows Stereo, the normal setting. The maker's pages I could read do not describe the other choices, so try them by ear.
+
+## Binaural beat setup
+Set Output Mode to Stereo, Mix 100%, Delay at minimum, Feedback 0, Low Cut at minimum, High Cut at maximum. A small shift then gives a slow beat between the ears on headphones; the maker describes the beat rate as twice the Shift value.
+
+## Starting points
+- **Slow phaser:** Delay 0.5 ms, Shift 0.10 Hz, Feedback 60%, Mix 50%.
+- **Barberpole flanger:** Delay 3 ms, Shift −0.25 Hz, Feedback 75%, Mix 50%.
+- **Widening:** Delay 20 ms, Shift 1 Hz, Feedback 0, Mix 35%.
+- **Dub echo:** Delay synced to 1/8 dotted, Shift 2 Hz, Feedback 70%, Low Cut 200 Hz, High Cut 3 kHz, Mix 35%.
+- **Sci-fi spiral:** Delay 300 ms, Shift 40 Hz, Feedback 90%.
+
+## Tips and problems
+- It sounds out of tune: lower Shift to under 1 Hz, or lower Mix.
+- Level keeps building: lower Feedback.
+- There is no preset menu in this window.
+- Point at a control to see the maker's description along the bottom.
+- The maker's published documentation is brief. Knob ranges are not given, and the starting points are suggestions to try.
+
+Sources: https://valhalladsp.com/shop/delay/valhalla-freq-echo/ https://valhalladsp.com/2009/09/02/valhallafreqecho-updated-new-controls-vstau/ https://valhalladsp.com/2010/05/28/valhallafreqecho-binaural-beats-and-the-strange-mechanism/

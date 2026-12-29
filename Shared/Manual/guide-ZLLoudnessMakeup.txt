@@ -1,0 +1,32 @@
+ZL Loudness Makeup by ZL Audio is a utility that makes up loudness, so a signal keeps a steadier perceived level. It is typically used around processing that changes level, to judge or restore loudness.
+
+We could not read the maker's notes for this one (their page would not load). What follows comes from the labels in the window, and the explanations are our best reading of them, not confirmed facts.
+
+## Quick start
+- Put it on the track and leave the defaults.
+- Play audio and watch the large number, which shows gain in dB.
+- Lower **Strength** if the correction is too strong, and use **Bound** to limit it.
+- Always compare with the plug-in bypassed.
+
+## Controls seen in the window
+- **Mode** (shows Effect): the operating mode.
+- **Measurement** (shows RMS): how loudness is measured.
+- **Ceil** (Off): likely stops the added gain from pushing peaks too high, as in ZL Loudness Match.
+- **Side Out** (Off): the name suggests sending the side-chain to the output.
+- **Accurate** (Off): likely a more precise, heavier measurement.
+- **Strength (%)** (100): likely how much correction is applied.
+- **Bound (dB)** (30): likely the largest gain change.
+- **Sensitivity (%)** (50): likely how readily it follows changes.
+- **Window** (50): likely how long a stretch it measures.
+- **Segment (ms)** (40): likely the size of each processing block.
+- **Lookahead (%)** (0): likely how far ahead it looks.
+
+## Cautious starting points
+- Keep Bound to about 6 dB until you know how it behaves.
+- Turn Strength down to 50% for gentle levelling.
+
+## Good to know
+- If levels jump or pump, reduce Strength or Bound.
+- For matching to a fixed target number, ZL Loudness Match is documented and may suit you better.
+
+Sources: screenshot of the plug-in window; gitee.com/ZL-Audio/ZLLMakeup (no control details)

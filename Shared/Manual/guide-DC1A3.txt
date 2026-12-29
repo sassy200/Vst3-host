@@ -1,0 +1,34 @@
+DC1A3 by Klanghelm is a free, very simple compressor. There is no threshold or ratio knob: you push the Input, and set the level with Output. It is good for adding density and movement to vocals, drums, bass and mixes.
+
+## Quick start
+- Set the meter to **GR** so it shows gain reduction.
+- Turn **Input** up until the needle moves left as much as you want (2 to 4 dB is gentle, 10 dB is heavy).
+- Turn **Output** until it is as loud as before.
+- Click the meter to bypass and compare.
+
+## Main controls
+- **Input** (−20 to +20 dB): drives the compressor. Higher means more compression and more colour.
+- **Output** (−20 to +20 dB): make-up level.
+- **Mix:** compressed against dry. 100% is fully compressed, 0% is dry. Drag it, use the mouse wheel, or click to type a value.
+- **OUT / GR:** what the meter shows. 0 VU equals −18 dBFS.
+- **Click the meter:** bypass.
+
+## Switches (advanced)
+- **Deep:** filters the bass out of the detector, so kick and bass do not pull the whole signal down and low end stays full.
+- **Relaxed:** gentler compression, slower timing and less saturation.
+- **Dual Mono:** left and right compress separately. Only matters on stereo material.
+- **Negative:** another curve where heavy settings push loud parts below where they started, for strong pumping.
+
+## Starting points
+- **Vocal:** Input +4, Deep on, Relaxed off, about 4 dB of reduction.
+- **Drum crush:** Input +12, Negative on, Mix 30 to 50%.
+- **Mix bus:** low Input, 1 to 2 dB of reduction, Relaxed and Deep on.
+- **Bass:** Input +6, Deep on.
+
+## Good to know
+- Loudness changes with Input, so always match with Output before judging.
+- Attack and release are not adjustable; Relaxed is the only timing choice.
+- With Dual Mono on a full mix, the stereo image can wander.
+- Klanghelm's manual gives no further hidden settings or timing figures.
+
+Sources: klanghelm.com/docs/DC1A3-manual.pdf, klanghelm.com/contents/products/DC1A

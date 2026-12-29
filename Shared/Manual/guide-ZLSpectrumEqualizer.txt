@@ -1,0 +1,40 @@
+ZL Spectrum Equalizer by ZL Audio is a free spectral dynamic EQ with up to 24 linear-phase bands. Instead of moving a whole band at once, it reacts to many narrow slices inside it. Use it to tame resonances and harshness or to make space for another sound.
+
+This plug-in is very new (version 0.0.1 when written up) and no manual could be read, so this page is shorter and less certain than others.
+
+## Quick start
+- Add a band on the graph over the problem area, as in the other ZL equalisers.
+- Turn on its dynamics and lower the threshold until only the harsh moments are reduced.
+- Bypass with the power button to compare.
+
+## The window
+- Top left: interface settings, another panel icon and presets, then **Analyzer**.
+- **Medium** with a gear: spectrum resolution and related settings.
+- **ERB 50:** a smoothing setting (ERB is a hearing-based width scale).
+- **100%** gain scale, **0.0dB** output gain, side-chain button and **power**.
+
+## Bands
+- Nine types: Peak, Low Shelf, Low Pass, High Shelf, High Pass, Notch, Band Pass, Tilt Shelf, Flat Tilt.
+- Seven slopes and five placements: Stereo, Left, Right, Mid, Side.
+
+## Dynamics (advanced)
+- Each band has threshold, knee, attack and release.
+- Three threshold modes: Absolute, Band and Relative.
+- Side-chain smoothing, attack and release that can differ with frequency, and a spectrum gate so noise is ignored.
+- External side-chain, if the host provides one, for ducking against another track.
+
+## Processing and display
+- **Resolution:** lower is quicker (about 12 ms delay), the highest setting is very fine but reaches about 743 ms.
+- Static gain compensation and loudness-based output matching.
+- Input, output and side-chain spectra, collision display, freeze, colours and size.
+
+## Starting points
+- **Harsh vocal:** peak band around 2 to 6 kHz, small reductions, Medium resolution.
+- **Boomy instrument:** band at 150 to 350 Hz.
+- **Make room:** side-chain from the lead, host permitting.
+
+## Good to know
+- Use a low resolution while recording because of the delay.
+- Numeric ranges and exact button names are not published in what we found. ZL Equalizer 2's page explains the shared layout.
+
+Sources: bedroomproducersblog.com, blog.imseankim.com

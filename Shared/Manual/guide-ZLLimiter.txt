@@ -1,0 +1,45 @@
+ZL Limiter by ZL Audio is a free peak limiter with loudness meters. Put it last on the mix to stop peaks and raise loudness.
+
+## Quick start
+- Set **Ceiling** to −1.0 for streaming safety (the window starts at −0.1).
+- Turn on **True Peak**.
+- Raise the **Input** slider on the left until you see a few dB of reduction.
+- Watch **LUFS-I** while the loudest section plays.
+
+## Top bar
+- **Logo** (interface settings), **presets**, **Analyzer** settings.
+- **Ceiling:** highest output level.
+- **Oversample:** Off, 4×, 8×, 16× or 32×. Higher uses more CPU; it can cause reduction even below the ceiling.
+- **16/24 bit:** opens dither settings.
+- **True Peak:** prevents peaks between samples.
+- **Delta** (triangle): hear only what is removed. **Power:** bypass.
+
+## Input
+- **Input gain:** the vertical slider; more gain means more limiting.
+- **Input / Linked:** Linked turns the output down by the same amount so you compare at equal loudness.
+
+## Bottom panel
+- **Lookahead:** how far ahead the main limiter reacts.
+- **Recovery:** how fast it returns after a single peak; adapts in heavy limiting.
+- **Attack** and **Release** (Support): a second, slower stage for sustained loudness and dense peaks. A slower attack lets the main stage take the first hit.
+- **Stereo Delta:** how far left and right may be limited differently. 0 dB is fully linked; higher can shift the image.
+
+## Meters
+- **True Peak**, **Correlation**, **LUFS-M** (0.4 s), **LUFS-S** (3 s), **LRA** (loudness range) and **LUFS-I** (whole take).
+- Double-click a meter to reset it.
+- Closing the window interrupts measurement and reopening resets it.
+
+## Analyser and dither
+- Analyser: Peak or True Peak; Sync, Slow or Roll; show input, output or reduction; time span and floor.
+- Dither: Off, Flat or Shaped. Use it only once, at the very end, when rendering to 16 or 24 bit, not float or lossy files.
+
+## Starting points
+- **Master:** Ceiling −1, Lookahead 2, Recovery 50, Support Attack 100, Release 500, Stereo Delta 1.5 (the values in the window), 2 to 4 dB reduction.
+- **Cleaner:** less input gain, longer Release.
+
+## Good to know
+- Most numeric ranges are not published.
+- Loudness near −14 LUFS-I is a common streaming target; louder is not better.
+- Turn oversampling off while tracking.
+
+Sources: zl-audio.github.io/plugins/zllimiter/manual, bedroomproducersblog.com

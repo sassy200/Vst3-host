@@ -1,0 +1,32 @@
+ZL Warm by ZL Audio is a small, free saturator that adds warmth and harmonics. Use it on vocals, bass, keys, drums or a bus.
+
+## Quick start
+- Keep **Wet** on.
+- Raise **Warm** and **Curve** until you hear the colour.
+- Use **OUT** to match the level, judging with the meters.
+
+## Controls
+- **IN (Gain, dB):** level before saturation. More level means more effect.
+- **OUT (Gain, dB):** level after saturation.
+- **Wet:** how much of the signal goes through the saturator.
+- **Warm:** warmth of the saturation.
+- **Curve:** strength of the saturation.
+- **Power icon (Band Split):** split into three bands, saturated separately.
+- **Low / High (Split Freq):** the two split points, active with Band Split on.
+- **OS:** oversampling, Off or a multiplier. Cleaner, with added delay.
+- **IN / OUT meters:** levels and peak readings.
+- **Logo:** double-click for dark or light look.
+
+The icon next to the power button in this window is not described in the maker's notes, so it is left out here.
+
+## Starting points
+- **Vocal warmth:** Warm 30%, Curve 30%.
+- **Bass:** Band Split on, more Warm, check in mono.
+- **Grit:** IN +6, Curve high, OUT −6.
+
+## Good to know
+- With Band Split on, output peaks can exceed the OUT setting and the crossovers shift phase.
+- With OS off there is no latency.
+- Ranges and defaults are not published.
+
+Sources: github.com/ZL-Audio/ZLWarm/wiki

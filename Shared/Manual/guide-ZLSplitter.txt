@@ -1,0 +1,39 @@
+ZL Splitter by ZL Audio divides one signal into two outputs: by channel, by frequency, or by transient and sustained content. Use it to process the two parts differently, or simply to look at them.
+
+In this host, check where the second output goes: if only Output 1 reaches the mix, you will hear only the first part. **Swap** lets you choose which part that is.
+
+## Quick start
+- Pick a **split type** at the top.
+- Watch the two coloured traces to see what goes to Output 1 and 2.
+- Use swap to exchange them.
+
+## Top bar
+- **Logo:** interface settings. Next to it, presets.
+- **Split type:** None, Left/Right, Mid/Side, Low/High, Transient/Steady, Peak/Steady.
+- **Swap:** exchanges Output 1 and 2.
+- **FFT / MAG / WAV:** spectrum, level history or waveform.
+- **Gear:** analyser settings. **Power:** bypass.
+
+The control panel is hidden while the type is None.
+
+## Split types
+- **Left/Right** and **Mid/Side:** **Mix** at 0% separates fully; higher values bleed them together.
+- **Low/High:** **Freq** (50 Hz to 18 kHz), **Slope** (12, 24 or 48 dB per octave), **Mix**, and **Filter Type**: IIR (no delay, some phase shift) or FIR (no phase shift, adds delay).
+- **Transient/Steady:** **Balance** (−50 to +50, positive favours transients), **Strength**, **Hold** (keeps long attacks as transient) and **Smooth**.
+- **Peak/Steady:** **Balance** (lower keeps more as steady), **Attack** (higher lets the first hit pass to steady), **Hold** and **Smooth** (1 to 100).
+
+## Analyser settings (advanced)
+- FFT: floor −60 to −120 dB, smoothing by octave or ERB, speed, tilt 0 to 6 dB per octave.
+- MAG: floor −9 to −90 dB, length 6 to 18 s, Peak or RMS, Sync, Slow or Roll.
+- WAV: top 0 to −16 dB, length 6 to 18 s.
+- Interface settings cover colours, wheel and drag sensitivity, refresh rate, FFT quality, size and presets.
+
+## Starting points
+- **Bass split:** Low/High at 120 Hz, 24 dB.
+- **Drum punch study:** Transient/Steady, Balance 0, Strength 60%.
+
+## Good to know
+- To make three bands you must chain IIR splitters carefully so phase matches; the maker's manual shows how.
+- Shift gives fine adjustment.
+
+Sources: zl-audio.github.io/plugins/zlsplitter/manual

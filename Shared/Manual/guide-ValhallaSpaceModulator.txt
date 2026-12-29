@@ -1,0 +1,36 @@
+A free flanger and modulation effect with eleven different algorithms: ordinary and through-zero flanging, endless "barberpole" sweeps, detuning, doubling, odd echoes and reverb-like sounds. Use it on guitars, synths, drums or vocals when you want movement.
+
+## Quick start
+- Leave **Mode** on Up.
+- **Mix** 50%, **Rate** 0.10 Hz, **Depth** a few milliseconds.
+- Raise **Feedback** for a sharper, more obvious sweep.
+- Then step through the modes with the arrows and read the line at the bottom.
+
+## Controls
+- **Mix:** dry against effect. Flanging is strongest around 50%. Use 100% to hear only the moving delayed sound.
+- **Rate** (Hz): how fast the sweep moves. Low is slow and grand; high is warbly.
+- **Depth** (ms): how far the delay time or effect travels. Small is subtle and tight, large is wide and may sound out of tune.
+- **Feedback:** sends output back in. More feedback gives stronger, more resonant peaks; in echo and reverb-like modes it lengthens the tail. Careful with high settings.
+- **Manual** (ms): a fixed delay added to the modulated one. It moves where the flanger's notches sit; longer values head toward doubling.
+
+## Modes
+The maker says there are eleven, each showing its own short description at the bottom of the window. The pages found do not list all their names. Your screenshot shows **Up**, described as one-direction barberpole flanging and pitch shifting: the sweep seems to rise for ever.
+
+Among the sounds the maker names are through-zero flanging (the dry and delayed sounds cross, giving a hollow "whoosh" through silence), barberpole flanging, detuning, doubling, strange echoes and reverbs. Control behaviour can differ from mode to mode, so try each with the same sound.
+
+## Presets
+Click the preset name to browse, or use the arrows. Presets are a good way to learn what each mode can do.
+
+## Starting points
+- **Classic sweep:** Rate 0.15 Hz, Depth 4 ms, Feedback 50%, Mix 50%.
+- **Endless rise:** Up, Rate 0.10 Hz, Depth 5 ms, Feedback 60%.
+- **Thickening:** Rate 0.3 Hz, Depth 2 ms, Manual 20 ms, Feedback 0, Mix 40%.
+- **Metallic:** Rate 0.05 Hz, Depth 1 ms, Feedback 90%, Mix 40%.
+
+## Tips and problems
+- Too seasick: lower Depth or Rate.
+- Volume jumps or whistles: lower Feedback.
+- Weak effect: move Mix toward 50%.
+- This page is thinner than most: the maker publishes little detail on this plug-in, and the numbers above are suggestions to try.
+
+Sources: https://valhalladsp.com/shop/modulation/valhalla-space-modulator/ https://bedroomproducersblog.com/2020/06/26/valhalla-space-modulator-free/ https://cdm.link/free-valhalla-spacemodulator-flanger-doubler/

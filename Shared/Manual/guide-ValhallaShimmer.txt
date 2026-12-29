@@ -1,0 +1,60 @@
+A big reverb with a pitch shifter inside its feedback loop, so the tail can climb or fall in octaves: the "shimmer" sound. It also does ordinary reverb, chorus and long ambiences. Use it on pads, guitars, keys and soft vocals. Your copy says demo version.
+
+## Demo limits
+The maker's demos fade the sound out and back every 45 seconds and cannot save presets.
+
+## Signal path
+Input → diffusion and delay reverb → output. Part of the output goes back round through the low and high cuts and the pitch shifter, so each pass is shifted again.
+
+## Quick start
+- **mix** 0.40, **shift** 12, **feedback** 0.50.
+- **diffusion** 0.90, **size** 0.70.
+- **reverb mode** bigStereo, **pitch mode** single, **color mode** dark.
+- Play a held chord and listen to the tail rise.
+
+## Basic controls
+- **mix** (0 to 1): dry against effect. Use 1 on a send.
+- **shift** (−12 to +12 semitones): pitch change on each pass. 12 is an octave up, −12 down, 7 a fifth.
+- **feedback:** how much returns. At 0 you hear no pitch shifting at all; higher gives more shimmer and a longer tail.
+- **size:** room size and, with it, decay length.
+
+## Advanced controls
+- **diffusion:** 0 is a plain delay; 0.5 to 0.62 fades in slowly; 0.8 to 0.91 is a long smooth reverb with a quicker start. Above 0.91 it gets quieter.
+- **low cut** (Hz): high-pass in the loop, so the tail gets thinner as it fades.
+- **high cut** (Hz): low-pass in the loop, so the tail gets darker as it fades.
+- **mod rate** (Hz): speed of the movement; approximate, since several modulators run.
+- **mod depth:** amount of movement. Keep low at first; the pitch shifter adds its own.
+
+## Reverb modes
+Click the name after "reverb mode".
+- **mono:** mono in, stereo out; huge, slow, very dense.
+- **smallStereo:** small rooms, chorus and spring-like sounds; thinner.
+- **mediumStereo:** hall-sized; shimmer builds fairly fast.
+- **bigStereo:** cathedral-sized, very long.
+
+## Pitch modes
+- **single:** one shift; the classic grainy, orchestral shimmer.
+- **dual:** shifts up and down together; symphonic.
+- **singleReverse:** reversed grains; smoother, organ-like.
+- **dualReverse:** reversed, both directions; pipe-organ.
+- **bypass:** no shifting, a normal reverb.
+
+## Color modes
+- **bright:** full range, limited only by high cut.
+- **dark:** strong loss above about 10 kHz, like early digital units; also hides pitch-shifter noise.
+
+## Starting points
+- **Ambient guitar:** bigStereo, single, shift 12, feedback 0.55, mod depth 0.2, mix 0.35.
+- **Soft organ pad:** mediumStereo, singleReverse, size 0.8, high cut 5000.
+- **Dark descent:** shift −12, dark, feedback 0.6.
+- **Plain huge hall:** pitch bypass, diffusion 0.85, mix 0.25.
+- **Chorus:** smallStereo, bypass, feedback 0, size very small, mod rate 0.6, mod depth 0.5.
+
+## Tips and problems
+- Shimmer too piercing: lower high cut, choose dark, or lower feedback.
+- Muddy: raise low cut to 200 Hz or more.
+- No shimmer: raise feedback and check pitch mode is not bypass.
+- Out of tune with the song: keep shift at 12, −12 or 7.
+- Knob ranges other than shift are not fully published.
+
+Sources: https://www.valhalladsp.com/shimmer/ValhallaShimmerNotes.pdf https://valhalladsp.com/faq/demo/

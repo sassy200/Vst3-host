@@ -1,0 +1,33 @@
+ZL Loudness Match by ZL Audio changes a track's gain so its loudness matches a target value or another signal. Use it to level takes, balance clips, or compare processing fairly.
+
+## Quick start
+- Set **Side** to Value and choose a **Target** (for example −18).
+- Set **Mode** to **Learn** and play the whole section.
+- Change Mode to **Effect** and play it again; the gain is applied.
+
+## Controls
+- **Mode:**
+- **Learn** records the loudness of the input (and of the aux input).
+- **Effect** applies the correction. If the host automation is set to Write, it is recorded into the Gain (dB) envelope.
+- **Envelope** plays back that recorded Gain (dB) envelope.
+- **Measurement:** RMS (average level), LUFS (broadcast loudness standard) or RMS-G (RMS that ignores anything below the Gate).
+- **Side:** Value (match the Target number) or Aux (match a second input, which the host must provide).
+- **Period:** Whole (one correction for the learned section) or Segment (each phrase separately).
+- **Ceil:** stops the gain from pushing peaks above 0 dB.
+- **Strength (%):** how much of the correction is applied. 5 dB at 40% gives 2 dB.
+- **Bound (dB):** the largest gain change allowed, up or down.
+- **Target:** the loudness wanted; active when Side is Value.
+- **Gate (dB):** when a block's peak falls below this, a new segment starts.
+- **Large number:** the current gain in dB.
+
+## Starting points
+- **Level vocal takes:** LUFS or RMS-G, Segment, Strength 60%, Bound 6 dB, Ceil on.
+- **Fair A/B:** Whole, Strength 100%.
+
+## Good to know
+- Nothing changes until you have run Learn.
+- Segment mode depends on real gaps and a suitable Gate.
+- Writing envelopes needs a host with automation; if this host has none, use Effect.
+- Aux matching needs a side-chain input.
+
+Sources: github.com/ZL-Audio/ZLLMatch/wiki

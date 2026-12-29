@@ -1,0 +1,53 @@
+MELTDOWN by 13x audio is a saturator that heats up. The harder and longer you push it, the hotter it gets, and the sound gets dirtier and darker with it. Use it to warm a vocal, thicken drums or bass, glue a bus, or wreck a sound on purpose.
+
+## Quick start
+- Start from the preset shown when it opens.
+- Pick a **Source** (Tube is the default).
+- Raise **Drive** until you hear it, then watch the **TEMP** meter climb.
+- Set **Mix** to taste. Keep **Auto** on so louder does not fool you.
+- Press **ICE** when you want it cold again.
+
+## Main controls
+- **Drive** (0 to 10, equal to 0 to 30 dB; starts at 5.5): how hard the signal hits. More also heats it faster.
+- **Source:** the type of saturation (see below).
+- **Low Cut** (20 to 640 Hz, starts at 28): removes bass before the saturation. Less bass also means less heat.
+- **Tone** (1.2 to 19.2 kHz, starts at 8.4): a high cut after the saturation. As it heats, this slides lower, down to half its setting at full heat.
+- **Mix** (0 to 100%): dry against processed. The dry path is time-aligned, so parallel blends do not phase.
+- **Output** (−24 to +6 dB): final level. There is no limiter, so it can go over 0 dB.
+- **Auto** (on by default): keeps the output near the input level.
+- **IN** (top right): the in/bypass switch.
+
+## Sources
+- **Tape:** highs saturate first and soften, with a small low bump. With Thermal on and Mix near 100% it adds slight wow and flutter.
+- **Tube:** even harmonics that grow with Drive, with a gentle lift around 1.5 kHz.
+- **Iron:** lows saturate first, with a thump just above Low Cut. Good for kick and bass.
+- **Trans:** harder, rounded, slightly lopsided clipping.
+- **Fried:** fold-back distortion, bit crushing and random dropouts. Above 85% heat it sags and stutters.
+
+## Heat (advanced)
+- **Thermal** (on by default): switches the heat behaviour. Off gives a steady ordinary saturator, without drift or hiss.
+- **Heat Rate** (0.4× to 2.5×): how fast it warms and cools. At 1× it takes about 4 seconds to heat and 9 to cool.
+- **Preheat** (off by default): starts already hot and drives 12 dB harder.
+- **Cool Down / ICE:** drops the heat to zero in about a second. It can be automated.
+- **TEMP meter:** from cold (25 °C) to the cracked glass at 100%. More heat means more drive, a darker top and denser harmonics.
+
+## Listening
+- **NUR DRECK** (Monitor): you hear only what MELTDOWN adds. It is for checking and is not saved. Turn it off before you bounce.
+
+## Starting points
+- **Subtle and steady:** Thermal off, low Drive, Tone up.
+- **Bus or master glue:** Tape, Drive 2, then a limiter after it.
+- **Vocal edge:** Tube, Mix about 45%.
+- **Drum or bass thump:** Iron, Low Cut low, Drive 4 to 6.
+- **Destroy:** Fried, Preheat on, then blend back with Mix.
+
+## Good to know
+- With Thermal on, the sound changes over time. That is the point; lower Heat Rate or turn Thermal off if you need it steady.
+- With Thermal on there is a very quiet hiss that rises with heat.
+- Playback starts cooler each time the transport starts. Use Preheat to start hot.
+- The cracked meter is only a picture. Press ICE.
+- It uses 4× oversampling and reports its latency to the host.
+- Your copy is labelled Newsletter Edition. The maker's page now describes a single free edition, so we could not confirm what, if anything, differs.
+- With a mouse, drag a knob up or down to turn it.
+
+Sources: 13x.audio/meltdown, 13x.audio/learn/meltdown-manual, gregkocis.com

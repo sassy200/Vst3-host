@@ -1,0 +1,69 @@
+ZL Compressor by ZL Audio is a free, open-source dynamics processor with big graphs. It can compress, lift quiet sounds, and expand, with clipping, oversampling and a side-chain EQ. Use it for anything from gentle vocal control to loud, punchy drum buses.
+
+## Quick start
+- Leave the direction at **Compress** and the style at **Clean**.
+- Pull **Threshold** down until the orange curve bends below your loud parts and you see gain reduction.
+- Set **Ratio**, then **Attack** and **Release**.
+- Use **Makeup** to match the level.
+
+## The window
+- **Top bar:** direction (Compress), **Clipper**, **Oversample**, **Lookahead**, then the **Delta** triangle and the **power** button.
+- **Left icons:** press to open or close the analyzer settings, the level history, the curve display, the side-chain EQ, the side-chain panel and the meter.
+- **Centre graph:** input, output and gain reduction over time, with the curve. The mouse wheel over it changes Threshold; Ctrl or Cmd with the wheel changes Ratio.
+- **Bottom panel:** the main controls.
+
+## Direction
+- **Compress:** turns loud parts down.
+- **Inflate:** raises level upward-compression style.
+- **Expand:** turns quiet parts down further.
+- **Shape:** upward expansion, adding punch.
+- Choosing Inflate or Shape sets Clipper to 100%.
+
+## Main controls
+- **Threshold:** where processing starts.
+- **Ratio:** how strong it is.
+- **Knee:** how gradually it begins around the threshold.
+- **Curve:** bends the response above the threshold (Compress and Shape).
+- **Floor:** in Inflate and Expand, the level below which processing stops.
+- **Attack / Release:** how fast it grabs and lets go.
+- **Range:** the most gain change allowed.
+- **Hold:** waits before releasing.
+- **Makeup:** output gain. Press and hold its learn button while audio plays; on release it sets Makeup to the loudness difference.
+- **Wet:** dry/wet blend; below 100 gives parallel compression.
+
+## Style and timing (advanced)
+- **Style:** Clean, Classic, Optical or Vocal. Optical and Vocal are not offered in Inflate or Expand.
+- **Pump** and **Smooth:** change the shape of attack and release, towards more movement or a smoother ride.
+- **RMS:** press to react to short-term loudness instead of peaks, for a more transparent result. Its panel has RMS Length, Speed and Mix.
+
+## Clipper, oversampling, lookahead
+- **Clipper:** sets how hard the built-in clipper is driven.
+- **Oversample:** Off, 2×, 4× or 8×. Cleaner, but adds latency and CPU.
+- **Lookahead:** lets it react before a peak arrives; adds delay. Do not automate either of these two.
+
+## Side-chain (advanced)
+- **Stereo mode:** Mid/Side or Left/Right, plus Max versions that keep the larger of the two reductions.
+- **Link:** how much the channels affect each other.
+- **Stereo Wet** and **Gain:** per channel.
+- **Shuffle:** swaps which channel drives which.
+- **External:** uses an outside side-chain input, if the host provides one.
+- **Solo:** hear the side-chain.
+- **Side-chain EQ:** double-click to add a band (its type follows where you click), drag for frequency and gain, wheel for Q, Ctrl or Cmd wheel for slope. Double-click a band to solo; right-click to copy, paste or invert gain.
+
+## Listening and settings
+- **Delta:** hear only what is being removed. With Delta on, bypass is silent.
+- **Analyzer settings:** peak or RMS, stereo mode, scrolling style, which signals to show, time span and dB range.
+- **Presets and UI settings:** save and group presets, choose colours, wheel and drag sensitivity, refresh rate, size.
+- Shift gives fine adjustment.
+
+## Starting points
+- **Vocal:** Vocal style, Ratio 3, Attack 10 ms, Release 150 ms, 3 to 6 dB of reduction.
+- **Drum bus:** Classic, Ratio 4, Attack 30 ms, Release 100 ms, a little Clipper.
+- **Gentle glue:** Ratio 1.5 to 2, Knee wide, 1 to 2 dB.
+
+## Good to know
+- Ranges and defaults are mostly not published, so none are listed here.
+- Ctrl/Cmd shortcuts need a keyboard.
+- Turn Oversample off if playback crackles.
+
+Sources: zl-audio.github.io/plugins/zlcompressor/manual

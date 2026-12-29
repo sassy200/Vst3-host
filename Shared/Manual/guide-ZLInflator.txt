@@ -1,0 +1,37 @@
+ZL Inflator by ZL Audio is a free waveshaping saturator that makes sound louder and fuller, in the manner of "inflator" effects. Use it on a mix, a drum bus, bass or vocals when you want density without a compressor.
+
+## Quick start
+- Keep **Effect In** on.
+- Choose the two styles, then set **Wet** and **Curve**.
+- Watch the IN and OUT meters and match loudness with **OUT Gain**.
+
+## Top row
+- **Over Sampling:** Off or a multiplier. Reduces aliasing; adds delay and CPU. Off has no latency.
+- **Effect In:** switches the saturation on or off.
+- **Band Split:** processes three bands separately.
+- **1st Style, 2nd Style:** the two shaping curves. The maker lists Identity (no change), Quadratic, Cubic, Quartic, SigMOD and SinMOD.
+- **Auto Gain:** rough level compensation; it is not measured live.
+
+## Knobs
+- **IN Gain:** level into the shaper.
+- **OUT Gain:** level after it.
+- **Low Split / High Split:** band frequencies (active with Band Split; 240 and 2400 Hz in the window).
+- **Wet:** how much of the signal goes through the shaper.
+- **Curve (under Wet):** character of the 1st style; higher is louder and less dynamic.
+- **Weight:** share of the 2nd style; the 1st gets the rest.
+- **Curve (under Weight):** character of the 2nd style.
+
+The graph on the left shows the resulting input-to-output curve. Double-click the logo to switch dark and light.
+
+## Starting points
+- **Mix lift:** Wet 40%, Curve 20, Auto Gain off, match by ear.
+- **Drum density:** Quartic, Wet 100%, Curve 40, IN −2.
+- **Bass warmth:** Band Split on, moderate Wet.
+
+## Good to know
+- Louder always sounds better at first, so level-match.
+- With Band Split on, peaks can exceed the OUT setting, and the crossovers shift phase.
+- Put a limiter after it on a master.
+- Exact ranges and defaults are not published.
+
+Sources: github.com/ZL-Audio/ZLInflator/wiki

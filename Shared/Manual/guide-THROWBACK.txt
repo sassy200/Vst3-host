@@ -1,0 +1,60 @@
+THROWBACK by 13x audio is an echo built for "throws": sending just the last word of a line into a delay. It also works as a normal studio delay. Use it on vocals, rap, synth or guitar lines.
+
+## Quick start
+- Set the switch in the THROW box to **AUTO**.
+- Pick a **Time** (1/4 is a good start) and a **Style**.
+- Play a phrase with a gap after it. The last word should echo.
+- Balance with **Mix**, and set repeats with **Feedback**.
+
+## Throw modes
+- **ALWAYS:** a normal delay; everything feeds the echo.
+- **AUTO:** finds the end of a line and throws its last word. A line must be at least 0.4 seconds long. While the project plays, the first repeat lands on the beat.
+- **MANUAL:** only what plays while you hold **PUSH TO THROW** goes into the echo. The button can be automated.
+
+## AUTO settings
+- **Catch** (60 to 300 ms): how long a silence counts as the end of a line. Lower for fast rap, higher for long held notes.
+- **Every:** throw on every line, every 2nd or every 4th.
+- **Length:** a throw setting on the panel. The maker's page lists it but does not describe its range.
+- **Listen** and **Throw** lights: show what the detector is doing.
+
+## Time and style
+- **Time** (1/16 to 1/1, or 20 to 2000 ms with Sync off): the gap between repeats.
+- **Sync** (top bar): follows the project tempo.
+- **Triplet** (top bar): triplet timing.
+- **Style:** Tape, BBD (dark analogue chip delay), Digi, Dub or Lo-Fi. Each has its own filtering, saturation and wow.
+
+## Echo row
+- **Mix** (dry to wet): balance of your sound and the echo.
+- **Feel** (early to late): nudges the repeats against the beat.
+- **Feedback** (0 to max): number of repeats.
+- **Duck** (off to deep): turns the echo down while you are singing, so words stay clear.
+- **Low Cut:** thins the bottom of the repeats.
+- **High Cut:** darkens the repeats.
+
+## Tape and output section
+- **Drive:** pushes the repeats into saturation.
+- **Wow:** pitch wobble, like worn tape.
+- **Space:** adds space around the repeats. The maker's page lists it without further detail.
+- **Width:** stereo spread of the echo.
+- **Filter:** a resonant low-pass or high-pass inside the loop, so each repeat is filtered again.
+- **Ping-Pong / Center:** repeats bounce left and right, or stay in the middle.
+- **Output:** final level.
+
+## Top bar
+- **‹ ›** and the preset name: browse the presets (34 in nine folders). You can save your own.
+- **Echo Only:** removes the dry sound. Use it on a send.
+- **Freeze:** loops the current echo and stops new input.
+- **IN:** turns the effect on or off.
+
+## Starting points
+- **Vocal throw:** AUTO, 1/4, Tape, Feedback a third, Duck medium, Low Cut up.
+- **Dub send:** Echo Only, Dub, dotted or 1/4 time, high Feedback.
+- **Slap:** ALWAYS, Sync off, about 100 ms, little Feedback.
+
+## Good to know
+- AUTO can miss the last word. Adjust Catch, or use MANUAL and automate the button.
+- Gaps matter: with no silence between lines there is nothing to catch.
+- High Feedback can build up. Keep an eye on Output.
+- This page is based on the maker's product page and the screenshot; we could not get a full manual, so ranges are given only where published.
+
+Sources: 13x.audio/throwback, audiartist.com, gregkocis.com, rekkerd.org

@@ -1,0 +1,37 @@
+IVGI2 by Klanghelm is a free saturation plug-in modelled on the behaviour of analogue desk circuits. It goes from barely-there warmth to clear distortion, and reacts to how loud you feed it. Use it on single tracks, buses or the whole mix.
+
+## Quick start
+- Leave **Drive** low and set **Trim** so the VU needle hovers around 0 with the meter on IN.
+- Raise **Drive** until you hear thickness, then back off a little.
+- Match loudness with **Output** before judging.
+
+## The meter
+- **VU-MODE IN:** level going in.
+- **VU-MODE OUT:** level going out.
+- **VU-MODE OUT-IN:** the difference between output and input, a way to see how much the plug-in is changing.
+- 0 VU equals −18 dBFS. The needle is slow (about 300 ms), so short peaks are higher than it shows.
+
+## Main controls
+- **Trim:** input level. More level means more saturation.
+- **Drive:** amount of saturation.
+- **Output** (the dial runs −16 to +16 dB): final level.
+- **Asym Mix** (0 to 10): the balance of symmetrical and lopsided distortion. Low values are symmetrical and squash more; high values are lopsided and sound more open.
+
+## Character (advanced)
+- **Response:** which part of the spectrum is emphasised. **N** is neutral. **LF / LF+** leans low, softening highs and adding low-end weight. **HF / HF+** saturates and compresses the highs more, with a tape-like warmth and a high shelf.
+- **Relaxed:** the switch in the middle. The manual text we could read did not describe it. Try it and judge by ear; in Klanghelm's compressor the same word means gentler behaviour.
+- **X-Talk:** left/right bleed like a real desk. Fully left is off; it starts near −90 dB and goes up to about −60 dB.
+
+## Starting points
+- **Mix bus:** Drive 2 to 3, Asym Mix 7, Response N.
+- **Bass:** Drive 5, Response LF, Asym Mix 5.
+- **Drums:** Drive 6, Asym Mix 2.
+- **Vocal warmth:** Drive 3, Response HF, Asym Mix 6.
+
+## Good to know
+- The effect depends on input level. If nothing seems to happen, raise Trim; if it fizzes, lower it.
+- To reduce harshness lower Drive or raise Asym Mix.
+- With a mouse, drag a knob up or down to turn it.
+- Exact ranges for Drive and Trim are not published in what we found.
+
+Sources: klanghelm.com/docs/IVGI2-manual.pdf

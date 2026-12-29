@@ -1,0 +1,49 @@
+ZL Equalizer by ZL Audio is the first-generation version of their free dynamic equaliser. Use it for corrective and tonal EQ, ducking clashing frequencies, and matching one sound to another. ZL Equalizer 2 is its newer sibling.
+
+## Quick start
+- Double-click the graph to add a band. Its type depends on where you click (very low gives a high pass, middle a peak, very high a low pass).
+- Drag it for frequency and gain; scroll for Q.
+- Use the bottom panel for exact settings.
+
+## Top bar
+- **Logo:** double-click for interface settings; Ctrl/Cmd double-click resets the size.
+- **Match, General, Collision, Dynamic, Analyzer:** open the panels below.
+- **0.0** and **100%:** output gain and gain scale.
+- Right side: static gain compensation, external side-chain, power (bypass).
+
+## Band panel
+- Power (band on/off) and headphone (solo).
+- **Type:** Peak, Low Shelf, High Shelf, Low Pass, High Pass, Notch, Band Pass, Tilt Shelf.
+- **Slope:** 6 to 96 dB per octave (no 6 for Peak, Notch or Band Pass).
+- **Stereo:** Stereo, Left, Right, Mid, Side.
+- **FREQ, GAIN, Q**, arrows to move between bands, the small wave button for dynamic, and **×** to remove the band.
+
+## Dynamic bands (advanced)
+- With dynamic on, left-drag sets the normal shape and right-drag the target shape.
+- **Threshold** (with an automatic learn button: on to listen, off to apply), **Knee**, **Attack**, **Release**.
+- Threshold can be absolute or relative.
+- **Side-chain Freq and Q** choose what the band listens to; solo lets you hear it. Swap changes which channel triggers.
+
+## Panels
+- **General:** filter structure (Minimum Phase, State Variable, Parallel, Matched Phase, Mixed Phase, Linear Phase) and Zero Latency. The last three structures still add delay.
+- **Dynamic:** Lookahead, RMS, Smooth, and HQ (smoother, much more CPU).
+- **Collision:** turns on clash detection with the side-chain; Strength and Scale set how boldly it shows. It can slow the display.
+- **Analyzer:** Pre, Post and Side spectra each Off, On or Frozen; decay speed; tilt 0, 3 or 4.5 dB per octave.
+- **Output:** Scale, phase flip, automatic gain (with a hard clip at 0 dB), loudness match (hold while playing), output gain.
+
+## Match
+- Choose a target: the side-chain, a CSV file, or Flat.
+- Press play to learn, then adjust Smooth, Slope and Weight.
+- Pick a method (LD fast, GN recommended, GN+ thorough) and start fitting, then set the number of bands.
+- The spectrum cannot be edited while Match is open.
+
+## Starting points
+- **Rumble:** High Pass 40 Hz, 12 dB.
+- **Box:** Peak −3 dB at 400 Hz.
+- **Make room for vocal:** dynamic Peak on the music at 2 to 3 kHz, triggered by the vocal side-chain (host permitting).
+
+## Good to know
+- Ctrl/Cmd shortcuts need a keyboard. Shift gives fine control.
+- Turn off HQ and Collision if the iPad struggles.
+
+Sources: zl-audio.github.io/plugins/zlequalizer/manual

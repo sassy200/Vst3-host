@@ -1,0 +1,81 @@
+An echo and a reverb in one plug-in, with a choice of which feeds which. Use it for anything from a small room to shimmer and huge frozen washes. Your copy says Demo version.
+
+## Demo limits
+The maker's general demo rules: the sound fades out and back every 45 seconds, and presets cannot be saved. Nothing specific to FutureVerb is listed.
+
+## Signal path
+With routing **Echo->Rev** the echo feeds the reverb, so the delay acts like a predelay or spreads repeats into the space. With **Rev->Echo** the reverb feeds the echo, so the whole tail is repeated. Mix, Width, Mod, EQ and Color apply around them.
+
+## Quick start
+- Pick a preset from the box at the top.
+- Choose **REVERB MODE** (bottom middle) and set **Decay**.
+- Set **Mix** to about 25%, or 100% on a send.
+- For plain reverb, turn the echo **Feedback** to 0 and **Delay** to about 30 ms as predelay.
+
+## Basic controls
+- **Mix:** dry against echo and reverb together. Click the word to lock it while browsing presets.
+- **Width:** 100% full stereo, 0% mono, −100% left and right swapped.
+- **Delay** (0 to 2000 ms): echo time. Click the Msec label under it for note values.
+- **Feedback** (0 to 100%): number of repeats. It does not self-oscillate.
+- **Decay** (0.2 to 70 seconds): tail length. In Frozen and Nonlin, **Size** sets the length instead.
+- **Size:** perceived size; affects how fast the reverb builds and how thick it is.
+- **Level** (one in each section): how loud the echo or the reverb is in the output. Echo Level does not change how much feeds the reverb.
+
+## Advanced controls
+- **Drive:** gain into the echo's drive stage in dB. Modern compresses cleanly, Tape saturates.
+- **Detune:** takes the place of Drive in the grain-based modes; shifts left and right in opposite directions, in cents.
+- **Spread:** at 0% a simple stereo echo; higher adds extra voices across time and width.
+- **Routing** (the Echo->Rev button): swaps the order.
+- **Early/Late:** low is close with more early reflections, high is further away with a slower start. In Space, Frozen and Nonlin it becomes **Attack**, the fade-in time.
+- **Density:** how thick the first echoes are. Low is sparse and grainy, high is smooth.
+- **Mod Rate** (Hz) and **Depth:** movement in echo and reverb. In Tape and LoFi, Rate sets the wow speed. Depth 0 sounds most natural.
+- **High Cut:** gentle low-pass on echo and reverb.
+- **Low Cut:** gentle high-pass that thins the sound and damps low reverb.
+
+## Echo modes
+- **Modern:** clean, with smooth modulation; Drive is a compressor.
+- **Tape:** saturation with uneven wow and flutter.
+- **Digital:** crunchy early-digital (12-bit, 8-bit with the Dark or Studio color).
+- **Analog:** dark, squashy pedal-style.
+- **Detune:** clean delays tuned up and down.
+- **Reverse:** reversed, detuned grains.
+- **ReverseUp:** reverse with octave up, for shimmer.
+- **ReverseDown:** reverse with octave down.
+- **ReverseUpDown:** both octaves, very large.
+- **Sparkle:** clear octave-up shimmer with long grains.
+- **Swarm:** dissonant clusters for horror and experiments.
+- **LoFi:** overdriven, drifting, noisy tape.
+
+## Reverb modes
+- **Room:** clear and realistic.
+- **Chamber:** echo chamber with warm lows and dense early sound. Mod Depth 0 gives the 1960s studio feel.
+- **Plate:** bright plate blend without heavy boom.
+- **Hall:** lush, slower build.
+- **Cathedral:** very large with long lows.
+- **Space:** open ambient.
+- **Frozen:** near-endless hold that eventually fades.
+- **Nonlin:** gated and nonlinear, from tens of milliseconds to 1 second.
+
+## Color
+Click the color name at the bottom right.
+- **Bright:** keeps the highs.
+- **Neutral:** highs die as they would in a real room.
+- **Dark:** natural decay plus a steep cut at 8 kHz.
+- **Studio:** cuts above 10 kHz and below 600 Hz; thin alone, tidy in a mix.
+
+## Presets
+Click the preset name to choose, save, copy or paste settings. Saving will not work in the demo.
+
+## Starting points
+- **Vocal:** Chamber, Neutral, Modern echo, Delay 80 ms, Feedback 0, Decay 1.8 s, Low Cut 200 Hz, Mix 20%.
+- **Drums:** Room, Decay 0.6 s, Early/Late low, Mix 20%.
+- **Shimmer pad:** ReverseUp or Sparkle, Feedback 40%, Space, Decay 10 s, Mix 50%.
+- **Dub:** Tape echo synced to 1/4 dotted, Feedback 60%, Rev level low, Dark.
+
+## Tips and problems
+- Muddy: raise Low Cut or choose Studio.
+- Too long to hear the words: shorter Decay, or lower reverb Level.
+- A dip every 45 seconds is the demo.
+- Point at any control to read its description at the bottom.
+
+Sources: https://valhalladsp.com/shop/reverb/valhallafutureverb/ https://valhalladsp.com/2025/10/03/valhallafutureverb-the-controls/ https://valhalladsp.com/2025/10/03/valhallafutureverb-the-echo-modes/ https://valhalladsp.com/2025/10/03/valhallafutureverb-the-reverb-modes/ https://valhalladsp.com/faq/demo/

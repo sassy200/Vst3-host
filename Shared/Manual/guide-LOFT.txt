@@ -1,0 +1,60 @@
+LOFT by 13x audio is a vintage-style reverb whose tail you can tune to a key and draw into a shape. Use it for plain rooms and halls, or for swelling, gated and rhythmic ambience.
+
+## Quick start
+- Choose a preset (the Essentials ones are simple rooms).
+- Set **Decay** for length and **Mix** for amount.
+- Use **Pre-delay** to keep the dry sound clear and **Low Cut** to stop mud.
+- Then try the Key and Shape sections.
+
+## Main controls
+- **Decay** (0.2 to 20 s): length of the tail.
+- **Mix:** dry against reverb. The **padlock** beside it holds the value while you change presets or compare A/B.
+- **Pre-delay** (off, 1/64 to 1/4 note in time with the project, or 0 to 250 ms): gap before the reverb starts.
+- **Size** (0 to 100%): how big the space feels.
+- **Width** (0 to 200%): stereo spread.
+- **Tone:** darker to brighter.
+- **Low Cut** (20 to 500 Hz): removes bass from the reverb.
+- **Output** (−24 to +12 dB): final level, with In and Out meters.
+
+## Engine
+- **Era** ('86, '89, '92): three old digital converter styles running at 20, 31.25 and 44.1 kHz. '86 is the darkest and roughest.
+- **Grit:** adds grain by lowering bit depth and bandwidth.
+- **Wobble:** drifting movement in the delay lines, like old hardware.
+
+## Key (tuning the tail)
+A bank of 72 tuned resonators brings out the notes of a chosen key. It filters the reverb; it does not correct the pitch of your input.
+- **Root:** the key note, C to B.
+- **Scale:** Major, Minor, Dorian or Minor Pentatonic.
+- **Focus** (0 to 100%): how strongly out-of-key notes are held back.
+- **Bloom:** makes the tail more tonal as it fades.
+- **Ring:** shown greyed in this window; we found no description of it.
+- **AUTO:** listens for a few seconds and sets root and scale.
+- **MIDI:** you play the notes. The host must send MIDI to the plug-in.
+- **Key lock** (padlock by KEY): keeps your key when changing presets.
+
+## Shape (drawing the tail)
+- **Curves:** Swell, Reverse, Gate, Waves, Halo, or draw your own over 16 steps.
+- **SEC / BARS:** SEC restarts the shape with each new sound. BARS loops it in time, from a quarter bar to four bars.
+- **Depth:** how closely the tail follows the curve. Right-click and choose Hard for stepped jumps instead of glides.
+- **Shimmer:** drawable; adds rising overtones.
+- **Morph:** drawable; changes the tail's tone over time.
+- **Length:** the time span of the shape.
+- With Shape on, you can also draw notes for the tail to follow (the maker calls this Sing).
+
+## Top bar and extras
+- Preset arrows and name, **A/B** compare, undo and redo, settings (interface size 75 to 200%).
+- **Freeze:** holds the tail almost indefinitely. New sound is kept out, but Shape keeps moving.
+- **Power** button: turns the effect on or off.
+
+## Starting points
+- **Vocal plate-like space:** Decay 1.8 s, Pre-delay 1/32, Low Cut 200 Hz, Mix 15 to 25%.
+- **Tuned pad:** Decay 6 s, Key set to the song, Focus 60%, Mix 35%.
+- **Gated drums:** Shape Gate, BARS, short length.
+- **On a send:** Mix 100% and lock it.
+
+## Good to know
+- A wrong key sounds sour. Check it, or lower Focus.
+- Greyed controls wake up when their section is switched on.
+- It adds no latency. Freeze plus long Decay can get loud, so watch Output.
+
+Sources: 13x.audio/products/loft, bedroomproducersblog.com, noizefield.com
