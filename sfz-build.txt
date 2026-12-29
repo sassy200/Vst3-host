@@ -1,0 +1,31 @@
++ git lfs pull --include=plugins/MAC_sforzando*
++ hdiutil attach -nobrowse -readonly -mountpoint /tmp/sfz/mnt plugins/MAC_sforzando_v1.982.dmg
++ pkgutil --expand-full /tmp/sfz/mnt/MAC_sforzando_v1.982.pkg /tmp/sfz/x
++ xcrun --sdk iphoneos --show-sdk-path
++ xcrun --sdk macosx clang++ -std=c++17 Native/MachOPatcher.cpp tools/macho_patch_main.cpp -o /Users/runner/work/Vst3-host/Vst3-host/build/macho_patch
++ xcrun nm -u -arch arm64 /Users/runner/work/Vst3-host/Vst3-host/build/collected/effects/sforzando.vst3/Contents/MacOS/sforzando
+sforzando imports: _CFBundleCopyBundleURL _CFBundleCopyResourceURL _CFBundleCopyResourcesDirectoryURL _CFBundleCreate _CFBundleGetFunctionPointerForName _CFBundleLoadExecutable _CFBundleUnloadExecutable _CFPreferencesCopyAppValue _CFPreferencesCopyKeyList _CFPreferencesCopyValue _CFPreferencesSetValue _CFPreferencesSynchronize _NSAddImage _NSAddressOfSymbol _SecCodeCopySigningInformation _SecStaticCodeCheckValidityWithErrors _SecStaticCodeCreateWithPath __ZNKSt3__120__codecvt_utf8_utf16IDsE10do_unshiftER11__mbstate_tPcS4_RS4_ __ZNKSt3__120__codecvt_utf8_utf16IDsE5do_inER11__mbstate_tPKcS5_RS5_PDsS7_RS7_ __ZNKSt3__120__codecvt_utf8_utf16IDsE6do_outER11__mbstate_tPKDsS5_RS5_PcS7_RS7_ __ZNKSt3__120__codecvt_utf8_utf16IDsE9do_lengthER11__mbstate_tPKcS5_m __ZNSt3__17codecvtIDsc11__mbstate_tED2Ev __ZNSt3__17codecvtIcc11__mbstate_tE2idE _dladdr _kCFPreferencesAnyHost _kCFPreferencesAnyUser _kCFPreferencesCurrentHost _kCFPreferencesCurrentUser _kSecCodeInfoCertificates _stat
++ xcrun nm -m -arch arm64 /Users/runner/work/Vst3-host/Vst3-host/build/collected/effects/sforzando.vst3/Contents/MacOS/sforzando
++ /Users/runner/work/Vst3-host/Vst3-host/build/macho_patch /Users/runner/work/Vst3-host/Vst3-host/build/collected/effects/sforzando.vst3/Contents/MacOS/sforzando /Users/runner/work/Vst3-host/Vst3-host/build/plugins/sforzando /Users/runner/work/Vst3-host/Vst3-host/build/plugins/sforzando.flat
+
+sforzando: stubs _LSOpenCFURLRef _NSWorkspaceLaunchConfigurationArguments _OBJC_CLASS_$_NSAlert _SecTrustSettingsCopyTrustSettings
++ xcrun nm -m -arch arm64 /Users/runner/work/Vst3-host/Vst3-host/build/collected/effects/AriaEngine.vst3/Contents/MacOS/Aria
++ install_name_tool -change /usr/lib/libcurl.4.dylib @rpath/./././././././././MacOSShim.framework/MacOSShim /Users/runner/work/Vst3-host/Vst3-host/build/collected/effects/AriaEngine.vst3/Contents/MacOS/Aria
+system _exp2 imported via CoreServices
++ /Users/runner/work/Vst3-host/Vst3-host/build/macho_patch /Users/runner/work/Vst3-host/Vst3-host/build/collected/effects/AriaEngine.vst3/Contents/MacOS/Aria /Users/runner/work/Vst3-host/Vst3-host/build/plugins/AriaEngine /Users/runner/work/Vst3-host/Vst3-host/build/plugins/AriaEngine.flat
+
+AriaEngine: stubs _GetCurrentButtonState _IORegistryEntryCreateCFProperty _IOServiceGetMatchingService _IOServiceMatching _LSOpenCFURLRef _NSDraggingImageComponentIconKey _NSPasteboardTypeFileURL _NSPasteboardTypeString _NSPasteboardURLReadingFileURLsOnlyKey _NSRectFill _NSWorkspaceLaunchConfigurationArguments _OBJC_CLASS_$_NSAlert _OBJC_CLASS_$_NSBezierPath _OBJC_CLASS_$_NSButton _OBJC_CLASS_$_NSCursor _OBJC_CLASS_$_NSDraggingImageComponent _OBJC_CLASS_$_NSDraggingItem _OBJC_CLASS_$_NSImage _OBJC_CLASS_$_NSMenu _OBJC_CLASS_$_NSMenuItem _OBJC_CLASS_$_NSOpenPanel _OBJC_CLASS_$_NSOutlineView _OBJC_CLASS_$_NSPopUpButtonCell _OBJC_CLASS_$_NSProgressIndicator _OBJC_CLASS_$_NSSavePanel _OBJC_CLASS_$_NSScrollView _OBJC_CLASS_$_NSScroller _OBJC_CLASS_$_NSTableColumn _OBJC_CLASS_$_NSTextField _OBJC_CLASS_$_NSTrackingArea _OBJC_METACLASS_$_NSOutlineView _OBJC_METACLASS_$_NSScroller _PasteboardClear _PasteboardCopyItemFlavorData _PasteboardCopyItemFlavors _PasteboardCreate _PasteboardGetItemCount _PasteboardGetItemIdentifier _PasteboardPutItemFlavor _RunCurrentEventLoop _UTCreateStringForOSType _curl_easy_cleanup _curl_easy_init _curl_easy_perform _curl_easy_setopt _curl_formadd _curl_formfree _kIOMasterPortDefault _kUTTagClassOSType
++ xcrun nm -m -arch arm64 /Users/runner/work/Vst3-host/Vst3-host/build/collected/effects/AriaPLAF.vst3/Contents/MacOS/PLAF
++ /Users/runner/work/Vst3-host/Vst3-host/build/macho_patch /Users/runner/work/Vst3-host/Vst3-host/build/collected/effects/AriaPLAF.vst3/Contents/MacOS/PLAF /Users/runner/work/Vst3-host/Vst3-host/build/plugins/AriaPLAF /Users/runner/work/Vst3-host/Vst3-host/build/plugins/AriaPLAF.flat
+
+AriaPLAF: stubs _OBJC_CLASS_$_NSAlert
++ xcrun nm -m -arch arm64 /Users/runner/work/Vst3-host/Vst3-host/build/collected/effects/AriaSndfile.vst3/Contents/MacOS/libsndfile
++ /Users/runner/work/Vst3-host/Vst3-host/build/macho_patch /Users/runner/work/Vst3-host/Vst3-host/build/collected/effects/AriaSndfile.vst3/Contents/MacOS/libsndfile /Users/runner/work/Vst3-host/Vst3-host/build/plugins/AriaSndfile /Users/runner/work/Vst3-host/Vst3-host/build/plugins/AriaSndfile.flat
+
+AriaSndfile: stubs
+stand-ins that report themselves: 25
++ /tmp/xcodegen/bin/xcodegen generate
++ xcodebuild -project Vst3Host.xcodeproj -scheme Vst3Host -configuration Release -sdk iphoneos -destination generic/platform=iOS -derivedDataPath .build/dd CODE_SIGNING_ALLOWED=NO build
++ bash -c cd build/ipa && zip -qry ../../ipa/sfz.ipa Payload
+sforzando test IPA built
+exit 0
