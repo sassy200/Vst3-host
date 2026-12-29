@@ -151,6 +151,19 @@ def write_stubs(stubs):
         out.append(f"SHIM_EXPORT\n@interface {c} : SHStub\n@end\n@implementation {c}\n@end")
     (ROOT / "MacOSShim/Generated.m").write_text("\n".join(out) + "\n")
 
+def point_plugdata_at_data(exe, framework):
+    """The Mac build reads <binary>/../../Resources/plugdata.lproj/plugdata-resources.bin, which from a framework is a
+    folder that is not there: no fonts, and it crashed as it loaded. The path is rewritten in the binary to the
+    file beside it. The new one is no longer than the old, so nothing else in the binary moves."""
+    old = b"Resources/plugdata.lproj/plugdata-resources.bin"
+    new = f"{framework}/plugdata-resources.bin".encode()
+    code = exe.read_bytes()
+    assert len(new) <= len(old)
+    if old + b"\0" not in code:
+        warn(f"{exe.name}: could not point it at its data file")
+        return
+    exe.write_bytes(code.replace(old + b"\0", new.ljust(len(old) + 1, b"\0")))
+
 def embed(app):
     for p in json.loads((WORK / "manifest.json").read_text()):
         name = p["name"]
@@ -167,6 +180,7 @@ def embed(app):
             # plugdata also looks for its data file beside its binary, as its LV2 build is installed.
             if (data := fw / "PluginResources/plugdata.lproj/plugdata-resources.bin").exists():
                 data.rename(fw / data.name)
+                point_plugdata_at_data(fw / f"VST_{name}", fw.name)
         with open(Path(p["source"]) / "Contents/Info.plist", "rb") as f:
             original = plistlib.load(f).get("CFBundleIdentifier", "")
         with open(fw / "Info.plist", "wb") as f:
