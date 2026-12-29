@@ -3,29 +3,35 @@
 set -eo pipefail
 [ "$1" = setup ] || exit 0
 
-# The test script must survive a frozen launch (stopping it can be refused).
-sed -i '' 's/except ProcessLookupError:/except (ProcessLookupError, PermissionError):/' tools/simtest.py
-
-# Two fixes to tools/sfz.py: look for folders only, and point libcurl (not on iOS) at do-nothing stand-ins.
+# Changes to the test scripts for this branch:
+# simtest.py must survive a frozen launch, and must copy SfzData (keeping its links) into the simulator app.
+# sfz.py must look for folders only, and point libcurl (not on iOS) at do-nothing stand-ins.
 python3 - <<'PY'
 import pathlib
-p = pathlib.Path("tools/sfz.py")
-s = p.read_text()
-for old, new in [
+def edit(path, pairs):
+    p = pathlib.Path(path)
+    s = p.read_text()
+    for old, new in pairs:
+        assert old in s, old
+        s = s.replace(old, new)
+    p.write_text(s)
+edit("tools/simtest.py", [
+    ("except ProcessLookupError:", "except (ProcessLookupError, PermissionError):"),
+    ('    for extra in ("SurgeData", "SupportData"):\n',
+     '    if (IPA / "SfzData").is_dir():\n'
+     '        shutil.copytree(IPA / "SfzData", APP / "SfzData", symlinks=True, dirs_exist_ok=True)\n'
+     '    for extra in ("SurgeData", "SupportData"):\n'),
+])
+edit("tools/sfz.py", [
     ("hits = sorted(X.glob(pattern))", "hits = sorted(h for h in X.glob(pattern) if h.is_dir())"),
     ('        new, flat = plugins.analyse(copy / "Contents/MacOS" / exe.name, sdk, have)\n',
      '        program = str(copy / "Contents/MacOS" / exe.name)\n'
      '        curl = set(re.findall(r"external (\\S+) \\(from libcurl\\)", sh("xcrun", "nm", "-m", "-arch", "arm64", program)))\n'
      '        if curl:\n'
      '            sh("install_name_tool", "-change", "/usr/lib/libcurl.4.dylib", "@rpath/" + "./" * 9 + "MacOSShim.framework/MacOSShim", program)\n'
-     '            print(name, "libcurl stand-ins:", *sorted(curl))\n'
-     '        new, flat = plugins.analyse(pathlib_path(program), sdk, have)\n'
+     '        new, flat = plugins.analyse(Path(program), sdk, have)\n'
      '        new, flat = new | curl, flat | curl\n'),
-    ("X = Path(", "pathlib_path = Path\nX = Path("),
-]:
-    assert old in s, old
-    s = s.replace(old, new)
-p.write_text(s)
+])
 PY
 
 rm -rf third_party/vst3sdk
