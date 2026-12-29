@@ -6,6 +6,7 @@ set -eo pipefail
 # Changes to the test scripts for this branch:
 # simtest.py must survive a frozen launch, and must copy SfzData (keeping its links) into the simulator app.
 # sfz.py must look for folders only, and point libcurl (not on iOS) at do-nothing stand-ins.
+# Logging: every image and symbol lookup (Compat.m), and each stand-in the first time it is called.
 python3 - <<'PY'
 import pathlib
 def edit(path, pairs):
@@ -22,7 +23,23 @@ edit("tools/simtest.py", [
      '        shutil.copytree(IPA / "SfzData", APP / "SfzData", symlinks=True, dirs_exist_ok=True)\n'
      '    for extra in ("SurgeData", "SupportData"):\n'),
 ])
+edit("MacOSShim/Compat.m", [
+    ("{ return dlopen(path, RTLD_LAZY); }",
+     '{ void *h = dlopen(path, RTLD_LAZY); fprintf(stderr, "IMAGE %s %s\\n", path, h ? "ok" : dlerror()); return h; }'),
+    ('    return name && name[0] == \'_\' ? dlsym(RTLD_DEFAULT, name + 1) : NULL;',
+     '    void *f = name && name[0] == \'_\' ? dlsym(RTLD_DEFAULT, name + 1) : NULL;\n'
+     '    fprintf(stderr, "SYMBOL %s %s\\n", name ?: "(none)", f ? "found" : "MISSING");\n'
+     '    return f;'),
+])
+trace = r'''
+    gen = plugins.ROOT / "MacOSShim/Generated.m"
+    text, n = re.subn(r'(__asm__\("([\w$]+)"\);\s*long f\d+\(void\) \{ )(return 0;)',
+        lambda m: m[1] + 'static int once; if (!once++) fputs("STUB ' + m[2] + '\\n", stderr); ' + m[3], gen.read_text())
+    print("stand-ins that report themselves:", n)
+    gen.write_text("#include <stdio.h>\n" + text)
+'''
 edit("tools/sfz.py", [
+    ("    plugins.write_stubs(stubs - {alert})\n", "    plugins.write_stubs(stubs - {alert})" + trace),
     ("hits = sorted(X.glob(pattern))", "hits = sorted(h for h in X.glob(pattern) if h.is_dir())"),
     ('        new, flat = plugins.analyse(copy / "Contents/MacOS" / exe.name, sdk, have)\n',
      '        program = str(copy / "Contents/MacOS" / exe.name)\n'
