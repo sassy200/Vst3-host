@@ -10,7 +10,7 @@ jobs:
   # that the token that can read drafts is never near the plug-ins the other job downloads and runs.
   compressor:
     runs-on: macos-26-intel
-    timeout-minutes: 30
+    timeout-minutes: 50
     permissions:
       contents: write
     steps:
