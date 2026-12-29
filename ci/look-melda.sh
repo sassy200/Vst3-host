@@ -12,11 +12,29 @@ out = bytearray()
 while data[:4] == b'\x28\xb5\x2f\xfd':
     d = zstandard.ZstdDecompressor().decompressobj()
     out += d.decompress(data); data = d.unused_data
-out = bytes(out)
-packed = struct.unpack_from('<I', out, 4)[0]
-xml = zlib.decompress(out[12:12 + packed]).decode('utf-8', 'replace')
-print('header', struct.unpack_from('<III', out), 'data starts at', 12 + packed, 'of', len(out))
-print('== tags', {t: len(re.findall('<' + t + r'\b', xml)) for t in set(re.findall(r'<(\w+)', xml))})
-print(re.sub(r'(<resourceHRTF\w[^>]*/>)+', '<hrtf.../>', xml))
+out = memoryview(bytes(out))
+whole = bytes(out)
+found = 0
+for m in re.finditer(rb'x\xda', whole):
+    try:
+        head = zlib.decompressobj().decompress(out[m.start():m.start() + 4096], 300)
+    except zlib.error:
+        continue
+    if not head.lstrip(b'\xef\xbb\xbf').startswith(b'<'):
+        continue
+    d = zlib.decompressobj()
+    xml = d.decompress(out[m.start():m.start() + 4000000]).decode('utf-8', 'replace')
+    if len(xml) < 600 and found > 5:
+        continue
+    found += 1
+    tags = {t: len(re.findall('<' + t + r'\b', xml)) for t in set(re.findall(r'<(\w+)', xml))}
+    print('== at', m.start(), 'before', whole[max(0, m.start() - 24):m.start()].hex(), 'length', len(xml))
+    print(sorted(tags.items(), key=lambda x: -x[1])[:8])
+    print(xml[:500])
+    for n in re.findall(r'[^"<>\n]*(?:mstyle|Onyx)[^"<>\n]*', xml)[:15]:
+        print('  MATCH', n[:200])
+    if found >= 60:
+        break
+print('indexes shown', found)
 PY
 exit 0
