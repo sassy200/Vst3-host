@@ -21,7 +21,9 @@ final class AudioUnitViewController: AUViewController, AUAudioUnitFactory {
     private func attach() {
         guard isViewLoaded, pill == nil, let u = unit else { return }
         u.note("ui: attaching")
-        pill = embedPluginView(Model(unit: u), in: self)
+        let model = Model(unit: u)
+        pill = embedPluginView(model, in: self)
+        addDemoClock(model, to: self)
         u.note("ui: attached")
     }
 }
@@ -85,6 +87,7 @@ final class RootViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         pill = embedPluginView(model, in: self)
+        addDemoClock(model, to: self)
     }
 }
 
