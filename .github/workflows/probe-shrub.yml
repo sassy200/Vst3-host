@@ -1,0 +1,21 @@
+name: Probe Shrub
+on:
+  push:
+    branches: [probe/shrub]
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      actions: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with:
+          name: Vst3Host-unsigned
+          run-id: '52491659086'
+          github-token: ${{ github.token }}
+          path: ipa
+      - run: |
+          unzip -q ipa/*.ipa -d unpacked
+          python3 tools/probe_shrub.py unpacked/Payload/Vst3Host.app/Frameworks/VST_Shrub.framework
