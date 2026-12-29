@@ -1,0 +1,201 @@
+step	using the mouse
+peak	0.5514036
+window1	0x0 shades 0
+window2	0x0 shades 0
+diagnostics	LAST CRASH none recorded  EARLIER STEPS none  NOW VOCALETTE voice models: not in this build free memory 0 MB, debugger/JIT flag off VST_MAutoPitch: plug-in ready editor 0x0 attached=1 subviews=0 editor 0x0 attached=1 subviews=0 
+result	FINISHED
+exit	0   Vst3Host                            0x000000010276c29c $s8Vst3Host8SelfTestO3runyySSYaFZyycfU1_ + 36 / 1   libsystem_c.dylib                   0x0000000180195760 __cxa_finalize_ranges + 452 / 2   libsystem_c.dylib                   0x0000000180195ad4 exit + 28 / 3   Vst3Host                            0x000000010276afe8 $s8Vst3Host8SelfTestO3runyySSYaFZTY7_ + 836 / 4   Vst3Host                            0x0000000102743d35 $s8Vst3Host0B3AppV4bodyQrvg7SwiftUI19_ConditionalContentVyAE4ViewPAEE4task4name8priority4file4line_QrSSSg_ScPSSSiyyYaYAcntFQOyAiEE15ignoresSafeArea_5edgesQrAE0pQ7RegionsV_AE4EdgeO3SetVtFQOyAE5ColorV_Qo__Qo_AC4main33_12C121DAD627A9BBCAC8A0913C073AC8LLQrvpQOy_Qo_GycfU_yyYacfU_TQ0_ + 1 / 5   Vst3Host                            0x0000000102745c59 $s8Vst3Host0B3AppV4bodyQrvg7SwiftUI19_ConditionalContentVyAE4ViewPAEE4task4name8priority4file4line_QrSSSg_ScPSSSiyyYaYAcntFQOyAiEE15ignoresSafeArea_5edgesQrAE0pQ7RegionsV_AE4EdgeO3SetVtFQOyAE5ColorV_Qo__Qo_AC4main33_12C121DAD627A9BBCAC8A0913C073AC8LLQrvpQOy_Qo_GycfU_yyYacfU_TATQ0_ + 1 / 6   SwiftUI                             0x00000001d9efcb4d $s7SwiftUI17FeedbackGenerator33_E5C2FE5C277CCA85C518490456542950LLV021contentConfiguredWithC00K0QrAA21_ViewModifier_ContentVyADyxGG_tFyyYacfU_TATQ0_ + 1 / 7   SwiftUI                             0x00000001d9efcb4d $s7SwiftUI17FeedbackGenerator33_E5C2FE5C277CCA85C518490456542950LLV021contentConfiguredWithC00K0QrAA21_ViewModifier_ContentVyADyxGG_tFyyYacfU_TATQ0_ + 1 / 8   SwiftUI                             0x00000001da1985a1 $sxIegHr_xs5Error_pIegHrzo_s8SendableRzs5NeverORs_r0_lTRyt_Tg5TQ0_ + 1 / 9   SwiftUI                             0x00000001da000a5d $s7SwiftUI11AppDelegateC11application_35handleEventsForBackgroundURLSession17completionHandlerySo13UIApplicationC_SSyyctFyyYacfU_yScGyytGzYaXEfU_yyYacfU_TATQ0_ + 1 / 10  libswift_Concurrency.dylib          0x00000002575f9d69 _ZL23completeTaskWithClosurePN5swift12AsyncContextEPNS_10SwiftErrorE + 1
+
+CONSOLE
+ion/91237B3D-7F06-4DC0-9F62-D65A9B0A6E57
+PATH /Users/runner/Library/Developer/CoreSimulator/Devices/B7280DEA-8D5A-496C-B84F-F991F229C2BA/data/Containers/Bundle/Application/91237B3D-7F06-4DC0-9F62-D65A9B0A6E57
+PATH /Users/runner/Library/Developer/CoreSimulator/Devices/B7280DEA-8D5A-496C-B84F-F991F229C2BA/data/Containers/Bundle/Application/.mfiles.mfs
+PATH /Users/runner/Library/Developer/CoreSimulator/Devices/B7280DEA-8D5A-496C-B84F-F991F229C2BA/data/Containers/Bundle/.mfiles.mfs
+PATH /Users/runner/Library/Developer/CoreSimulator/Devices/B7280DEA-8D5A-496C-B84F-F991F229C2BA/data/Containers/.mfiles.mfs
+PATH /Users/runner/Library/Developer/CoreSimulator/Devices/B7280DEA-8D5A-496C-B84F-F991F229C2BA/data/.mfiles.mfs
+PATH /Users/runner/Library/Developer/CoreSimulator/Devices/B7280DEA-8D5A-496C-B84F-F991F229C2BA/.mfiles.mfs
+PATH /Users/runner/Library/Developer/CoreSimulator/Devices/.mfiles.mfs
+PATH /Users/runner/Library/Developer/CoreSimulator/.mfiles.mfs
+PATH /Users/runner/Library/Developer/.mfiles.mfs
+PATH /Users/runner/Library/.mfiles.mfs
+PATH /Users/runner/.mfiles.mfs
+PATH /Users/.mfiles.mfs
+PATH /Users/runner/Library/Developer/CoreSimulator/Devices/B7280DEA-8D5A-496C-B84F-F991F229C2BA/data/Containers/Bundle/Application/91237B3D-7F06-4DC0-9F62-D65A9B0A6E57
+PATH /Users/runner/Library/Developer/CoreSimulator/Devices/B7280DEA-8D5A-496C-B84F-F991F229C2BA/data/Containers/Bundle/Application/91237B3D-7F06-4DC0-9F62-D65A9B0A6E57
+PATH /Users/runner/Library/Developer/CoreSimulator/Devices/B7280DEA-8D5A-496C-B84F-F991F229C2BA/data/Containers/Data/Application/C9B860AC-B687-4CAE-B3C2-FD2E0B5DC265/Library/Application Support/MeldaProduction
+PATH /Users/runner/Library/Developer/CoreSimulator/Devices/B7280DEA-8D5A-496C-B84F-F991F229C2BA/data/Containers/Data/Application/C9B860AC-B687-4CAE-B3C2-FD2E0B5DC265/Library/Application Support/MeldaProduction
+PATH /Users
+PATH /
+PATH /Users/runner/Library/Developer/CoreSimulator/Devices/B7280DEA-8D5A-496C-B84F-F991F229C2BA/data/Containers/Data/Application/C9B860AC-B687-4CAE-B3C2-FD2E0B5DC265/Library/Application Support/MeldaProduction/MAutoPitch
+PATH /Users/runner/Library/Developer/CoreSimulator/Devices/B7280DEA-8D5A-496C-B84F-F991F229C2BA/data/Containers/Data/Application/C9B860AC-B687-4CAE-B3C2-FD2E0B5DC265/Library/Application Support/MeldaProduction/MAutoPitch
+PATH /Users
+PATH /
+PATH /Users/runner/Library/Developer/CoreSimulator/Devices/B7280DEA-8D5A-496C-B84F-F991F229C2BA/data/Containers/Data/Application/C9B860AC-B687-4CAE-B3C2-FD2E0B5DC265/Library/Application Support/MeldaProduction/MAutoPitch/StyleSettingsV13.cfg
+PATH /Users/runner/Library/Developer/CoreSimulator/Devices/B7280DEA-8D5A-496C-B84F-F991F229C2BA/data/Containers/Data/Application/C9B860AC-B687-4CAE-B3C2-FD2E0B5DC265/Library/Application Support/MeldaProduction
+PATH /Users/runner/Library/Developer/CoreSimulator/Devices/B7280DEA-8D5A-496C-B84F-F991F229C2BA/data/Containers/Data/Application/C9B860AC-B687-4CAE-B3C2-FD2E0B5DC265/Library/Application Support/MeldaProduction
+PATH /Users
+PATH /
+PATH /Users/runner/Library/Developer/CoreSimulator/Devices/B7280DEA-8D5A-496C-B84F-F991F229C2BA/data/Containers/Data/Application/C9B860AC-B687-4CAE-B3C2-FD2E0B5DC265/Library/Application Support/MeldaProduction
+PATH /Users/runner/Library/Developer/CoreSimulator/Devices/B7280DEA-8D5A-496C-B84F-F991F229C2BA/data/Containers/Data/Application/C9B860AC-B687-4CAE-B3C2-FD2E0B5DC265/Library/Application Support/MeldaProduction
+PATH /Users
+PATH /
+PATH /Users/runner/Library/Developer/CoreSimulator/Devices/B7280DEA-8D5A-496C-B84F-F991F229C2BA/data/Containers/Data/Application/C9B860AC-B687-4CAE-B3C2-FD2E0B5DC265/Library/Application Support/MeldaProduction/StyleSettingsV13.cfg
+PATH /Library/Application Support/MeldaProduction
+PATH /Library/Application Support/MeldaProduction
+PATH /Library
+PATH /
+PATH /Library/Application Support/MeldaProduction/MTexturedStyles
+PATH /Library
+PATH /
+PATH /Library/Application Support/MeldaProduction/MTexturedStyles
+PATH /Users/runner/Library/Developer/CoreSimulator/Devices/B7280DEA-8D5A-496C-B84F-F991F229C2BA/data/Containers/Data/Application/C9B860AC-B687-4CAE-B3C2-FD2E0B5DC265/Library/Application Support/MeldaProduction
+PATH /Users/runner/Library/Developer/CoreSimulator/Devices/B7280DEA-8D5A-496C-B84F-F991F229C2BA/data/Containers/Data/Application/C9B860AC-B687-4CAE-B3C2-FD2E0B5DC265/Library/Application Support/MeldaProduction
+PATH /Users
+PATH /
+PATH /Users/runner/Library/Developer/CoreSimulator/Devices/B7280DEA-8D5A-496C-B84F-F991F229C2BA/data/Containers/Data/Application/C9B860AC-B687-4CAE-B3C2-FD2E0B5DC265/Library/Application Support/MeldaProduction/MTexturedStyles
+PATH /Users/runner/Library/Developer/CoreSimulator/Devices/B7280DEA-8D5A-496C-B84F-F991F229C2BA/data/Containers/Data/Application/C9B860AC-B687-4CAE-B3C2-FD2E0B5DC265/Library/Application Support/MeldaProduction/MTexturedStyles
+PATH /Users
+PATH /
+PATH /Users/runner/Library/Developer/CoreSimulator/Devices/B7280DEA-8D5A-496C-B84F-F991F229C2BA/data/Containers/Data/Application/C9B860AC-B687-4CAE-B3C2-FD2E0B5DC265/Library/Application Support/MeldaProduction/MTexturedStyles
+PATH /Library/Application Support/MeldaProduction
+PATH /Library/Application Support/MeldaProduction
+PATH /Library
+PATH /
+PATH /Library/Application Support/MeldaProduction/MTexturedStyles
+PATH /Library
+PATH /
+PATH /Library/Application Support/MeldaProduction/MTexturedStyles
+PATH /Users/runner/Library/Developer/CoreSimulator/Devices/B7280DEA-8D5A-496C-B84F-F991F229C2BA/data/Containers/Data/Application/C9B860AC-B687-4CAE-B3C2-FD2E0B5DC265/Library/Application Support/MeldaProduction
+PATH /Users/runner/Library/Developer/CoreSimulator/Devices/B7280DEA-8D5A-496C-B84F-F991F229C2BA/data/Containers/Data/Application/C9B860AC-B687-4CAE-B3C2-FD2E0B5DC265/Library/Application Support/MeldaProduction
+PATH /Users
+PATH /
+PATH /Users/runner/Library/Developer/CoreSimulator/Devices/B7280DEA-8D5A-496C-B84F-F991F229C2BA/data/Containers/Data/Application/C9B860AC-B687-4CAE-B3C2-FD2E0B5DC265/Library/Application Support/MeldaProduction/MTexturedStyles
+PATH /Users/runner/Library/Developer/CoreSimulator/Devices/B7280DEA-8D5A-496C-B84F-F991F229C2BA/data/Containers/Data/Application/C9B860AC-B687-4CAE-B3C2-FD2E0B5DC265/Library/Application Support/MeldaProduction/MTexturedStyles
+PATH /Users
+PATH /
+PATH /Users/runner/Library/Developer/CoreSimulator/Devices/B7280DEA-8D5A-496C-B84F-F991F229C2BA/data/Containers/Data/Application/C9B860AC-B687-4CAE-B3C2-FD2E0B5DC265/Library/Application Support/MeldaProduction/MTexturedStyles
+PATH /Users/runner/Library/Developer/CoreSimulator/Devices/B7280DEA-8D5A-496C-B84F-F991F229C2BA/data/Containers/Bundle/Application/91237B3D-7F06-4DC0-9F62-D65A9B0A6E57/Onyx.mstyle18
+PATH /Users/runner/Library/Developer/CoreSimulator/Devices/B7280DEA-8D5A-496C-B84F-F991F229C2BA/data/Containers/Bundle/Application/91237B3D-7F06-4DC0-9F62-D65A9B0A6E57/Onyx.mstyle
+PATH /Users/runner/Library/Developer/CoreSimulator/Devices/B7280DEA-8D5A-496C-B84F-F991F229C2BA/data/Containers/Bundle/Application/91237B3D-7F06-4DC0-9F62-D65A9B0A6E57
+PATH /Users/runner/Library/Developer/CoreSimulator/Devices/B7280DEA-8D5A-496C-B84F-F991F229C2BA/data/Containers/Bundle/Application/91237B3D-7F06-4DC0-9F62-D65A9B0A6E57
+PATH /Users/runner/Library/Developer/CoreSimulator/Devices/B7280DEA-8D5A-496C-B84F-F991F229C2BA/data/Containers/Bundle/Application/91237B3D-7F06-4DC0-9F62-D65A9B0A6E57
+PATH /Users/runner/Library/Developer/CoreSimulator/Devices/B7280DEA-8D5A-496C-B84F-F991F229C2BA/data/Containers/Bundle/Application/91237B3D-7F06-4DC0-9F62-D65A9B0A6E57
+PATH /Users/runner/Library/Developer/CoreSimulator/Devices/B7280DEA-8D5A-496C-B84F-F991F229C2BA/data/Containers/Data/Application/C9B860AC-B687-4CAE-B3C2-FD2E0B5DC265/Library/Application Support/MeldaProduction
+PATH /Users/runner/Library/Developer/CoreSimulator/Devices/B7280DEA-8D5A-496C-B84F-F991F229C2BA/data/Containers/Data/Application/C9B860AC-B687-4CAE-B3C2-FD2E0B5DC265/Library/Application Support/MeldaProduction
+PATH /Users
+PATH /
+PATH /Users/runner/Library/Developer/CoreSimulator/Devices/B7280DEA-8D5A-496C-B84F-F991F229C2BA/data/Containers/Data/Application/C9B860AC-B687-4CAE-B3C2-FD2E0B5DC265/Library/Application Support/MeldaProduction/MAutoPitch
+PATH /Users/runner/Library/Developer/CoreSimulator/Devices/B7280DEA-8D5A-496C-B84F-F991F229C2BA/data/Containers/Data/Application/C9B860AC-B687-4CAE-B3C2-FD2E0B5DC265/Library/Application Support/MeldaProduction/MAutoPitch
+PATH /Users
+PATH /
+PATH /Users/runner/Library/Developer/CoreSimulator/Devices/B7280DEA-8D5A-496C-B84F-F991F229C2BA/data/Containers/Data/Application/C9B860AC-B687-4CAE-B3C2-FD2E0B5DC265/Library/Application Support/MeldaProduction/MAutoPitch/StyleSettingsV13.cfg
+PATH /Users/runner/Library/Developer/CoreSimulator/Devices/B7280DEA-8D5A-496C-B84F-F991F229C2BA/data/Containers/Data/Application/C9B860AC-B687-4CAE-B3C2-FD2E0B5DC265/Library/Application Support/MeldaProduction
+PATH /Users/runner/Library/Developer/CoreSimulator/Devices/B7280DEA-8D5A-496C-B84F-F991F229C2BA/data/Containers/Data/Application/C9B860AC-B687-4CAE-B3C2-FD2E0B5DC265/Library/Application Support/MeldaProduction
+PATH /Users
+PATH /
+PATH /Users/runner/Library/Developer/CoreSimulator/Devices/B7280DEA-8D5A-496C-B84F-F991F229C2BA/data/Containers/Data/Application/C9B860AC-B687-4CAE-B3C2-FD2E0B5DC265/Library/Application Support/MeldaProduction
+PATH /Users/runner/Library/Developer/CoreSimulator/Devices/B7280DEA-8D5A-496C-B84F-F991F229C2BA/data/Containers/Data/Application/C9B860AC-B687-4CAE-B3C2-FD2E0B5DC265/Library/Application Support/MeldaProduction
+PATH /Users
+PATH /
+PATH /Users/runner/Library/Developer/CoreSimulator/Devices/B7280DEA-8D5A-496C-B84F-F991F229C2BA/data/Containers/Data/Application/C9B860AC-B687-4CAE-B3C2-FD2E0B5DC265/Library/Application Support/MeldaProduction/StyleSettingsV13.cfg
+PATH /Library/Application Support/MeldaProduction
+PATH /Library/Application Support/MeldaProduction
+PATH /Library
+PATH /
+PATH /Library/Application Support/MeldaProduction/MTexturedStyles
+PATH /Library
+PATH /
+PATH /Library/Application Support/MeldaProduction/MTexturedStyles
+PATH /Users/runner/Library/Developer/CoreSimulator/Devices/B7280DEA-8D5A-496C-B84F-F991F229C2BA/data/Containers/Data/Application/C9B860AC-B687-4CAE-B3C2-FD2E0B5DC265/Library/Application Support/MeldaProduction
+PATH /Users/runner/Library/Developer/CoreSimulator/Devices/B7280DEA-8D5A-496C-B84F-F991F229C2BA/data/Containers/Data/Application/C9B860AC-B687-4CAE-B3C2-FD2E0B5DC265/Library/Application Support/MeldaProduction
+PATH /Users
+PATH /
+PATH /Users/runner/Library/Developer/CoreSimulator/Devices/B7280DEA-8D5A-496C-B84F-F991F229C2BA/data/Containers/Data/Application/C9B860AC-B687-4CAE-B3C2-FD2E0B5DC265/Library/Application Support/MeldaProduction/MTexturedStyles
+PATH /Users/runner/Library/Developer/CoreSimulator/Devices/B7280DEA-8D5A-496C-B84F-F991F229C2BA/data/Containers/Data/Application/C9B860AC-B687-4CAE-B3C2-FD2E0B5DC265/Library/Application Support/MeldaProduction/MTexturedStyles
+PATH /Users
+PATH /
+PATH /Users/runner/Library/Developer/CoreSimulator/Devices/B7280DEA-8D5A-496C-B84F-F991F229C2BA/data/Containers/Data/Application/C9B860AC-B687-4CAE-B3C2-FD2E0B5DC265/Library/Application Support/MeldaProduction/MTexturedStyles
+PATH /Library/Application Support/MeldaProduction
+PATH /Library/Application Support/MeldaProduction
+PATH /Library
+PATH /
+PATH /Library/Application Support/MeldaProduction/MTexturedStyles
+PATH /Library
+PATH /
+PATH /Library/Application Support/MeldaProduction/MTexturedStyles
+PATH /Users/runner/Library/Developer/CoreSimulator/Devices/B7280DEA-8D5A-496C-B84F-F991F229C2BA/data/Containers/Data/Application/C9B860AC-B687-4CAE-B3C2-FD2E0B5DC265/Library/Application Support/MeldaProduction
+PATH /Users/runner/Library/Developer/CoreSimulator/Devices/B7280DEA-8D5A-496C-B84F-F991F229C2BA/data/Containers/Data/Application/C9B860AC-B687-4CAE-B3C2-FD2E0B5DC265/Library/Application Support/MeldaProduction
+PATH /Users
+PATH /
+PATH /Users/runner/Library/Developer/CoreSimulator/Devices/B7280DEA-8D5A-496C-B84F-F991F229C2BA/data/Containers/Data/Application/C9B860AC-B687-4CAE-B3C2-FD2E0B5DC265/Library/Application Support/MeldaProduction/MTexturedStyles
+PATH /Users/runner/Library/Developer/CoreSimulator/Devices/B7280DEA-8D5A-496C-B84F-F991F229C2BA/data/Containers/Data/Application/C9B860AC-B687-4CAE-B3C2-FD2E0B5DC265/Library/Application Support/MeldaProduction/MTexturedStyles
+PATH /Users
+PATH /
+PATH /Users/runner/Library/Developer/CoreSimulator/Devices/B7280DEA-8D5A-496C-B84F-F991F229C2BA/data/Containers/Data/Application/C9B860AC-B687-4CAE-B3C2-FD2E0B5DC265/Library/Application Support/MeldaProduction/MTexturedStyles
+PATH /Users/runner/Library/Developer/CoreSimulator/Devices/B7280DEA-8D5A-496C-B84F-F991F229C2BA/data/Containers/Bundle/Application/91237B3D-7F06-4DC0-9F62-D65A9B0A6E57/Onyx.mstyle18
+PATH /Users/runner/Library/Developer/CoreSimulator/Devices/B7280DEA-8D5A-496C-B84F-F991F229C2BA/data/Containers/Bundle/Application/91237B3D-7F06-4DC0-9F62-D65A9B0A6E57/Onyx.mstyle
+PATH /Users/runner/Library/Developer/CoreSimulator/Devices/B7280DEA-8D5A-496C-B84F-F991F229C2BA/data/Containers/Bundle/Application/91237B3D-7F06-4DC0-9F62-D65A9B0A6E57
+PATH /Users/runner/Library/Developer/CoreSimulator/Devices/B7280DEA-8D5A-496C-B84F-F991F229C2BA/data/Containers/Bundle/Application/91237B3D-7F06-4DC0-9F62-D65A9B0A6E57
+PATH /Users/runner/Library/Developer/CoreSimulator/Devices/B7280DEA-8D5A-496C-B84F-F991F229C2BA/data/Containers/Bundle/Application/91237B3D-7F06-4DC0-9F62-D65A9B0A6E57
+PATH /Users/runner/Library/Developer/CoreSimulator/Devices/B7280DEA-8D5A-496C-B84F-F991F229C2BA/data/Containers/Bundle/Application/91237B3D-7F06-4DC0-9F62-D65A9B0A6E57
+PATH /Users/runner/Library/Developer/CoreSimulator/Devices/B7280DEA-8D5A-496C-B84F-F991F229C2BA/data/Containers/Data/Application/C9B860AC-B687-4CAE-B3C2-FD2E0B5DC265/Library/Application Support/MeldaProduction
+PATH /Users/runner/Library/Developer/CoreSimulator/Devices/B7280DEA-8D5A-496C-B84F-F991F229C2BA/data/Containers/Data/Application/C9B860AC-B687-4CAE-B3C2-FD2E0B5DC265/Library/Application Support/MeldaProduction
+PATH /Users
+PATH /
+PATH /Users/runner/Library/Developer/CoreSimulator/Devices/B7280DEA-8D5A-496C-B84F-F991F229C2BA/data/Containers/Data/Application/C9B860AC-B687-4CAE-B3C2-FD2E0B5DC265/Library/Application Support/MeldaProduction/MAutoPitch
+PATH /Users/runner/Library/Developer/CoreSimulator/Devices/B7280DEA-8D5A-496C-B84F-F991F229C2BA/data/Containers/Data/Application/C9B860AC-B687-4CAE-B3C2-FD2E0B5DC265/Library/Application Support/MeldaProduction/MAutoPitch
+PATH /Users
+PATH /
+PATH /Users/runner/Library/Developer/CoreSimulator/Devices/B7280DEA-8D5A-496C-B84F-F991F229C2BA/data/Containers/Data/Application/C9B860AC-B687-4CAE-B3C2-FD2E0B5DC265/Library/Application Support/MeldaProduction/MAutoPitch/StyleSettingsV13.cfg
+PATH /Users/runner/Library/Developer/CoreSimulator/Devices/B7280DEA-8D5A-496C-B84F-F991F229C2BA/data/Containers/Data/Application/C9B860AC-B687-4CAE-B3C2-FD2E0B5DC265/Library/Application Support/MeldaProduction
+PATH /Users/runner/Library/Developer/CoreSimulator/Devices/B7280DEA-8D5A-496C-B84F-F991F229C2BA/data/Containers/Data/Application/C9B860AC-B687-4CAE-B3C2-FD2E0B5DC265/Library/Application Support/MeldaProduction
+PATH /Users
+PATH /
+PATH /Users/runner/Library/Developer/CoreSimulator/Devices/B7280DEA-8D5A-496C-B84F-F991F229C2BA/data/Containers/Data/Application/C9B860AC-B687-4CAE-B3C2-FD2E0B5DC265/Library/Application Support/MeldaProduction
+PATH /Users/runner/Library/Developer/CoreSimulator/Devices/B7280DEA-8D5A-496C-B84F-F991F229C2BA/data/Containers/Data/Application/C9B860AC-B687-4CAE-B3C2-FD2E0B5DC265/Library/Application Support/MeldaProduction
+PATH /Users
+PATH /
+PATH /Users/runner/Library/Developer/CoreSimulator/Devices/B7280DEA-8D5A-496C-B84F-F991F229C2BA/data/Containers/Data/Application/C9B860AC-B687-4CAE-B3C2-FD2E0B5DC265/Library/Application Support/MeldaProduction/StyleSettingsV13.cfg
+PATH /Library/Application Support/MeldaProduction
+PATH /Library/Application Support/MeldaProduction
+PATH /Library
+PATH /
+PATH /Library/Application Support/MeldaProduction/MTexturedStyles
+PATH /Library
+PATH /
+PATH /Library/Application Support/MeldaProduction/MTexturedStyles
+PATH /Users/runner/Library/Developer/CoreSimulator/Devices/B7280DEA-8D5A-496C-B84F-F991F229C2BA/data/Containers/Data/Application/C9B860AC-B687-4CAE-B3C2-FD2E0B5DC265/Library/Application Support/MeldaProduction
+PATH /Users/runner/Library/Developer/CoreSimulator/Devices/B7280DEA-8D5A-496C-B84F-F991F229C2BA/data/Containers/Data/Application/C9B860AC-B687-4CAE-B3C2-FD2E0B5DC265/Library/Application Support/MeldaProduction
+PATH /Users
+PATH /
+PATH /Users/runner/Library/Developer/CoreSimulator/Devices/B7280DEA-8D5A-496C-B84F-F991F229C2BA/data/Containers/Data/Application/C9B860AC-B687-4CAE-B3C2-FD2E0B5DC265/Library/Application Support/MeldaProduction/MTexturedStyles
+PATH /Users/runner/Library/Developer/CoreSimulator/Devices/B7280DEA-8D5A-496C-B84F-F991F229C2BA/data/Containers/Data/Application/C9B860AC-B687-4CAE-B3C2-FD2E0B5DC265/Library/Application Support/MeldaProduction/MTexturedStyles
+PATH /Users
+PATH /
+PATH /Users/runner/Library/Developer/CoreSimulator/Devices/B7280DEA-8D5A-496C-B84F-F991F229C2BA/data/Containers/Data/Application/C9B860AC-B687-4CAE-B3C2-FD2E0B5DC265/Library/Application Support/MeldaProduction/MTexturedStyles
+PATH /Library/Application Support/MeldaProduction
+PATH /Library/Application Support/MeldaProduction
+PATH /Library
+PATH /
+PATH /Library/Application Support/MeldaProduction/MTexturedStyles
+PATH /Library
+PATH /
+PATH /Library/Application Support/MeldaProduction/MTexturedStyles
+PATH /Users/runner/Library/Developer/CoreSimulator/Devices/B7280DEA-8D5A-496C-B84F-F991F229C2BA/data/Containers/Data/Application/C9B860AC-B687-4CAE-B3C2-FD2E0B5DC265/Library/Application Support/MeldaProduction
+PATH /Users/runner/Library/Developer/CoreSimulator/Devices/B7280DEA-8D5A-496C-B84F-F991F229C2BA/data/Containers/Data/Application/C9B860AC-B687-4CAE-B3C2-FD2E0B5DC265/Library/Application Support/MeldaProduction
+PATH /Users
+PATH /
+PATH /Users/runner/Library/Developer/CoreSimulator/Devices/B7280DEA-8D5A-496C-B84F-F991F229C2BA/data/Containers/Data/Application/C9B860AC-B687-4CAE-B3C2-FD2E0B5DC265/Library/Application Support/MeldaProduction/MTexturedStyles
+PATH /Users/runner/Library/Developer/CoreSimulator/Devices/B7280DEA-8D5A-496C-B84F-F991F229C2BA/data/Containers/Data/Application/C9B860AC-B687-4CAE-B3C2-FD2E0B5DC265/Library/Application Support/MeldaProduction/MTexturedStyles
+PATH /Users
+PATH /
+PATH /Users/runner/Library/Developer/CoreSimulator/Devices/B7280DEA-8D5A-496C-B84F-F991F229C2BA/data/Containers/Data/Application/C9B860AC-B687-4CAE-B3C2-FD2E0B5DC265/Library/Application Support/MeldaProduction/MTexturedStyles
+PATH /Users/runner/Library/Developer/CoreSimulator/Devices/B7280DEA-8D5A-496C-B84F-F991F229C2BA/data/Containers/Bundle/Application/91237B3D-7F06-4DC0-9F62-D65A9B0A6E57/Onyx.mstyle18
+PATH /Users/runner/Library/Developer/CoreSimulator/Devices/B7280DEA-8D5A-496C-B84F-F991F229C2BA/data/Containers/Bundle/Application/91237B3D-7F06-4DC0-9F62-D65A9B0A6E57/Onyx.mstyle
+PATH /Users/runner/Library/Developer/CoreSimulator/Devices/B7280DEA-8D5A-496C-B84F-F991F229C2BA/data/Containers/Bundle/Application/91237B3D-7F06-4DC0-9F62-D65A9B0A6E57
+PATH /Users/runner/Library/Developer/CoreSimulator/Devices/B7280DEA-8D5A-496C-B84F-F991F229C2BA/data/Containers/Bundle/Application/91237B3D-7F06-4DC0-9F62-D65A9B0A6E57
+PATH /Users/runner/Library/Developer/CoreSimulator/Devices/B7280DEA-8D5A-496C-B84F-F991F229C2BA/data/Containers/Bundle/Application/91237B3D-7F06-4DC0-9F62-D65A9B0A6E57
+PATH /Users/runner/Library/Developer/CoreSimulator/Devices/B7280DEA-8D5A-496C-B84F-F991F229C2BA/data/Containers/Bundle/Application/91237B3D-7F06-4DC0-9F62-D65A9B0A6E57
+STUB _MPDeleteSemaphore
+com.sassy200.vst3host: 13284
+
