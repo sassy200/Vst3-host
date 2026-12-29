@@ -1,0 +1,435 @@
+step	loading
+diagnostics	LAST CRASH none recorded  EARLIER STEPS --- started 2026-12-29 13:02:39 +0000 load: VST_AriaEngine (free 0 MB) load: failed VST_AriaEngine did not load. GetPluginFactory missing  --- started 2026-12-29 13:02:45 +0000 load: VST_AriaSndfile (free 0 MB) load: failed VST_AriaSndfile did not load. GetPluginFactory missing   NOW VOCALETTE voice models: not in this build free memory 0 MB, debugger/JIT flag off VST_AriaPLAF: GetPluginFactory missing 
+result	LOAD FAILED
+exit	0   Vst3Host                            0x0000000100a2c29c $s8Vst3Host8SelfTestO3runyySSYaFZyycfU1_ + 36 / 1   libsystem_c.dylib                   0x0000000180195760 __cxa_finalize_ranges + 452 / 2   libsystem_c.dylib                   0x0000000180195ad4 exit + 28 / 3   Vst3Host                            0x0000000100a29e2c $s8Vst3Host8SelfTestO3runyySSYaFZTY1_ + 692 / 4   Vst3Host                            0x0000000100a03d35 $s8Vst3Host0B3AppV4bodyQrvg7SwiftUI19_ConditionalContentVyAE4ViewPAEE4task4name8priority4file4line_QrSSSg_ScPSSSiyyYaYAcntFQOyAiEE15ignoresSafeArea_5edgesQrAE0pQ7RegionsV_AE4EdgeO3SetVtFQOyAE5ColorV_Qo__Qo_AC4main33_12C121DAD627A9BBCAC8A0913C073AC8LLQrvpQOy_Qo_GycfU_yyYacfU_TQ0_ + 1 / 5   Vst3Host                            0x0000000100a05c59 $s8Vst3Host0B3AppV4bodyQrvg7SwiftUI19_ConditionalContentVyAE4ViewPAEE4task4name8priority4file4line_QrSSSg_ScPSSSiyyYaYAcntFQOyAiEE15ignoresSafeArea_5edgesQrAE0pQ7RegionsV_AE4EdgeO3SetVtFQOyAE5ColorV_Qo__Qo_AC4main33_12C121DAD627A9BBCAC8A0913C073AC8LLQrvpQOy_Qo_GycfU_yyYacfU_TATQ0_ + 1 / 6   SwiftUI                             0x00000001d9efcb4d $s7SwiftUI17FeedbackGenerator33_E5C2FE5C277CCA85C518490456542950LLV021contentConfiguredWithC00K0QrAA21_ViewModifier_ContentVyADyxGG_tFyyYacfU_TATQ0_ + 1 / 7   SwiftUI                             0x00000001d9efcb4d $s7SwiftUI17FeedbackGenerator33_E5C2FE5C277CCA85C518490456542950LLV021contentConfiguredWithC00K0QrAA21_ViewModifier_ContentVyADyxGG_tFyyYacfU_TATQ0_ + 1 / 8   SwiftUI                             0x00000001da1985a1 $sxIegHr_xs5Error_pIegHrzo_s8SendableRzs5NeverORs_r0_lTRyt_Tg5TQ0_ + 1 / 9   SwiftUI                             0x00000001da000a5d $s7SwiftUI11AppDelegateC11application_35handleEventsForBackgroundURLSession17completionHandlerySo13UIApplicationC_SSyyctFyyYacfU_yScGyytGzYaXEfU_yyYacfU_TATQ0_ + 1 / 10  libswift_Concurrency.dylib          0x00000002575f9d69 _ZL23completeTaskWithClosurePN5swift12AsyncContextEPNS_10SwiftErrorE + 1
+
+CONSOLE
+ => displayConfiguration
+ab4a8, 5) => 1
+026039f2, 32) => 0
+_dyld_is_memory_immutable(0x600002603a15, 0) => 0
+_dyld_get_objc_class(UTType)
+acf54, 5) => 1
+01713ab2, 1) => 0
+_dyld_get_objc_selector(level) =dyld[17759]: > level
+_dyld_get_objc_class(NSError)
+_dyld_objc_class_count()
+_dyld_is_memory_immutable(0x600001713ab2, 1) => 0
+_dyld_is_memory_immutable(0x600001713ab4, 1) => 0
+_dyld_get_objc_class(NSError)
+02603a06, 0) => 0
+02603a04, 1) => 0
+_dyld_objc_class_count()
+tionPolicy) => interruptionPolicy
+ad942, 8) => 1
+0260d662, 1) => 0
+_dyld_is_memory_immutable(0x60000260d660, 1) => 0
+0260d664, 1) => 0
+0260d669, 10) => 0
+_dyld_get_objc_class(LSApplicationExtensionRecord)
+02603a06, 0) => 0
+02603a09, 14) => 0
+_dyld_is_memory_immutable(0x6000dyld[17759]: 02603a07, 1) => 0
+_dyld_objc_class_count()
+_dyld_is_memory_immutable(0x600001716bf0, 1) => 0
+_dyld_is_memory_immutable(0x600001716bf4, 1) => 0
+_dyld_get_objc_class(NSNumber)
+_dyld_get_objc_class(NSError)
+yld[17759]: dyld[17759]: _dyld_get_objc_class(NSError)
+_dyld_get_objc_selector(activitydyld[17759]: Mode) => activityMode
+_dyld_objc_class_count()
+_dyld_objc_class_count()
+0210e752, 1) => 0
+plicationQueryResult)
+_dyld_is_memory_immutable(0x60000210e759, 0) => 0
+_dyld_get_objc_class(NSError)
+rocessTaskSuspensionWhileSceneForeground) => prefersProcessTaskSuspensionWhileSceneForeground
+ae16d, 18) => 1
+_dyld_objc_class_count()
+_dyld_get_image_uuid(0x1800f8000, 0x16f405ff8)
+dyld_image_path_containing_addre_dyld_is_memory_immutable(0x600002c0d667, 0) => 0
+ss(0x1800f8000) => '/Library/Devdyld[17759]: eloper/CoreSimulator/Volumes/iOS_23C54/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.2.simruntime/Contents/Resources/RuntimeRoot/usr/lib/system/libxpc.dylib'
+_dyld_objc_class_count()
+_dyld_is_memory_immutable(0x6000dyld[17759]: 02c0d66d, 0) => 0
+_dyld_objc_class_count()
+_dyld_objc_class_count()
+     dlsym("ColorSyncProfileCreateWithName") => 0x1d445ec00
+_dyld_get_objc_selector(propagatdyld[17759]: _dyld_objc_class_count()
+_dyld_objc_class_count()
+edSettings) => propagatedSettingdyld[17759]: _dyld_objc_class_count()
+s
+_dyld_is_memory_immutable(0x1886aa001, 13) => 1
+02c0d652, 25) => 0
+x600002c0d650, 1) => 0
+_dyld_objc_class_count()
+02c0d66f, 1) => 0
+_dyld_objc_class_count()
+_dyld_get_objc_selector(clientPrdlopen("/System/Library/PrivateFdyld[17759]: rameworks/EmojiFoundation.framew_dyld_objc_class_count()
+ork/EmojiFoundation", 0x00000101)
+ocess) => clientProcess
+ound) => isForeground
+sOccluded) => isOccluded
+_dyld_get_objc_selector(setOccludyld[17759]: _dyld_objc_class_count()
+ded:) => setOccluded:
+_dyld_get_objc_selector(sedyld[17759]: _dyld_objc_class_count()
+tFuture:) => setClientFuture:
+Mode) => activityMode
+_dyld_get_objc_selector(setActivityMode:) => setActivityMode:
+_dyld_objc_class_count()
+_dyld_get_objc_selector(setPrefedyld[17759]: rsProcessTaskSuspensionWhileScen_dyld_objc_class_count()
+eForeground:) => setPrefersProcessTaskSuspensionWhileSceneForeground:
+d_objc_class_count()
+_dyld_get_objc_selector(frame:) => frame:
+nd) => foreground
+_dyld_objc_class_count()
+1c280, 13) => 0
+_dyld_get_objc_selector(occluded) => nullptr
+_dyld_is_memory_immutable(0x16f51c280, 9) => 0
+dyld_get_active_platform() => 7
+eloper/CoreSimulator/Volumes/iOS_23C54/Library/Developer/CoreSimdyld[17759]: ulator/Profiles/Runtimes/iOS 26.dyld_image_path_containing_addre2.simruntime/Contents/Resources/ss(0x181600000) => '/Library/DevRuntimeRoot/System/Library/PrivateFrameworks/FrontBoardServices.eloper/CoreSimulator/Volumes/iOSframework/FrontBoardServices'
+_23C54/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.2.simruntime/Contents/Resources/RuntimeRoot/System/Library/Frameworks/CoreServices.framework/CoreServices'
+b2b89, 24) => 1
+_dyld_objc_class_count()
+_dyld_objc_class_count()
+a6f65, 1) => 1
+_dyld_is_memory_immutable(0x1805a6f65, 1) => 1
+3b27d, 11) => 0
+_dyld_is_memory_immutable(0x1805a6f65, 1) => 1
+0260c102, 18) => 0
+_dyld_is_memory_immutable(0x60000260c115, 1) => 0
+_dyld_objc_class_count()
+_dyld_objc_class_count()
+01710ff2, 1) => 0
+_dyld_is_memory_immutable(0x600001710ff6, 0) => 0
+_dyld_objc_class_count()
+_dyld_is_memory_immutable(0x1886adf28, 29) => 1
+eServices'
+dyld_get_active_platform() => 7
+dyld_get_active_platform() => 7
+dyld_get_active_platform() => 7
+_dyld_objc_class_count()
+dyld_get_active_platform() => 7
+dyld_get_active_platform() => 7
+dyld_get_active_platform() => 7
+/UIKitCore'
+0x197aa9638, 0x0, 0x186d4461c)
+0x197aa9638, 0x0, 0x186d445d4)
+_dyld_find_protocol_conformance(0x197aa9638, 0x0, 0x186d4458c)
+_dyld_objc_class_count()
+_dyld_find_protocol_conformance(0x197aa9638, 0x0, 0x186d44544)
+_dyld_objc_class_count()
+_dyld_objc_class_count()
+_dyld_find_protocol_conformance(0x197aad9e4, UIMenuIdentifier)
+_dyld_objc_class_count()
+on_disk(0x197aafe14, 0x0, 0x0)
+
+_dyld_find_protocol_conformance(0x197aafe14, UIMenuIdentifier)
+_dyld_find_protocol_conformance(dyld[17759]: 0x197aaa8c4, 0x0, 0x197ab03b8)
+_dyld_objc_class_count()
+_dyld_find_protocol_conformance(dyld[17759]: 0x197aae308, 0x0, 0x197aadcf4)
+dyld_get_active_platform() => 7
+, 0x16f51b0d8)
+framework/FrontBoardServices'
+0x197aadc44, 0x0, 0x197aad654)
+0x197aadc44, 0x0, 0x197aadcf4)
+b1554, 17) => 1
+_dyld_is_memory_immutable(0x1e5845ee5, 8) => 0
+_dyld_find_protocol_conformance(0x197aae308, 0x0, 0x197aad654)
+_dyld_objc_class_count()
+0x197aaa774, 0x0, 0x197aadcf4)
+_dyld_objc_class_count()
+b16de, 35) => 1
+_dyld_is_memory_immutable(0x1e58dyld[17759]: d04dd, 26) => 0
+_dyld_objc_class_count()
+a6f65, 1) => 1
+_dyld_find_protocol_conformance(dyld[17759]: 0x197aada38, 0x1f2705cc8, 0x0)
+_dyld_objc_class_count()
+, 0x0)
+b18aa, 16) => 1
+_dyld_is_memory_immutable(0x1e5a808ad, 23) => 0
+3b635, 30) => 0
+_dyld_is_memory_immutable(0x60000290d869, 1) => 0
+0x197aac918, UIMenuIdentifier)
+_dyld_is_memory_immutable(0x60000260c100, 1) => 0
+0260c10b, 1) => 0
+0x197aac918, UIMenuIdentifier)
+s
+_dyld_objc_class_count()
+0260c109, 9) => 0
+_dyld_find_protocol_conformance(dyld[17759]: 0x197aac918, 0x1f28b68c0, 0x0)
+_dyld_get_objc_selector(isBarrier) => isBarrier
+_dyld_is_memory_immutable(0x60000290dd47, 1) => 0
+0290dd4c, 0) => 0
+_dyld_is_memory_immutable(0x60000290dd4a, 1) => 0
+02c105f2, 1) => 0
+_dyld_is_memory_immutable(0x600002c105f5, 1) => 0
+02c105d2, 19) => 0
+02c105d2, 30) => 0
+02c105d0, 1) => 0
+02c105f3, 0) => 0
+02c105f1, 1) => 0
+_dyld_is_memory_immutable(0x6000dyld[17759]: _dyld_objc_class_count()
+02c105f6, 0) => 0
+_dyld_is_memory_immutable(0x600002c105f4, 1) => 0
+_dyld_get_objc_selector(watchdogTransitionContext) => watchdogTransitionContext
+8ebd0)
+_dyld_get_objc_selector(allowCPUThrottling) => allowCPUThrottling
+_dyld_is_memory_immutable(0x1886aea90, 29) => 1
+_dyld_objc_class_count()
+0290dfdd, 1) => 0
+0290dfe2, 0) => 0
+_dyld_is_memory_immutable(0x6000dyld[17759]: 0290dfe0, 1) => 0
+_dyld_objc_class_count()
+0290dfe5, 0) => 0
+_dyld_objc_class_count()
+_dyld_find_protocol_conformance(0x1dbb9015c, 0x0, 0x1dbba0b4c)
+dyld_image_path_containing_address(0x1dade4dc0) => '/Library/Devdyld[17759]: eloper/CoreSimulator/Volumes/iOS_dyld_objc_class_count()
+_23C54/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.2.simruntime/Contents/Resources/dyld[17759]: RuntimeRoot/System/Library/Frame_dyld_get_objc_class(NSString)
+works/SwiftUI.framework/SwiftUI'
+_dyld_find_protocol_conformance(dyld[17759]: 0x197aab864, 0x0, 0x1dbb9b728)
+_dyld_objc_class_count()
+_dyld_find_protocol_conformance_dyld[17759]: on_disk(0x197aab864, 0x0, 0x1dbb_dyld_is_memory_immutable(0x600000205a08, 8) => 0
+9b728)
+ntity)
+on_disk(0x197aab864, 0x1f6007300dyld[17759]: , 0x1dbb9b7c8)
+_dyld_objc_class_count()
+tingsDiff)
+, 0x0)
+_dyld_objc_class_count()
+_dyld_objc_class_count()
+_dyld_find_protocol_conformance_on_disk(0x197aab864, 0x1f2f00aa8, 0x0)
+9b7c8)
+_dyld_objc_class_count()
+_dyld_objc_class_count()
+on_disk(0x197aab864, 0x1f6007260dyld[17759]: , 0x1dbb9b78c)
+_dyld_objc_class_count()
+_dyld_objc_class_count()
+on_disk(0x197aab864, 0x1f2f00aa8dyld[17759]: , 0x0)
+_dyld_objc_class_count()
+0x197aab864, 0x1f6007260, 0x1dbb9b78c)
+on_disk(0x197aab864, 0x0, 0x197aa909c)
+_dyld_find_protocol_conformance(dyld[17759]: _dyld_objc_class_count()
+0x197aab864, 0x0, 0x197aa953c)
+0x197aab864, 0x0, 0x197ab1ca0)
+on_disk(0x197aab864, 0x0, 0x0)
+ctive_platform() => 7
+0x197aab864, 0x0, 0x197ab1ca0)
+_dyld_find_protocol_conformance(0x197aab864, 0x0, 0x197ab1ca0)
+on_disk(0x197aab864, 0x0, 0x0)
+0x197aab864, 0x0, 0x197ab1ca0)
+_dyld_find_protocol_conformance_on_disk(0x197aab864, 0x0, 0x0)
+0x197aab864, 0x0, 0x197ab1ca0)
+_dyld_find_protocol_conformance_on_disk(0x197aab864, 0x0, 0x0)
+0x197aab864, 0x0, 0x197ab1ca0)
+0x197aab864, 0x0, 0x197ab1ca0)
+_dyld_objc_class_count()
+
+
+
+eDeferringObservations:) => didUpdateDeferringObservations:
+ress(0x1868f03ac) =>0x18519e000
+_dyld_get_objc_selector(didUpdateDeferringObservations:) => didUpdateDeferringObservations:
+teFrameworks/BackBoardServices.framework/BackBoardServices'
+ulator/Profiles/Runtimes/iOS 26.2.simruntime/Contents/Resources/RuntimeRoot/System/Library/Frameworks/SwiftUI.framework/SwiftUI'
+_dyld_find_protocol_conformance(0x197aab864, 0x0, 0x1dadb94dc)
+0x197aab864, 0x0, 0x1dbb9b728)
+, 0x1dbb9b7c8)
+0x197aab864, 0x1f2f00aa8, 0x0)
+on_disk(0x197aab864, 0x1f2f00aa8, 0x0)
+9b7c8)
+on_disk(0x197aab864, 0x1f6007300, 0x1dbb9b7c8)
+0x197aab864, 0x0, 0x197ab1ca0)
+9b78c)
+, 0x1dbb9b78c)
+_dyld_find_protocol_conformance(0x197aab864, 0x0, 0x1dbba5b6c)
+ress(0x1868f03ac) =>0x18519e000
+_dyld_find_protocol_conformance(0x197aab864, 0x0, 0x1dada8798)
+_dyld_objc_class_count()
+dyld_image_path_containing_addredyld[17759]: _dyld_objc_class_count()
+ss(0x1f28ef008) => '/Library/Developer/CoreSimulator/Volumes/iOS_23C54/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.dyld[17759]: 2.simruntime/Contents/Resources/dyld_get_active_platform() => 7
+RuntimeRoot/System/Library/Privadyld[17759]: teFrameworks/UIKitCore.framework/UIKitCore'
+dyld_get_active_platform() => 7
+_dyld_objc_class_count()
+dyld_image_path_containing_addredyld[17759]: ss(0x24fbdb000) => '/Library/Dev_dyld_objc_class_count()
+eloper/CoreSimulator/Volumes/iOSdyld[17759]: _dyld_objc_class_count()
+_23C54/Library/Developer/CoreSimdyld[17759]: ulator/Profiles/Runtimes/iOS 26._dyld_objc_class_count()
+2.simruntime/Contents/Resources/dyld[17759]: RuntimeRoot/System/Library/Privadyld_get_active_platform() => 7
+teFrameworks/UIIntdyld[17759]: dyld_get_active_platform() => 7
+elligenceSupport.framework/UIIntelligenceSupport'
+02115e70, 38) => 0
+11018, 38) => 0
+36394, 24) => 1
+_dyld_get_image_uuid(0x1800f8000dyld[17759]: , 0x16f51d468)
+_dyld_objc_class_count()
+dyld_image_path_containing_addredyld[17759]: ss(0x1800f8000) => '/Library/Devdyld_get_active_platform() => 7
+eloper/CoreSimulator/Volumes/iOSdyld[17759]: _23C54/Library/Developer/CoreSim_dyld_objc_class_count()
+ulator/Profiles/Runtimes/iOS 26.dyld[17759]: 2.simruntime/Contents/Resources/_dyld_objc_class_coundyld[17759]: t()
+RuntimeRoot/usr/lib/system/libxpc.dylib'
+_dyld_find_protocol_conformance(dyld[17759]: 0x197aab864, 0x0, 0x1dbba0130)
+_dyld_objc_class_count()
+_dyld_get_image_uuid(0x1800f8000, 0x16f51d518)
+dyld_image_path_containing_address(0x1800f8000) => '/Library/Developer/CoreSimulator/Volumes/iOS_23C54/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.2.simruntime/Contents/Resources/RuntimeRoot/usr/lib/system/libxpdyld[17759]: c.dylib'
+_dyld_objc_class_count()
+_dyld_get_image_uuid(0x1800f8000, 0x16f51d44dyld[17759]: _dyld_find_protocol_conformance_on_disk(0x197aab864, 0x0, 0x1dbbdyld[17759]: a0130)
+_dyld_objc_class_count()
+8)
+RuntimeRoot/usr/lib/system/libxpc.dylib'
+800f8000, 0x16f51d4d8)
+2.simruntime/Contents/Resources/RuntimeRoot/usr/lib/system/libxpc.dylib'
+_dyld_objc_class_count()
+_dyld_objc_class_count()
+_dyld_find_protocol_conformance(dyld[17759]: 0x197aa9638, 0x0, 0x24fcd35b4)
+_dyld_objc_class_count()
+_dyld_objc_class_count()
+dyld_get_active_platform() => 7
+_dyld_find_protocol_conformance_dyld[17759]: on_disk(0x197aab864, 0x0, 0x1dbb_dyld_objc_class_count()
+a0160)
+0x197aab864, 0x0, 0x1dbb9c028)
+0x197aab864, 0x0, 0x1dbb9c028)
+_dyld_find_protocol_conformance(dyld[17759]: _dyld_objc_class_count()
+0x197aab864, 0x0, 0x1dbb94910)
+_dyld_find_protocol_conformance(0x197aab864, 0x0, 0x1dbb9fbc4)
+_dyld_find_protocol_conformance_dyld[17759]: on_disk(0x197aab864, 0x0, 0x1dbb_dyld_objc_class_count()
+9fbc4)
+dyld_get_active_platform() => 7
+_dyld_find_protocol_conformance(0x197aab864, 0x0, 0x1dbb9c028)
+_dyld_find_protocol_conformance(dyld[17759]: _dyld_objc_class_count()
+0x197aab864, 0x0, 0x1dbb9c028)
+_dyld_find_protocol_conformance(dyld[17759]: _dyld_objc_class_count()
+0x197aab864, 0x0, 0x1dbb9c028)
+_dyld_objc_class_count()
+_dyld_find_protocol_conformance(0x197aab864, 0x0, 0x1dbba0130)
+a0130)
+0x1dbb9015c, 0x0, 0x1dbb6a2d4)
+_dyld_find_protocol_conformance(0x197aab864, 0x0, 0x1dbba0160)
+a0160)
+_dyld_find_protocol_conformance_on_disk(0x197aab864, 0x0, 0x100a4101c)
+_dyld_get_objc_class(NSObject)
+_dyld_find_protocol_conformance_dyld[17759]: _dyld_get_objc_selector(primitiveUIPencilPreferredSqueezeAction) => nullptr
+on_disk(0x197aab864, 0x100a5a338dyld[17759]: , 0x100a41098)
+_dyld_find_protocol_conformance(dyld[17759]: 0x197aab864, 0x1f2f00aa8, 0x0)
+_dyld_objc_class_count()
+, 0x0)
+_dyld_objc_class_count()
+bledKeyAtIndex:) => nullptr
+_dyld_find_protocol_conformance(0x1dbb955c8, 0x0, 0x1dbb96430)
+64, 0x0, 0x1dadb40cc)
+_dyld_get_objc_class(NSObject)
+9]: dyld[17759]: _dyld_find_protocol_conformance(0x1dbb955c8, 0x0, 0x1dbb96430)
+_dyld_find_protocol_conformance(0x197aab864, 0x0, 0x1dadb4084)
+0x197aaa8c4, 0x0, 0x181513df0)
+_dyld_find_protocol_conformance(0x197aab864, 0x0, 0x1dbb9a824)
+on_disk(0x197aab864, 0x1f2f00aa8dyld[17759]: _dyld_objc_class_count()
+, 0x0)
+_dyld_objc_class_count()
+_dyld_find_protocol_conformance(0x197aab864, 0x0, 0x1dbb9d5e8)
+9d5e8)
+
+dyld_get_active_platform() => 7
+dyld_get_active_platform() => 7
+dyld_get_active_platform() => 7
+_dyld_get_objc_class(NSObject)
+_dyld_get_objc_selector(sceneID:updateWithSettingsDiff:transitionContext:completion:) => sceneID:updateWithSettingsDiff:transitionContext:completion:
+_dyld_objc_class_count()
+dydyld[17759]: ld[17759]: _dyld_find_protocol_conformance(0x1daddd718, 0x1f5fe5ac0, 0x1dbb7f068)
+_dyld_objc_class_count()
+, 0x1dbb7f068)
+_dyld_find_protocol_conformance(0x1daddd718, 0x1f5fe5ca0, 0x1dbb7f0fc)
+_dyld_find_protocol_conformance_on_disk(0x1daddd718, 0x1f5fe5ca0, 0x1dbb7f0fc)
+on_disk(0x1daddd718, 0x1f5fe5f10, 0x1dbb7f190)
+_dyld_find_protocol_conformance_on_disk(0x1daddd718, 0x1f6009ad8, 0x1dbb9dd90)
+_platform() => 7
+7ef40)
+dyld_get_active_platform() => 7
+_dyld_get_objc_class(UIApplicationSceneSettings)
+dyldyld[17759]: _dyld_objc_class_count()
+_dyld_find_protocol_conformance_dyld[17759]: _dyld_objc_class_count()
+on_disk(0x1daddd794, 0x1f5fe5ac0dyld[17759]: , 0x1dbb7f068)
+_dyld_objc_class_count()
+7f0fc)
+_dyld_find_protocol_conformance_on_disk(0x1daddd794, 0x1f5fe5ca0dyld[17759]: , 0x1dbb7f0fc)
+dyld_image_path_containing_address(0x183eec000) => '/Library/Developer/CoreSimulator/Volumes/iOSdyld[17759]: _23C54/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.2.simruntime/Contents/Resources/_dyld_find_protocol_conformance(RuntimeRoot/System/Library/Priva0x1daddd794,teFrameworks/RunningBoardService 0x1f5fe5920, 0x1dbbs.framework/RunningBoardServices7ef40)
+'
+7f190)
+9dd90)
+_dyld_get_objc_class(RBSInheritadyld[17759]: _dyld_find_protocol_conformance(0x1daddd794, 0x1f2f00aa8, 0x0)
+nceChangeSet)
+_dyld_objc_class_count()
+_dyld_find_protocol_conformance(0x1daddd718, 0x1f5fe5f10, 0x1dbb7f190)
+_dyld_objc_class_count()
+on_disk(0x1daddd718, 0x1f5fe5f10, 0x1dbb7f190)
+_dyld_find_protocol_conformance(0x1daddd718, 0x1f6009ad8, 0x1dbb9dd90)
+_dyld_find_protocol_conformance_on_disk(0x1daddd718, 0x1f6009ad8, 0x1dbb9dd90)
+0x1daddd718, 0x1f2f00aa8, 0x0)
+_dyld_find_protocol_conformance(0x1daddd718, 0x10205cae0, 0x1dbb7330c)
+nIdentifier)
+_dyld_find_protocol_conformance(0x1daddd718, 0x1f6009ad8, 0x1dbb9dd90)
+_dyld_find_protocol_conformance_dyld[17759]: _dyld_get_objc_class(NSString)
+on_disk(0x1daddd718, 0x1f6009ad8, 0x1dbb9dd90)
+_dyld_get_objc_selector(sceneID:dyld[17759]: updateWithSettingsDiff:transitio_dyld_find_protocol_conformance_on_disk(0x1daddd794, 0x10205cae0dyld[17759]: _dyld_objc_class_count()
+nContext:completion:) => sceneID:updateWithSettingsDiff:transiti, 0x1dbb7330c)
+onContext:completion:
+_dyld_get_objc_selector(async_didChangeInheritances:completion:) => async_didChangeInheritances:completion:
+, 0x16f51dbb8)
+ss(0x183eec000) => '/Library/Devdyld[17759]: eloper/CoreSimulator/Volumes/iOSdyld_get_active_platform() => 7
+_23C54/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.2.simruntime/Contents/Resources/dyld[17759]: _dyld_objc_class_count()
+RuntimeRoot/System/Library/Privadyld[17759]: teFrameworks/RunningBoardServices.framework/RunningBoardServicesdyld_get_active_platform() => 7
+'
+_dyld_objc_class_count()
+_dyld_objc_class_count()
+on_disk(0x197aab864, 0x0, 0x1daedyld[17759]: 01e90)
+_dyld_objc_class_count()
+0x1f2f00aa8, 0x0)
+on_disk(0x1daddd718, 0x1f2f00aa8, 0x0)
+dyld_get_active_platform() => 7
+_dyld_find_protocol_conformance(dyld[17759]: 0x197aab864, 0x0, 0x1dbb95040)
+_dyld_find_protocol_conformance(0x1daddd718, 0x1f5fe5920, 0x1dbb7ef40)
+_dyld_find_protocol_conformance_dyld[17759]: on_disk(0x197aab864, 0x0, 0x1dbb_dyld_find_protocol_conformance(95040)
+0x1daddd718, 0x1f6009ad8, 0x1dbb9dd90)
+_dyld_objc_class_count()
+_dyld_objc_class_count()
+_dyld_find_protocol_conformance_on_disk(0x197aab864, 0x0, 0x1dadfcf50)
+_dyld_get_image_uuid(0x19e284000dyld[17759]: , 0x16f51d588)
+_dyld_objc_class_count()
+ulator/Profiles/Runtimes/iOS 26.2.simruntime/Contents/Resources/RuntimeRoot/System/Library/PrivateFrameworks/UserActivity.framework/UserActivity'
+0x257609048, 0x26254cd18, 0x25760a438)
+_dyld_get_image_uuid(0x18519e000, 0x16f4076a8)
+_23C54/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.2.simruntime/Contents/Resources/RuntimeRoot/System/Library/PrivateFrameworks/UIKitCore.framework/UIKitCore'
+_dyld_find_protocol_conformance(0x197aab864, 0x0, 0x197aa953c)
+on_disk(0x197aab864, 0x0, 0x197aa953c)
+0x197aab864, 0x0, 0x1dbb83058)
+on_disk(0x197aab864, 0x0, 0x1dbb83058)
+_dyld_objc_class_count()
+83058)
+0x197aab864, 0x0, 0x1dbb7cd9c)
+_dyld_objc_class_count()
+0x197aab864, 0x0, 0x197aa9488)
+_dyld_find_protocol_conformance(dyld[17759]: 0x197aab864, 0x0, 0x197ab1ca0)
+dyld_get_active_platform() => 7
+dyld_get_active_platform() => 7
+0x197aab864, 0x0, 0x1dbb9a9f4)
+_dyld_find_protocol_conformance(dyld[17759]: _dyld_objc_class_count()
+0x197aab864, 0x0, 0x197ab1ca0)
+_dyld_find_protocol_conformance(0x197aab864, 0x0, 0x1dae0e758)
+a909c)
+_dyld_get_objc_class(NSObject)
+on_disk(0x197aab864, 0x0, 0x197aa953c)
+_dyld_find_protocol_conformance(0x197aab864, 0x0, 0x1dbb9a824)
+_dyld_find_protocol_conformance_on_disk(0x197aab864, 0x0, 0x1dbb9a824)
+_dyld_find_protocol_conformance(0x197aab864, 0x0, 0x197ab03b8)
+0x197aab864, 0x0, 0x257608f68)
+0x197aab864, 0x0, 0x1dbb6da84)
+0170e940, 58) => 0
+_dyld_objc_class_count()
+_dyld_objc_class_count()
+RuntimeRoot/System/Library/PrivateFrameworks/RunningBoardServices.framework/RunningBoardServices'
+nIdentifier)
+on_disk(0x197aab864, 0x0, 0x1dbb8e494)
+_dyld_objc_class_count()
+_dyld_get_objc_class(NSObject)
+0x197aab864, 0x0, 0x197aa909c)
+
+dyld[17759]: dlopen("/Users/runner/Library/Developer/CoreSimulator/Devices/B7280DEA-8D5A-496C-B84F-F991F229C2BA/data/Containers/Bundle/Application/C440862A-87C7-44A5-8D39-8946A5DBA64F/Vst3Host.app/Frameworks/VST_AriaPLAF.framework/VST_AriaPLAF", 0x00000006)
+dyld[17759]: <6D5F834B-3C04-3313-B323-C8C6A8477CED> /Users/runner/Library/Developer/CoreSimulator/Devices/B7280DEA-8D5A-496C-B84F-F991F229C2BA/data/Containers/Bundle/Application/C440862A-87C7-44A5-8D39-8946A5DBA64F/Vst3Host.app/Frameworks/VST_AriaPLAF.framework/VST_AriaPLAF
+dyld[17759]: dyld_image_path_containing_address(0x1011cc000) => '/Users/runner/Library/Developer/CoreSimulator/Devices/B7280DEA-8D5A-496C-B84F-F991F229C2BA/data/Containers/Bundle/Application/C440862A-87C7-44A5-8D39-8946A5DBA64F/Vst3Host.app/Frameworks/VST_AriaPLAF.framework/VST_AriaPLAF'
+com.sassy200.vst3host: 17759
