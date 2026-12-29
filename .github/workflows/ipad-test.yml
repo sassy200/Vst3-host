@@ -44,18 +44,36 @@ jobs:
           run-id: ${{ github.event.workflow_run.id || inputs.run_id || '52431362878' }}
           github-token: ${{ github.token }}
           path: ipa
-      - run: bash ci/build.sh setup
+      - run: |
+          echo '#import "ShimBase.h"' > MacOSShim/Generated.m
+          bash ci/build.sh setup
       - name: Build the app for the simulator
         run: |
-          xcodebuild -project Vst3Host.xcodeproj -scheme Vst3Host -configuration Release -sdk iphonesimulator \
-            -destination 'generic/platform=iOS Simulator' ARCHS=arm64 -derivedDataPath .build/sim CODE_SIGNING_ALLOWED=NO build
+          build() {
+            xcodebuild -project Vst3Host.xcodeproj -scheme Vst3Host -configuration Release -sdk iphonesimulator \
+              -destination 'generic/platform=iOS Simulator' ARCHS=arm64 -derivedDataPath .build/sim CODE_SIGNING_ALLOWED=NO build
+          }
+          build
+          # The real build generates more of the shim from what the plug-ins ask for. Copy that list from the IPA's.
+          unzip -q ipa/*.ipa -d unpacked
+          python3 - <<'PY'
+          import glob, subprocess, sys
+          sys.path.insert(0, "tools")
+          from plugins import write_stubs
+          def names(path):
+              return set(subprocess.check_output(["xcrun", "nm", "-gUj", path], text=True).split())
+          shim = "Frameworks/MacOSShim.framework/MacOSShim"
+          ipa = names(glob.glob("unpacked/Payload/Vst3Host.app/" + shim)[0])
+          built = names(".build/sim/Build/Products/Release-iphonesimulator/Vst3Host.app/" + shim)
+          write_stubs(ipa - built)
+          PY
+          build
       - name: Try every plug-in
         timeout-minutes: 40
         env:
           ONLY: sfizz
           SHIM: source
         run: |
-          unzip -q ipa/*.ipa -d unpacked
           python3 tools/simtest.py .build/sim/Build/Products/Release-iphonesimulator/Vst3Host.app unpacked/Payload/Vst3Host.app
       - name: Post the pictures on the commit
         if: always() && hashFiles('build/ipadtest/results.json') != ''
