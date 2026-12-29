@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import ObjectiveC
 
 /// Valhalla's demos fade the audio out and back in every 45 seconds. This counts down to the next fade.
 /// The plug-in does not report its own timer, so tap the badge when a fade is heard to line it up.
@@ -20,7 +21,7 @@ struct DemoClock: View {
             if shown {
                 Button { left = Self.period } label: { island }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("Demo fade in about \(Int(left.rounded(.up))) seconds. Tap to sync.")
+                    .accessibilityLabel("Demo fade in about \(Int(left.rounded(.up))) seconds. Tap to sync, drag to move.")
             }
         }
         .onReceive(timer) { now in update(now) }
@@ -65,7 +66,40 @@ struct DemoClock: View {
     }
 }
 
-/// Puts the pill at the top of the window. It takes no space unless a demo is loaded.
+/// Moves the pill with a finger and remembers where it was left.
+private final class DemoDrag: NSObject {
+    private let x: NSLayoutConstraint, y: NSLayoutConstraint
+    private var start = CGPoint.zero
+
+    init(x: NSLayoutConstraint, y: NSLayoutConstraint) {
+        self.x = x
+        self.y = y
+    }
+
+    @objc func pan(_ g: UIPanGestureRecognizer) {
+        guard let pill = g.view, let parent = pill.superview else { return }
+        if g.state == .began {
+            // Start from where the pill is now, which may differ from the saved spot after a rotation.
+            start = CGPoint(x: pill.center.x - parent.bounds.midX,
+                            y: pill.frame.minY - parent.safeAreaLayoutGuide.layoutFrame.minY)
+        }
+        let move = g.translation(in: parent)
+        x.constant = start.x + move.x
+        y.constant = start.y + move.y
+        if g.state == .ended || g.state == .cancelled {
+            parent.layoutIfNeeded()
+            x.constant = pill.center.x - parent.bounds.midX
+            y.constant = pill.frame.minY - parent.safeAreaLayoutGuide.layoutFrame.minY
+            UserDefaults.standard.set(Double(x.constant), forKey: "demoPillX")
+            UserDefaults.standard.set(Double(y.constant), forKey: "demoPillY")
+        }
+    }
+}
+
+private var dragKey: UInt8 = 0
+
+/// Puts the pill at the top of the window, or where it was last dragged.
+/// It takes no space unless a demo is loaded.
 func addDemoClock(_ model: Model, to parent: UIViewController) {
     let host = UIHostingController(rootView: DemoClock(model: model))
     host.sizingOptions = .intrinsicContentSize
@@ -73,9 +107,24 @@ func addDemoClock(_ model: Model, to parent: UIViewController) {
     host.view.translatesAutoresizingMaskIntoConstraints = false
     parent.addChild(host)
     parent.view.addSubview(host.view)
+    let safe = parent.view.safeAreaLayoutGuide
+    let x = host.view.centerXAnchor.constraint(equalTo: parent.view.centerXAnchor,
+                                               constant: UserDefaults.standard.double(forKey: "demoPillX"))
+    let saved = UserDefaults.standard.object(forKey: "demoPillY") as? Double ?? 4
+    let y = host.view.topAnchor.constraint(equalTo: safe.topAnchor, constant: saved)
+    // Just below required, so the edges of the window win and the pill can never leave it.
+    x.priority = UILayoutPriority(999)
+    y.priority = UILayoutPriority(999)
     NSLayoutConstraint.activate([
-        host.view.centerXAnchor.constraint(equalTo: parent.view.centerXAnchor),
-        host.view.topAnchor.constraint(equalTo: parent.view.safeAreaLayoutGuide.topAnchor, constant: 4)
+        x, y,
+        host.view.leadingAnchor.constraint(greaterThanOrEqualTo: safe.leadingAnchor),
+        host.view.trailingAnchor.constraint(lessThanOrEqualTo: safe.trailingAnchor),
+        host.view.topAnchor.constraint(greaterThanOrEqualTo: safe.topAnchor),
+        host.view.bottomAnchor.constraint(lessThanOrEqualTo: safe.bottomAnchor)
     ])
+    let drag = DemoDrag(x: x, y: y)
+    host.view.addGestureRecognizer(UIPanGestureRecognizer(target: drag, action: #selector(DemoDrag.pan(_:))))
+    // The recogniser does not keep its target alive, so the view does.
+    objc_setAssociatedObject(host.view!, &dragKey, drag, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
     host.didMove(toParent: parent)
 }
