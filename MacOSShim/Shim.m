@@ -1,5 +1,6 @@
 #import "ShimBase.h"
 #import <objc/runtime.h>
+#import <objc/message.h>
 #import <QuartzCore/QuartzCore.h>
 #import <WebKit/WebKit.h>
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
@@ -675,3 +676,160 @@ SHIM const void *TISGetInputSourceProperty(const void *source, CFStringRef key) 
     return NULL;
 }
 SHIM int SetSystemUIMode(void) { return 0; }
+
+// ---- Drop-down menus. VSTGUI (sfizz, and others like it) builds an NSMenu and waits for the answer, then reads
+// which item called its target. Nothing stood in for NSMenu, so those menus never appeared. This draws a white
+// list beside the control and waits for a tap.
+@interface NSMenu : SHStub
+@property (nonatomic, strong) NSMutableArray *items;
+@property (nonatomic, weak) NSMenu *supermenu;
+@property (nonatomic, copy) NSString *title;
+@property (nonatomic) CGFloat minimumWidth;
+@end
+
+@interface NSMenuItem : SHStub
+@property (nonatomic, copy) NSString *title;
+@property (nonatomic) SEL action;
+@property (nonatomic, weak) id target;
+@property (nonatomic) NSInteger tag, state, indentationLevel;
+@property (nonatomic, strong) NSMenu *submenu;
+@property (nonatomic, getter=isEnabled) BOOL enabled;
+@property (nonatomic) BOOL separator;
+@end
+
+@implementation NSMenuItem
+- (instancetype)init {
+    if ((self = [super init])) { _enabled = YES; _title = @""; }
+    return self;
+}
+- (instancetype)initWithTitle:(NSString *)title action:(SEL)action keyEquivalent:(NSString *)key {
+    if ((self = [self init])) { self.title = title; _action = action; }
+    return self;
+}
++ (instancetype)separatorItem {
+    NSMenuItem *item = [NSMenuItem new];
+    item.separator = YES;
+    return item;
+}
+- (BOOL)isSeparatorItem { return _separator; }
+@end
+
+@interface SHMenuList : UIControl
+- (instancetype)initWithMenu:(NSMenu *)menu in:(UIView *)window at:(CGPoint)point;
+@property (nonatomic, strong) NSMenuItem *chosen;
+@property (nonatomic) BOOL done;
+@end
+
+@implementation SHMenuList {
+    NSMenu *_menu;
+    CGPoint _point;
+    UIScrollView *_panel;
+    NSMutableArray<NSMenuItem *> *_rows;
+}
+- (instancetype)initWithMenu:(NSMenu *)menu in:(UIView *)window at:(CGPoint)point {
+    if ((self = [super initWithFrame:window.bounds])) {
+        _point = point;
+        self.overrideUserInterfaceStyle = UIUserInterfaceStyleLight;
+        self.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+        [self addTarget:self action:@selector(dismiss) forControlEvents:UIControlEventTouchUpInside];
+        [window addSubview:self];
+        [self show:menu];
+    }
+    return self;
+}
+- (void)dismiss { _done = YES; }
+- (void)show:(NSMenu *)menu {
+    _menu = menu;
+    _rows = [NSMutableArray array];
+    [_panel removeFromSuperview];
+    _panel = [UIScrollView new];
+    _panel.backgroundColor = UIColor.whiteColor;
+    _panel.layer.cornerRadius = 8;
+    _panel.layer.borderWidth = 1;
+    _panel.layer.borderColor = [UIColor colorWithWhite:0 alpha:0.2].CGColor;
+    CGFloat y = 4, width = MIN(MAX(menu.minimumWidth, 180), self.bounds.size.width - 16);
+    UIFont *font = [UIFont systemFontOfSize:15];
+    for (NSMenuItem *item in menu.items)
+        width = MIN(MAX(width, [item.title sizeWithAttributes:@{NSFontAttributeName: font}].width + 70), self.bounds.size.width - 16);
+    NSMutableArray *entries = [menu.items mutableCopy] ?: [NSMutableArray array];
+    if (menu.supermenu) [entries insertObject:NSNull.null atIndex:0];  // the way back
+    for (id entry in entries) {
+        NSMenuItem *item = entry == NSNull.null ? nil : entry;
+        if (item.separator) {
+            UIView *line = [[UIView alloc] initWithFrame:CGRectMake(10, y + 4, width - 20, 1)];
+            line.backgroundColor = [UIColor colorWithWhite:0 alpha:0.12];
+            [_panel addSubview:line];
+            y += 9;
+            continue;
+        }
+        BOOL usable = !item || item.enabled;
+        if (item.target && [item.target respondsToSelector:@selector(validateMenuItem:)])
+            usable = ((BOOL (*)(id, SEL, id))objc_msgSend)(item.target, @selector(validateMenuItem:), item);
+        NSString *text = !item ? @"‹  Back" : [NSString stringWithFormat:@"%@ %@%@", item.state == 1 ? @"✓" : @"   ",
+                                              item.title, item.submenu ? @"  ›" : @""];
+        UIButton *row = [UIButton buttonWithType:UIButtonTypeSystem];
+        row.frame = CGRectMake(0, y, width, 36);
+        row.tintColor = UIColor.blackColor;
+        row.titleLabel.font = font;
+        row.contentHorizontalAlignment = UIControlContentHorizontalAlignmentLeft;
+        row.titleEdgeInsets = UIEdgeInsetsMake(0, 10 + 10 * item.indentationLevel, 0, 8);
+        [row setTitle:text forState:UIControlStateNormal];
+        row.enabled = usable;
+        row.tag = item ? (NSInteger)_rows.count : -1;
+        if (item) [_rows addObject:item];
+        [row addTarget:self action:@selector(pick:) forControlEvents:UIControlEventTouchUpInside];
+        [_panel addSubview:row];
+        y += 36;
+    }
+    CGFloat height = MIN(y + 4, self.bounds.size.height - 16);
+    _panel.contentSize = CGSizeMake(width, y + 4);
+    _panel.frame = CGRectMake(MAX(8, MIN(_point.x, self.bounds.size.width - width - 8)),
+                              MAX(8, MIN(_point.y, self.bounds.size.height - height - 8)), width, height);
+    [self addSubview:_panel];
+}
+- (void)pick:(UIButton *)row {
+    if (row.tag < 0) { [self show:_menu.supermenu]; return; }
+    NSMenuItem *item = _rows[row.tag];
+    if (item.submenu) { [self show:item.submenu]; return; }
+    _chosen = item;
+    _done = YES;
+}
+@end
+
+@implementation NSMenu
+- (instancetype)init {
+    if ((self = [super init])) _items = [NSMutableArray array];
+    return self;
+}
+- (instancetype)initWithTitle:(NSString *)title {
+    if ((self = [self init])) self.title = title;
+    return self;
+}
+- (void)addItem:(NSMenuItem *)item { [_items addObject:item]; }
+- (void)insertItem:(NSMenuItem *)item atIndex:(NSInteger)i { [_items insertObject:item atIndex:MIN((NSUInteger)i, _items.count)]; }
+- (NSMenuItem *)addItemWithTitle:(NSString *)title action:(SEL)action keyEquivalent:(NSString *)key {
+    NSMenuItem *item = [[NSMenuItem alloc] initWithTitle:title action:action keyEquivalent:key];
+    [_items addObject:item];
+    return item;
+}
+- (void)setSubmenu:(NSMenu *)menu forItem:(NSMenuItem *)item { menu.supermenu = self; item.submenu = menu; }
+- (NSMenuItem *)itemAtIndex:(NSInteger)i { return i >= 0 && (NSUInteger)i < _items.count ? _items[i] : nil; }
+- (NSMenuItem *)itemWithTag:(NSInteger)tag {
+    for (NSMenuItem *item in _items) if (!item.separator && item.tag == tag) return item;
+    return nil;
+}
+- (NSInteger)numberOfItems { return _items.count; }
+- (NSArray *)itemArray { return _items; }
+- (void)removeAllItems { [_items removeAllObjects]; }
+- (BOOL)popUpMenuPositioningItem:(NSMenuItem *)selected atLocation:(CGPoint)location inView:(UIView *)view {
+    UIView *window = view.window;
+    if (!window) return NO;
+    SHMenuList *list = [[SHMenuList alloc] initWithMenu:self in:window at:[view convertPoint:location toView:window]];
+    while (!list.done && list.window)
+        [NSRunLoop.currentRunLoop runMode:NSDefaultRunLoopMode beforeDate:[NSDate dateWithTimeIntervalSinceNow:0.05]];
+    [list removeFromSuperview];
+    NSMenuItem *item = list.chosen;
+    if (item.action && item.target) ((void (*)(id, SEL, id))objc_msgSend)(item.target, item.action, item);
+    return item != nil;
+}
+@end

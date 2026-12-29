@@ -22,13 +22,10 @@ REFERENCE = [("asb2m10/dexed", "instruments"),
              ("tiagolr/reevr", "effects"), ("tiagolr/qdelay", "effects"), ("tiagolr/sirial", "effects"),
              ("tiagolr/ripplerx", "instruments"),
              ("werman/noise-suppression-for-voice", "effects"), ("reales/OB-Xd", "instruments"),
-             # None: plugdata ships both a synth and an effect.
-             ("plugdata-team/plugdata", None),
              # Airwindows Consolidated (MIT) is published under a fixed tag, not as the latest release.
              ("baconpaul/airwin2rack", "effects", "DAWPlugin")]
 # Free plug-ins fetched from the publisher's own download links.
-DIRECT = [("https://www.voxengo.com/files/VoxengoSPAN_324_Mac_AU_AAX_VST_setup.dmg", "effects"),
-          ("https://www.tokyodawn.net/labs/Nova/2.2.3/TDR%20Nova.zip", "effects"),
+DIRECT = [("https://www.tokyodawn.net/labs/Nova/2.2.3/TDR%20Nova.zip", "effects"),
           ("https://www.tokyodawn.net/labs/Kotelnikov/1.6.7/TDR%20Kotelnikov.zip", "effects"),
           ("https://www.tokyodawn.net/labs/SlickEQ/1.3.9/TDR%20VOS%20SlickEQ.zip", "effects"),
           ("https://tal-software.com/downloads/plugins/TAL-Reverb-4-installer_macos.zip", "effects"),
@@ -257,6 +254,9 @@ def collect():
             # only used (further down) if the newer one cannot be had.
             elif p.suffix.lower() in INSTALLERS and p.is_file() and not p.name.startswith("Storkarski"):
                 # This licence does not allow handing the program on, and this app is downloadable by anyone.
+                # SPAN and plugdata are left out until they work on an iPad.
+                if "voxengo" in p.name.lower() or "plugdata" in p.name.lower():
+                    continue
                 if "bleass" in p.name.lower():
                     warn(f"{p.name}: left out, its licence does not allow sharing it")
                     continue
