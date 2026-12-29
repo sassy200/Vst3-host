@@ -1,33 +1,43 @@
 #!/bin/bash
-# Test branch sim/melda only: run by the simulator job's Mac. This round only looks at Melda's own installer,
-# saves what it finds on the "melda-log" branch, and stops before the simulator part.
+# Test branch sim/melda only: run by the simulator job's Mac. Opens Melda's plugin manager, waits for its window,
+# saves pictures, its log and settings on the "melda-log" branch, and stops before the simulator part.
 [ "$1" = setup ] || exit 0
 R=/tmp/out; W=/tmp/mel; mkdir -p $R $W
 {
   cd $W
   curl -fsSL --retry 3 -o m.zip https://meldaproduction.b-cdn.net/download/offline/maudioplugins_18_00_02.zip; echo "curl $?"
-  echo "== installers in the pack"; unzip -l m.zip | grep -Ei 'setup|install|manager|\.(dmg|pkg)' | head -30
   unzip -q m.zip -d pack; rm m.zip
-  for z in $(find pack -iname '*mac*.zip' -o -iname '*.dmg' | head -5); do
-    echo "== $z"; d=x/$(basename "$z"); mkdir -p $d
-    case "$z" in *.zip) ditto -xk "$z" $d;; *.dmg) hdiutil attach -nobrowse -readonly -mountpoint /tmp/dmg "$z" && cp -R /tmp/dmg/. $d; hdiutil detach /tmp/dmg;; esac
+  ditto -xk pack/MPluginManager_*_setupmac.zip setup
+  sudo installer -pkg setup/*.pkg -target / | tail -2
+  cat > windows.swift <<'SWIFT'
+import CoreGraphics
+for w in (CGWindowListCopyWindowInfo([.optionAll], kCGNullWindowID) as? [[String: Any]]) ?? [] {
+    let owner = w[kCGWindowOwnerName as String] as? String ?? ""
+    if owner.contains("Plugin") || owner.contains("Melda") || owner.hasPrefix("setup") {
+        print(owner, w[kCGWindowBounds as String] ?? "", "layer", w[kCGWindowLayer as String] ?? "", "onscreen", w[kCGWindowIsOnscreen as String] ?? 0)
+    }
+}
+SWIFT
+  swiftc windows.swift -o windows
+  open -a /Applications/MeldaProduction/MPluginManager.app
+  for t in 1 2 3 4; do
+    sleep 90
+    echo "== after $((t*90)) s"
+    osascript -e 'tell application "MPluginManager" to activate' 2>&1
+    sleep 3
+    ./windows
+    pgrep -fl -i 'melda|MPluginManager'
+    screencapture -x $R/screen$t.png; sips -Z 1400 $R/screen$t.png > /dev/null
   done
-  find x -maxdepth 5 | head -40
-  for p in $(find x -name '*.pkg'); do echo "== installing $p"; sudo installer -pkg "$p" -target / 2>&1 | tail -5; done
-  APP=$(find /Applications x -maxdepth 5 -iname '*PluginManager*.app' -o -maxdepth 5 -iname 'setup*.app' | head -1)
-  echo "app: $APP"
-  EXE="$APP/Contents/MacOS/$(defaults read "$(cd "$APP" && pwd)/Contents/Info" CFBundleExecutable)"
-  echo "== options it may accept"; strings -a "$EXE" | grep -Ei '^-{1,2}[a-z]|silent|unattended|command ?line|offline' | sort -u | head -60
-  echo "== launching"; "$EXE" > run.txt 2>&1 &
-  sleep 60; screencapture -x $R/screen.png; echo "screencapture $?"; sips -Z 1400 $R/screen.png > /dev/null
-  head -30 run.txt
-  echo "== can scripts click?"; osascript -e 'tell application "System Events" to get name of every window of (every process whose background only is false)' 2>&1 | head
-  echo "== installed folder"; find "/Library/Application Support/MeldaProduction" "$HOME/Library/Application Support/MeldaProduction" -maxdepth 2 2>&1 | head -40
+  D="$HOME/Library/Application Support/MeldaProduction"
+  for f in "$D"/Downloader/log*.txt "$D"/Downloader/Settings*.xml "$D"/MPluginManager/*; do
+    [ -f "$f" ] && { echo "== $f ($(wc -c < "$f") bytes)"; head -c 3000 "$f"; echo; echo ...; tail -c 1500 "$f"; echo; }
+  done
 } > $R/look.txt 2>&1
 cd "$GITHUB_WORKSPACE"
 cat $R/look.txt
 tree=$(for f in $R/*; do printf '100644 blob %s\t%s\n' "$(git hash-object -w $f)" "$(basename $f)"; done | git mktree)
-commit=$(git -c user.name=github-actions[bot] -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit-tree "$tree" -m "Melda installer look")
+commit=$(git -c user.name=github-actions[bot] -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit-tree "$tree" -m "Melda manager window")
 git push -qf origin "$commit:refs/heads/melda-log"
 echo "Stopping here on purpose: nothing to test in the simulator this round."
 exit 1
