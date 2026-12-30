@@ -137,6 +137,23 @@ enum SelfTest {
         guard let unit = try? HostAudioUnit(componentDescription: d, options: []) else { note("result", "NO UNIT"); exit(0) }
         // A plug-in can end the app without crashing it. This records who asked.
         atexit { SelfTest.note("exit", Thread.callStackSymbols.prefix(14).joined(separator: " / ")) }
+        if name.contains("Vital") {
+            let pack = NSHomeDirectory() + "/Documents/SeededPack/My Tables"
+            try? FileManager.default.createDirectory(atPath: pack, withIntermediateDirectories: true)
+            var wav = Data("RIFF".utf8)
+            func put<T: FixedWidthInteger>(_ v: T) { withUnsafeBytes(of: v.littleEndian) { wav.append(contentsOf: $0) } }
+            put(UInt32(36 + 4096)); wav.append(Data("WAVEfmt ".utf8)); put(UInt32(16)); put(UInt16(1)); put(UInt16(1))
+            put(UInt32(44100)); put(UInt32(88200)); put(UInt16(2)); put(UInt16(16)); wav.append(Data("data".utf8)); put(UInt32(4096))
+            for k in 0..<2048 { put(Int16(12000 * sin(Double(k) * .pi / 1024))) }
+            for n in ["Seeded Sine.wav", "Seeded Other.wav"] { try? wav.write(to: URL(fileURLWithPath: pack + "/" + n)) }
+            let root = NSHomeDirectory() + "/Documents/SeededPack"
+            let settings = "{\"wavetable_folders\": [\"\(root)\"], \"sample_folders\": [\"\(root)\"]}"
+            for who in ["vital", "vial"] {
+                let at = NSHomeDirectory() + "/Library/Application Support/" + who
+                try? FileManager.default.createDirectory(atPath: at, withIntermediateDirectories: true)
+                try? settings.write(toFile: at + "/" + (who == "vital" ? "Vital" : "Vial") + ".config", atomically: true, encoding: .utf8)
+            }
+        }
         note("step", "loading")
         guard unit.loadPlugin(at: p.path) else {
             note("diagnostics", unit.diagnostics)
@@ -183,23 +200,32 @@ enum SelfTest {
                 func views(_ v: UIView, _ depth: Int) -> String {
                     "\(depth):\(type(of: v)) \(v.frame) hidden \(v.isHidden); " + (depth < 2 ? v.subviews.map { views($0, depth + 1) }.joined() : "")
                 }
-                note("step", "clicking the drop-down")
-                var spot = CGPoint(x: 128.0 / 900, y: 45.0 / 562)
-                if name.contains("Comp") { spot = CGPoint(x: 40.0 / 900, y: 68.0 / 597) }
-                if name.contains("Sat") { spot = CGPoint(x: 325.0 / 900, y: 433.0 / 597) }
-                if name.contains("Split") { spot = CGPoint(x: 390.0 / 900, y: 72.0 / 597) }
-                if name.contains("VOCALETTE") { spot = CGPoint(x: 248.0 / 900, y: 25.0 / 643) }
-                first(editor)?.perform(NSSelectorFromString("shimClick:"), with: NSValue(cgPoint: spot))
-                await pause(0.5)
-                note("click1", views(root, 0))
-                await pause(3)
-                note("click2", views(root, 0))
-                // The menu is added to the window, above the controller's view, so the whole window is drawn.
-                let whole = UIGraphicsImageRenderer(bounds: window.bounds, format: format).image { _ in
-                    _ = window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+                var shots: [UIImage] = []
+                func shoot() {
+                    shots.append(UIGraphicsImageRenderer(bounds: window.bounds, format: format).image { _ in
+                        _ = window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+                    })
                 }
-                note("menus", "\(window.subviews.map { "\(type(of: $0))" })")
-                try? whole.jpegData(compressionQuality: 0.6)?.write(to: folder.appendingPathComponent("\(name).jpg"))
+                func click(_ x: Double, _ y: Double, _ wait: Double) async {
+                    note("step", "clicking \(x) \(y)")
+                    first(editor)?.perform(NSSelectorFromString("shimClick:"), with: NSValue(cgPoint: CGPoint(x: x, y: y)))
+                    await pause(wait)
+                }
+                if name.contains("VOCALETTE") {
+                    for n in 1...20 { await click(248.0 / 900, 25.0 / 643, 0.6); note("arrows", "\(n) clicks survived") }
+                    shoot()
+                }
+                if name.contains("Vital") {
+                    await click(0.615, 0.573, 3); shoot()
+                    for spot in [(Double, Double)]() { await click(spot.0, spot.1, 3); shoot() }
+                }
+                if !shots.isEmpty {
+                    let w = window.bounds.width, h = window.bounds.height
+                    let tall = UIGraphicsImageRenderer(size: CGSize(width: w, height: h * Double(shots.count)), format: format).image { _ in
+                        for (k, shot) in shots.enumerated() { shot.draw(at: CGPoint(x: 0, y: h * Double(k))) }
+                    }
+                    try? tall.jpegData(compressionQuality: 0.6)?.write(to: folder.appendingPathComponent("\(name).jpg"))
+                }
             }
             if attempt == 2 {
                 // Last, so that a fault here is told apart from one in opening the window.

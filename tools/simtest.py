@@ -265,7 +265,7 @@ def main():
             log = OUT / f"{name}.log"
             notes = log.read_text().split("\n\nCONSOLE\n") if log.exists() else [""]
             print(f"::group::{title} notes\n" + "\n".join(l[:3000] for l in notes[0].splitlines()
-                  if l.startswith(("cpu", "wrote", "tilde", "tree", "web", "slow", "step", "peak", "window", "diagnostics"))) +
+                  if l.startswith(("arrows", "picker", "cpu", "wrote", "tilde", "tree", "web", "slow", "step", "peak", "window", "diagnostics"))) +
                   "\n" + "\n".join(l[:200] for l in notes[-1].splitlines() if "asked for" in l or "WebKit" in l) +
                   "\n::endgroup::", flush=True)
         if status.startswith("CRASHED"):
