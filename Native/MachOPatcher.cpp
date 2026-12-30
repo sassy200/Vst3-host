@@ -41,7 +41,7 @@ bool thinArm64(Bytes &b) {
 // A function iOS also has, under a name only the shim answers. Both names are the same length.
 void rename(uint8_t *at, const std::string &name) {
     if (name == "_dlopen") memcpy(at, "_SHopen", name.size());
-    // Shrub's file calls, so the folders it makes in /Library land in the app's own storage (Compat.m).
+    // File calls, so what a plug-in keeps in /Library lands in the app's own storage (Compat.m).
     static const char *files[][2] = {{"_mkdir", "_SHmkd"}, {"_access", "_SHaces"}, {"_chmod", "_SHchm"},
         {"_fopen", "_SHfop"}, {"_open", "_SHop"}, {"_remove", "_SHremv"}, {"_rename", "_SHrenm"},
         {"_rmdir", "_SHrmd"}, {"_stat", "_SHst"}, {"_statfs", "_SHstfs"}, {"_unlink", "_SHunlk"}, {"_utimes", "_SHutim"}};

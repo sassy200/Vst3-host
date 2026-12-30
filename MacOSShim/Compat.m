@@ -5,6 +5,7 @@
 #include <dlfcn.h>
 #include <stdint.h>
 #include <fcntl.h>
+#include <objc/runtime.h>
 #include <stdarg.h>
 #include <sys/mount.h>
 #include <sys/stat.h>
@@ -132,13 +133,36 @@ void *SHOpen(const char *path, int mode) {
     return dlopen(path, mode);
 }
 
-// Shrub unpacks into /Library/Caches, as it may on a Mac. An iPad refuses ("Could not make ..."), so its file
-// calls come here and those paths move into the app's own Library. Other paths pass through untouched.
-// (The simulator runs on a Mac, where the original path works, so it cannot show this fault.)
+// Shrub unpacks into /Library/Caches, and Vital keeps its list of folders in /Library/Application Support. A Mac
+// allows that; an iPad refuses, so nothing was saved. Plug-ins' file calls come here and those paths move into
+// the app's own Library. Other paths pass through untouched.
+// (The simulator runs on a Mac, where the original paths work, so it cannot show this fault.)
 static const char *SHPath(const char *path, char *moved) {
-    if (!path || (strncmp(path, "/Library/Caches", 15) && strncmp(path, "/Library/Application Support", 28))) return path;
-    snprintf(moved, PATH_MAX, "%s%s", NSHomeDirectory().fileSystemRepresentation, path);
-    return moved;
+    static const char *roots[] = {"/Library/Caches", "/Library/Application Support", "/Library/Preferences", "/Library/Audio"};
+    for (int i = 0; path && i < 4; i++)
+        if (!strncmp(path, roots[i], strlen(roots[i]))) {
+            snprintf(moved, PATH_MAX, "%s%s", NSHomeDirectory().fileSystemRepresentation, path);
+            return moved;
+        }
+    return path;
+}
+// Folders are listed through NSFileManager rather than those calls, so the two listing methods are moved too.
+static NSString *MovedPath(NSString *path) {
+    char moved[PATH_MAX];
+    const char *from = path.fileSystemRepresentation, *to = from ? SHPath(from, moved) : NULL;
+    return to && to != from ? @(to) : path;
+}
+__attribute__((constructor)) static void MoveListings(void) {
+    Method method = class_getInstanceMethod(NSFileManager.class, @selector(enumeratorAtPath:));
+    IMP walk = method_getImplementation(method);
+    method_setImplementation(method, imp_implementationWithBlock(^id(id manager, NSString *path) {
+        return ((id (*)(id, SEL, id))walk)(manager, @selector(enumeratorAtPath:), MovedPath(path));
+    }));
+    method = class_getInstanceMethod(NSFileManager.class, @selector(contentsOfDirectoryAtPath:error:));
+    IMP list = method_getImplementation(method);
+    method_setImplementation(method, imp_implementationWithBlock(^id(id manager, NSString *path, NSError **error) {
+        return ((id (*)(id, SEL, id, NSError **))list)(manager, @selector(contentsOfDirectoryAtPath:error:), MovedPath(path), error);
+    }));
 }
 #define MOVED(path) char path##Moved[PATH_MAX]; path = SHPath(path, path##Moved)
 

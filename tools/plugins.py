@@ -137,12 +137,13 @@ def prepare():
                     run(str(tool), str(WORK / "engine.mac"), str(WORK / "SHRUBEngine"), str(WORK / "engine.flat"))
                     new |= more
                     flat.add("_dlopen")
-                    # It also makes its folders in /Library, which iOS does not allow. See Compat.m.
-                    flat |= {"_mkdir", "_access", "_chmod", "_fopen", "_open", "_remove", "_rename",
-                             "_rmdir", "_stat", "_statfs", "_unlink", "_utimes"}
                     print(f"Shrub: took out its engine, {len(engine)} bytes")
                 else:
                     warn("Shrub: its engine was not found inside it, so it will make no sound")
+            # Plug-ins built with JUCE save settings, presets and caches under /Library here (their "~" comes out
+            # empty), which iOS refuses. Their file calls go to Compat.m, which moves those paths into the app.
+            flat |= {"_mkdir", "_access", "_chmod", "_fopen", "_open", "_remove", "_rename",
+                     "_rmdir", "_stat", "_statfs", "_unlink", "_utimes"}
             flatfile = WORK / f"{name}.flat"
             flatfile.write_text("\n".join(sorted(flat)))
             if said := run(str(tool), str(exe), str(WORK / name), str(flatfile)).strip():
