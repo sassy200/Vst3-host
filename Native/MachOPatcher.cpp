@@ -40,6 +40,7 @@ bool thinArm64(Bytes &b) {
 
 // A function iOS also has, under a name only the shim answers. Both names are the same length.
 void rename(uint8_t *at, const std::string &name) {
+    if (name == "_dlopen") memcpy(at, "_SHopen", name.size());
     if (name == "_CFURLCreateFromFSRef") memcpy(at, "_SHURLCreateFromFSRef", name.size());
     if (name == "_CFBundleGetBundleWithIdentifier") memcpy(at, "_SHBundleGetBundleWithIdentifier", name.size());
     if (name == "_CFBundleCopyBundleURL") memcpy(at, "_SHBundleCopyBundleURL", name.size());

@@ -102,6 +102,20 @@ def analyse(exe, sdk, have):
                 stubs.add(sym)
     return stubs, flat
 
+def embedded_engine(exe):
+    """The arm64 library that `exe` carries inside itself, as a universal file packed among its data."""
+    code = exe.read_bytes()
+    at = code.find(b"\xca\xfe\xba\xbe", 1)
+    while at >= 0:
+        count = int.from_bytes(code[at + 4:at + 8], "big")
+        for i in range(count if 0 < count < 5 else 0):
+            cpu, _, offset, size = (int.from_bytes(code[at + 8 + 20 * i + n:at + 12 + 20 * i + n], "big") for n in (0, 4, 8, 12))
+            part = code[at + offset:at + offset + size]
+            if cpu == 0x0100000C and part[:4] == b"\xcf\xfa\xed\xfe" and int.from_bytes(part[12:16], "little") in (6, 8):
+                return part
+        at = code.find(b"\xca\xfe\xba\xbe", at + 1)
+    return None
+
 def prepare():
     sdk = run("xcrun", "--sdk", "iphoneos", "--show-sdk-path").strip()
     shutil.rmtree(WORK, ignore_errors=True)
@@ -115,6 +129,17 @@ def prepare():
         try:
             exe = executable(bundle)
             new, flat = analyse(exe, sdk, have)
+            if name == "Shrub":
+                if engine := embedded_engine(exe):
+                    (WORK / "engine.mac").write_bytes(engine)
+                    more, lookups = analyse(WORK / "engine.mac", sdk, have)
+                    (WORK / "engine.flat").write_text("\n".join(sorted(lookups)))
+                    run(str(tool), str(WORK / "engine.mac"), str(WORK / "SHRUBEngine"), str(WORK / "engine.flat"))
+                    new |= more
+                    flat.add("_dlopen")
+                    print(f"Shrub: took out its engine, {len(engine)} bytes")
+                else:
+                    warn("Shrub: its engine was not found inside it, so it will make no sound")
             flatfile = WORK / f"{name}.flat"
             flatfile.write_text("\n".join(sorted(flat)))
             if said := run(str(tool), str(exe), str(WORK / name), str(flatfile)).strip():
@@ -165,6 +190,14 @@ def point_plugdata_at_data(exe, framework):
     exe.write_bytes(code.replace(old + b"\0", new.ljust(len(old) + 1, b"\0")))
 
 def embed(app):
+    if (engine := WORK / "SHRUBEngine").exists():
+        fw = Path(app) / "Frameworks/SHRUBEngine.framework"
+        fw.mkdir(parents=True, exist_ok=True)
+        shutil.copy(engine, fw / "SHRUBEngine")
+        with open(fw / "Info.plist", "wb") as f:
+            plistlib.dump({"CFBundleExecutable": "SHRUBEngine", "CFBundleIdentifier": "com.sassy200.vst3host.shrubengine",
+                           "CFBundlePackageType": "FMWK", "CFBundleShortVersionString": "1.0", "CFBundleVersion": "1",
+                           "CFBundleSupportedPlatforms": ["iPhoneOS"], "MinimumOSVersion": "16.0"}, f)
     for p in json.loads((WORK / "manifest.json").read_text()):
         name = p["name"]
         fw = Path(app) / "Frameworks" / f"VST_{name}.framework"

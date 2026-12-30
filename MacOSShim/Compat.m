@@ -113,3 +113,16 @@ CFURLRef SHBundleURL(CFBundleRef bundle) {
     NSLog(@"asked for the folder of no bundle");  // A crash in the system's own version.
     return CFBundleCopyBundleURL(CFBundleGetMainBundle());
 }
+
+// Shrub unpacks its sound engine into a cache folder and loads it from there. iOS runs no code that was not
+// signed with the app, so the build takes the engine out beforehand and ships it as SHRUBEngine.framework.
+// Shrub's calls to dlopen are pointed here by the patcher.
+SHIM_EXPORT void *SHOpen(const char *path, int mode) __asm__("_SHopen");
+void *SHOpen(const char *path, int mode) {
+    Dl_info shim;
+    if (path && strstr(path, "/SHRUB-engine/") && dladdr((const void *)SHOpen, &shim) && shim.dli_fname) {
+        NSString *frameworks = @(shim.dli_fname).stringByDeletingLastPathComponent.stringByDeletingLastPathComponent;
+        return dlopen([frameworks stringByAppendingPathComponent:@"SHRUBEngine.framework/SHRUBEngine"].fileSystemRepresentation, mode);
+    }
+    return dlopen(path, mode);
+}

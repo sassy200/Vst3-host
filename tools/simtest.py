@@ -24,7 +24,7 @@ def move_to_simulator():
         if (IPA / extra).is_dir():
             shutil.copytree(IPA / extra, APP / extra, dirs_exist_ok=True)
     plugins = []
-    for fw in [IPA / "Frameworks/MacOSShim.framework"] + sorted((IPA / "Frameworks").glob("VST_*.framework")):
+    for fw in [IPA / "Frameworks/MacOSShim.framework"] + sorted((IPA / "Frameworks").glob("VST_*.framework")) + sorted((IPA / "Frameworks").glob("SHRUBEngine.framework")):
         dest = APP / "Frameworks" / fw.name
         shutil.copytree(fw, dest, dirs_exist_ok=True, ignore=shutil.ignore_patterns("_CodeSignature"))
         exe = dest / fw.stem
