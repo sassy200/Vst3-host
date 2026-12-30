@@ -53,7 +53,7 @@ SHIM @interface NSEvent : SHStub
 
 // The plug-in's own view class is created at run time as a subclass of this one.
 SHIM @interface NSView : UIView @end
-@implementation NSView { NSTimer *_redraw; CFTimeInterval _nextRedraw; BOOL _rightButton, _pointerWatched; __weak NSView *_hovered; NSInteger _asks; CFTimeInterval _lastFull; BOOL _timing; }
+@implementation NSView { NSTimer *_redraw; CFTimeInterval _nextRedraw; BOOL _rightButton, _pointerWatched; __weak NSView *_hovered; NSInteger _asks; CFTimeInterval _lastFull; BOOL _timing; int _fps; CGRect _held; BOOL _holding; }
 FORWARDING
 // Which parts to redraw. VSTGUI (OTT) asks, and reads whatever is left in its variables if unanswered.
 - (void)getRectsBeingDrawn:(const CGRect **)rects count:(NSInteger *)count {
@@ -94,12 +94,20 @@ FORWARDING
         editorRoot = self.superview;
         [self watchPointer];
     }
+    [self startRedrawing];
+}
+// As many times a second as the chosen speed allows. Slow drawing still backs off below.
+- (void)startRedrawing {
+    [_redraw invalidate];
+    _fps = SHFramesPerSecond();
     __weak NSView *weak = self;
-    // Up to 30 a second, so meters and spectrums move smoothly. Slow drawing still backs off below.
-    _redraw = [NSTimer scheduledTimerWithTimeInterval:1.0 / 30 repeats:YES block:^(NSTimer *t) { [weak timedRedraw]; }];
-    _redraw.tolerance = 0.005;
+    _redraw = [NSTimer scheduledTimerWithTimeInterval:1.0 / _fps repeats:YES block:^(NSTimer *t) { [weak timedRedraw]; }];
+    _redraw.tolerance = 0.2 / _fps;
 }
 - (void)timedRedraw {
+    if (_fps != SHFramesPerSecond()) [self startRedrawing];  // the speed was changed
+    // What the battery saver held back since the last turn.
+    if (_holding) { _holding = NO; [super setNeedsDisplayInRect:_held]; }
     CFTimeInterval now = CACurrentMediaTime();
     if (now < _nextRedraw || self.isHiddenOrHasHiddenAncestor) return;
     // A window that keeps asking for the parts it changes is left to do so, with a whole repaint twice a second
@@ -127,8 +135,9 @@ FORWARDING
     CGContextRestoreGState(context);
     // A large window drawn in software can take longer than the timer's interval. Leave the main
     // thread free for four times as long as the last draw, or touches and loading never get a turn.
+    // Performance leaves it free for only as long as the draw took.
     CFTimeInterval end = CACurrentMediaTime();
-    _nextRedraw = end + 4 * (end - start);
+    _nextRedraw = end + (SHMode() == 1 ? 1 : 4) * (end - start);
 }
 // Touch positions arrive as window coordinates and need the same flip.
 - (CGPoint)convertPoint:(CGPoint)p fromView:(UIView *)view {
@@ -145,6 +154,12 @@ FORWARDING
 - (void)setNeedsDisplayInRect:(CGRect)r {
     if (!_timing) _asks++;
     if (![self isFlipped]) r.origin.y = CGRectGetMinY(self.bounds) + CGRectGetMaxY(self.bounds) - CGRectGetMaxY(r);
+    // Battery saver: the plug-in's own requests wait for the next slow turn, and are drawn together.
+    if (SHMode() == 2 && _redraw) {
+        _held = _holding ? CGRectUnion(_held, r) : r;
+        _holding = YES;
+        return;
+    }
     [super setNeedsDisplayInRect:r];
 }
 - (void)setFrameSize:(CGSize)s { CGRect f = self.frame; f.size = s; self.frame = f; }
