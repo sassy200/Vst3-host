@@ -22,4 +22,4 @@ jobs:
           fw=unpacked/Payload/Vst3Host.app/Frameworks
           nm=$(which llvm-nm || ls /usr/bin/llvm-nm-* | head -1)
           echo "STUB-EXPORTS"; $nm -g --defined-only $fw/MacOSShim.framework/MacOSShim | grep -E "_NS(HomeDirectory|TemporaryDirectory|SearchPath|UserName|FullUserName)" || echo none
-          echo "SHRUB-IMPORTS"; $nm -u $fw/VST_Shrub.framework/VST_Shrub | grep -E "NS(HomeDirectory|TemporaryDirectory|SearchPath|UserName|FullUserName)|getenv|getpwuid" || echo none
+          echo "SHRUB-IMPORTS"; $nm -u $fw/VST_Shrub.framework/VST_Shrub | grep -E "_(mkdir|open|fopen|stat|lstat|access|rename|unlink|remove|rmdir|chmod|opendir|statfs|realpath|utime|utimes|creat|openat|mkstemp)($|\$)|NSFileManager|createDirectory" || echo none
