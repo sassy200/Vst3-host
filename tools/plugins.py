@@ -137,6 +137,9 @@ def prepare():
                     run(str(tool), str(WORK / "engine.mac"), str(WORK / "SHRUBEngine"), str(WORK / "engine.flat"))
                     new |= more
                     flat.add("_dlopen")
+                    # It also makes its folders in /Library, which iOS does not allow. See Compat.m.
+                    flat |= {"_mkdir", "_access", "_chmod", "_fopen", "_open", "_remove", "_rename",
+                             "_rmdir", "_stat", "_statfs", "_unlink", "_utimes"}
                     print(f"Shrub: took out its engine, {len(engine)} bytes")
                 else:
                     warn("Shrub: its engine was not found inside it, so it will make no sound")

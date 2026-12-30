@@ -193,9 +193,11 @@ enum SelfTest {
                 note("click1", views(root, 0))
                 await pause(3)
                 note("click2", views(root, 0))
-                let whole = UIGraphicsImageRenderer(bounds: root.bounds, format: format).image { _ in
-                    _ = root.drawHierarchy(in: root.bounds, afterScreenUpdates: true)
+                // The menu is added to the window, above the controller's view, so the whole window is drawn.
+                let whole = UIGraphicsImageRenderer(bounds: window.bounds, format: format).image { _ in
+                    _ = window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
                 }
+                note("menus", "\(window.subviews.map { "\(type(of: $0))" })")
                 try? whole.jpegData(compressionQuality: 0.6)?.write(to: folder.appendingPathComponent("\(name).jpg"))
             }
             if attempt == 2 {
@@ -206,6 +208,11 @@ enum SelfTest {
             }
             unit.closeEditor()
             await pause(0.5)
+        }
+        if name.contains("Shrub") {
+            // The simulator lets Shrub write to /Library/Caches; an iPad does not. This shows where its engine went.
+            let moved = NSHomeDirectory() + "/Library/Caches/VST_Shrub/SHRUB-engine"
+            note("moved", "\((try? FileManager.default.contentsOfDirectory(atPath: moved)) ?? [])")
         }
         note("diagnostics", unit.diagnostics)
         note("result", "FINISHED")
