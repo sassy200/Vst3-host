@@ -183,8 +183,12 @@ enum SelfTest {
                 func views(_ v: UIView, _ depth: Int) -> String {
                     "\(depth):\(type(of: v)) \(v.frame) hidden \(v.isHidden); " + (depth < 2 ? v.subviews.map { views($0, depth + 1) }.joined() : "")
                 }
-                note("step", "clicking the Wavetable box")
-                first(editor)?.perform(NSSelectorFromString("shimClick:"), with: NSValue(cgPoint: CGPoint(x: 128.0 / 900, y: 45.0 / 562)))
+                note("step", "clicking the drop-down")
+                var spot = CGPoint(x: 128.0 / 900, y: 45.0 / 562)
+                if name.contains("Comp") { spot = CGPoint(x: 40.0 / 900, y: 68.0 / 597) }
+                if name.contains("Sat") { spot = CGPoint(x: 325.0 / 900, y: 433.0 / 597) }
+                if name.contains("Split") { spot = CGPoint(x: 390.0 / 900, y: 72.0 / 597) }
+                first(editor)?.perform(NSSelectorFromString("shimClick:"), with: NSValue(cgPoint: spot))
                 await pause(0.5)
                 note("click1", views(root, 0))
                 await pause(3)

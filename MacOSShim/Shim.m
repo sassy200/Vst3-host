@@ -799,6 +799,13 @@ SHIM int SetSystemUIMode(void) { return 0; }
     return item;
 }
 - (BOOL)isSeparatorItem { return _separator; }
+// A heading over a group of choices. A class method nobody answers ends the app, unlike an instance one.
++ (instancetype)sectionHeaderWithTitle:(NSString *)title {
+    NSMenuItem *item = [NSMenuItem new];
+    item.title = title;
+    item.enabled = NO;
+    return item;
+}
 @end
 
 @interface SHMenuList : UIControl
@@ -892,8 +899,11 @@ SHIM int SetSystemUIMode(void) { return 0; }
     if ((self = [self init])) self.title = title;
     return self;
 }
-- (void)addItem:(NSMenuItem *)item { [_items addObject:item]; }
-- (void)insertItem:(NSMenuItem *)item atIndex:(NSInteger)i { [_items insertObject:item atIndex:MIN((NSUInteger)i, _items.count)]; }
+- (void)addItem:(NSMenuItem *)item { item.submenu.supermenu = self; [_items addObject:item]; }
+- (void)insertItem:(NSMenuItem *)item atIndex:(NSInteger)i {
+    item.submenu.supermenu = self;
+    [_items insertObject:item atIndex:MIN((NSUInteger)i, _items.count)];
+}
 - (NSMenuItem *)addItemWithTitle:(NSString *)title action:(SEL)action keyEquivalent:(NSString *)key {
     NSMenuItem *item = [[NSMenuItem alloc] initWithTitle:title action:action keyEquivalent:key];
     [_items addObject:item];
