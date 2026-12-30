@@ -234,6 +234,9 @@ def test(udid, name, stubs):
         now = diagnostics[diagnostics.rfind("NOW"):]
         if "exception" in now:
             detail = now[now.find("exception") - 10:][:600]
+    for key, _, value in (l.partition("\t") for l in (result.read_text().splitlines() if result.exists() else [])):
+        if key in ("cpu", "wrote", "tilde"):
+            print(f"FOUND {name} {key}: {value}", flush=True)
     log = OUT / f"{name}.log"
     log.write_text("\n".join(f"{k}\t{v}" for k, v in notes.items()) + "\n\nCONSOLE\n" + console[-20000:])
     return status, detail.strip()
@@ -262,7 +265,10 @@ def main():
             restart(udid)
         print(f"{title}: {status}", flush=True)
         if not status.startswith("OK") or only:
-            log = OUT / f"{name}.log"
+            for key, _, value in (l.partition("\t") for l in (result.read_text().splitlines() if result.exists() else [])):
+        if key in ("cpu", "wrote", "tilde"):
+            print(f"FOUND {name} {key}: {value}", flush=True)
+    log = OUT / f"{name}.log"
             notes = log.read_text().split("\n\nCONSOLE\n") if log.exists() else [""]
             print(f"::group::{title} notes\n" + "\n".join(l[:3000] for l in notes[0].splitlines()
                   if l.startswith(("tree", "web", "slow", "step", "peak", "window", "diagnostics"))) +
