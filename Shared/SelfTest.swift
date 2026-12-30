@@ -176,6 +176,24 @@ enum SelfTest {
             note("window\(attempt)", "\(Int(size.width))x\(Int(size.height)) shades \(shades(image))")
             if attempt == 1 { try? image.jpegData(compressionQuality: 0.5)?.write(to: folder.appendingPathComponent("\(name).jpg")) }
             if attempt == 1 { await describe(editor) }
+            if attempt == 1 {
+                func first(_ v: UIView) -> UIView? {
+                    v.responds(to: NSSelectorFromString("shimClick:")) ? v : v.subviews.lazy.compactMap(first).first
+                }
+                func views(_ v: UIView, _ depth: Int) -> String {
+                    "\(depth):\(type(of: v)) \(v.frame) hidden \(v.isHidden); " + (depth < 2 ? v.subviews.map { views($0, depth + 1) }.joined() : "")
+                }
+                note("step", "clicking the Wavetable box")
+                first(editor)?.perform(NSSelectorFromString("shimClick:"), with: NSValue(cgPoint: CGPoint(x: 128.0 / 900, y: 45.0 / 562)))
+                await pause(0.5)
+                note("click1", views(root, 0))
+                await pause(3)
+                note("click2", views(root, 0))
+                let whole = UIGraphicsImageRenderer(bounds: root.bounds, format: format).image { _ in
+                    _ = root.drawHierarchy(in: root.bounds, afterScreenUpdates: true)
+                }
+                try? whole.jpegData(compressionQuality: 0.6)?.write(to: folder.appendingPathComponent("\(name).jpg"))
+            }
             if attempt == 2 {
                 // Last, so that a fault here is told apart from one in opening the window.
                 note("step", "using the mouse")

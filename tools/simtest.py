@@ -24,7 +24,8 @@ def move_to_simulator():
         if (IPA / extra).is_dir():
             shutil.copytree(IPA / extra, APP / extra, dirs_exist_ok=True)
     plugins = []
-    for fw in [IPA / "Frameworks/MacOSShim.framework"] + sorted((IPA / "Frameworks").glob("VST_*.framework")) + sorted((IPA / "Frameworks").glob("SHRUBEngine.framework")):
+    shim = [] if os.environ.get("SHIM") == "source" else [IPA / "Frameworks/MacOSShim.framework"]
+    for fw in shim + sorted((IPA / "Frameworks").glob("VST_*.framework")) + sorted((IPA / "Frameworks").glob("SHRUBEngine.framework")):
         dest = APP / "Frameworks" / fw.name
         shutil.copytree(fw, dest, dirs_exist_ok=True, ignore=shutil.ignore_patterns("_CodeSignature"))
         exe = dest / fw.stem
@@ -252,6 +253,9 @@ def main():
         print(f"... {title}", flush=True)  # So that the running log shows which one is being tried.
         try:
             status, detail = test(udid, name, stubs)
+            print("::group::probe log", title, flush=True)
+            print((OUT / f"{name}.log").read_text()[-12000:])
+            print("::endgroup::", flush=True)
         except (subprocess.SubprocessError, OSError) as e:
             status, detail = "NOT TESTED", str(e)[:1500]
         if status.startswith(("HUNG", "NOT TESTED")):
