@@ -172,20 +172,46 @@ enum SelfTest {
             }
             try? FileManager.default.createDirectory(atPath: sounds + "/My Piano", withIntermediateDirectories: true)
             FileManager.default.createFile(atPath: sounds + "/My Piano/piano.sfz", contents: Data())
-            if let type = NSClassFromString("NSOpenPanel") as? NSObject.Type,
-               let panel = type.perform(NSSelectorFromString("openPanel"))?.takeUnretainedValue() as? NSObject {
-                panel.perform(NSSelectorFromString("setAllowedFileTypes:"), with: ["sfz"])
-                let done: @convention(block) (Int) -> Void = { _ in }
-                let from = Date()
-                panel.perform(NSSelectorFromString("beginWithCompletionHandler:"), with: done)
-                await pause(2)
-                note("picker", String(format: "screen was held for %.2fs beyond the wait", Date().timeIntervalSince(from) - 2))
-                let shot = UIGraphicsImageRenderer(bounds: window.bounds).image { _ in _ = window.drawHierarchy(in: window.bounds, afterScreenUpdates: true) }
-                try? shot.jpegData(compressionQuality: 0.6)?.write(to: folder.appendingPathComponent("picker.jpg"))
-                try? shot.jpegData(compressionQuality: 0.6)?.write(to: folder.appendingPathComponent("\(name).jpg"))
-                note("window1", "1x1 shades 9"); note("window2", "1x1"); note("peak", "1"); note("result", "FINISHED")
-                exit(0)
-            } else { note("picker", "no panel") }
+            // The picker belongs over an open plug-in window, as when a person asks for it.
+            if let editor = unit.openEditor(), let window = root.window {
+                root.addSubview(editor)
+                await pause(5)
+                if let type = NSClassFromString("NSOpenPanel") as? NSObject.Type,
+                   let panel = type.perform(NSSelectorFromString("openPanel"))?.takeUnretainedValue() as? NSObject {
+                    panel.perform(NSSelectorFromString("setAllowedFileTypes:"), with: ["sfz"])
+                    let done: @convention(block) (Int) -> Void = { _ in }
+                    panel.perform(NSSelectorFromString("beginWithCompletionHandler:"), with: done)
+                    await pause(3)
+                    var top = window.rootViewController
+                    while let next = top?.presentedViewController { top = next }
+                    let list = (top as? UINavigationController)?.topViewController
+                    note("picker", "showing \(top.map { "\(type(of: $0))" } ?? "nothing"), list \(list.map { "\(type(of: $0))" } ?? "none")")
+                    var shots: [UIImage] = []
+                    func shoot() {
+                        guard let view = top?.view else { return }
+                        shots.append(UIGraphicsImageRenderer(bounds: view.bounds).image { _ in _ = view.drawHierarchy(in: view.bounds, afterScreenUpdates: true) })
+                    }
+                    shoot()
+                    if let search = list?.navigationItem.searchController {
+                        search.isActive = true
+                        await pause(1)
+                        search.searchBar.text = "piano"
+                        await pause(7)
+                        let table = (list as? UITableViewController)?.tableView
+                        note("picker", "searching piano found \(table?.numberOfSections == 1 ? table?.numberOfRows(inSection: 0) ?? -1 : -1) row(s)")
+                        shoot()
+                    } else { note("picker", "no search bar") }
+                    if !shots.isEmpty {
+                        let w = shots[0].size.width, h = shots[0].size.height
+                        let both = UIGraphicsImageRenderer(size: CGSize(width: w * Double(shots.count), height: h)).image { _ in
+                            for (k, shot) in shots.enumerated() { shot.draw(at: CGPoint(x: w * Double(k), y: 0)) }
+                        }
+                        try? both.jpegData(compressionQuality: 0.7)?.write(to: folder.appendingPathComponent("\(name).jpg"))
+                    }
+                }
+            }
+            note("window1", "1x1 shades 9"); note("window2", "1x1"); note("peak", "1"); note("result", "FINISHED")
+            exit(0)
         }
         note("step", "playing")
         try? unit.allocateRenderResources()

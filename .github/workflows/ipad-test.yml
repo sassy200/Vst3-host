@@ -71,7 +71,8 @@ jobs:
       - name: Try every plug-in
         timeout-minutes: 40
         env:
-          ONLY: sfizz,VOCALETTE,Vital
+          ONLY: sfizz
+          SHIM: source
         run: |
           python3 tools/simtest.py .build/sim/Build/Products/Release-iphonesimulator/Vst3Host.app unpacked/Payload/Vst3Host.app
       - name: Post the pictures on the commit

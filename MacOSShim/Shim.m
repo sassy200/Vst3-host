@@ -517,7 +517,7 @@ static BOOL Holds(NSURL *folder, BOOL (^accepts)(NSURL *), CFTimeInterval until)
     return NO;
 }
 
-@interface SHBrowser : UITableViewController
+@interface SHBrowser : UITableViewController <UISearchResultsUpdating>
 @property (copy) NSURL *folder;  // nil for the list of the places above
 @property BOOL folders;          // the plug-in wants a folder, not a file
 @property (copy) NSString *key;  // where this plug-in's added folders are kept
@@ -526,7 +526,11 @@ static BOOL Holds(NSURL *folder, BOOL (^accepts)(NSURL *), CFTimeInterval until)
 @property (copy) void (^elsewhere)(void);
 @property (copy) void (^add)(void);
 @end
-@implementation SHBrowser { NSMutableArray<NSString *> *_titles; NSMutableArray<NSMutableArray<NSURL *> *> *_rows; }
+@implementation SHBrowser {
+    NSMutableArray<NSString *> *_titles; NSMutableArray<NSMutableArray<NSURL *> *> *_rows;
+    NSString *_query;  // what is typed in the search bar, empty or nil when not searching
+    NSUInteger _search;  // counts searches, so a slow one does not overwrite a newer one
+}
 - (void)add:(NSURL *)folder titled:(NSString *)title {
     NSArray<NSURL *> *items = [NSFileManager.defaultManager contentsOfDirectoryAtURL:folder includingPropertiesForKeys:@[NSURLIsDirectoryKey]
         options:NSDirectoryEnumerationSkipsHiddenFiles error:NULL] ?: @[];
@@ -543,7 +547,55 @@ static BOOL Holds(NSURL *folder, BOOL (^accepts)(NSURL *), CFTimeInterval until)
     [_titles addObject:title];
     [_rows addObject:[items mutableCopy]];
 }
+// Search looks through the folders inside folders too, off the main thread: libraries run to thousands of files.
+- (void)updateSearchResultsForSearchController:(UISearchController *)controller {
+    NSString *query = [controller.searchBar.text stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
+    if ([query isEqualToString:_query ?: @""]) return;
+    _query = query;
+    NSUInteger this = ++_search;
+    if (!query.length) { [self reload]; return; }
+    NSMutableArray<NSURL *> *places = [NSMutableArray array];
+    if (self.folder) [places addObject:self.folder];
+    else {
+        if (OwnSounds()) [places addObject:OwnSounds()];
+        if (SharedSounds()) [places addObject:SharedSounds()];
+        [places addObjectsFromArray:AddedFolders(self.key)];
+    }
+    BOOL folders = self.folders;
+    __weak SHBrowser *weak = self;
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+        NSMutableArray<NSURL *> *found = [NSMutableArray array];
+        CFTimeInterval until = CACurrentMediaTime() + 5;
+        for (NSURL *place in places) {
+            NSDirectoryEnumerator *all = [NSFileManager.defaultManager enumeratorAtURL:place includingPropertiesForKeys:@[NSURLIsDirectoryKey]
+                options:NSDirectoryEnumerationSkipsHiddenFiles errorHandler:nil];
+            for (NSURL *url in all) {
+                if (found.count >= 2000 || CACurrentMediaTime() > until) break;
+                if (![url.lastPathComponent localizedStandardContainsString:query]) continue;
+                NSNumber *directory = nil;
+                [url getResourceValue:&directory forKey:NSURLIsDirectoryKey error:NULL];
+                if (!folders || directory.boolValue) [found addObject:url];
+            }
+        }
+        dispatch_async(dispatch_get_main_queue(), ^{ [weak show:found search:this]; });
+    });
+}
+// The plug-in's own filter is asked here, on the main thread, where it expects to be called.
+- (void)show:(NSArray<NSURL *> *)found search:(NSUInteger)search {
+    if (search != _search) return;
+    NSMutableArray<NSURL *> *wanted = [NSMutableArray array];
+    for (NSURL *url in found) {
+        if (![self isFolder:url] && self.accepts && !self.accepts(url)) continue;
+        [wanted addObject:url];
+        if (wanted.count == 200) break;
+    }
+    [wanted sortUsingComparator:^(NSURL *a, NSURL *b) { return [a.lastPathComponent localizedStandardCompare:b.lastPathComponent]; }];
+    _titles = [NSMutableArray arrayWithObject:wanted.count ? @"Found" : @"Nothing found"];
+    _rows = [NSMutableArray arrayWithObject:wanted];
+    [self.tableView reloadData];
+}
 - (void)reload {
+    if (_query.length) return;  // coming back to a search keeps its results
     _titles = [NSMutableArray array];
     _rows = [NSMutableArray array];
     if (self.folder) [self add:self.folder titled:@""];
@@ -562,6 +614,15 @@ static BOOL Holds(NSURL *folder, BOOL (^accepts)(NSURL *), CFTimeInterval until)
 - (void)viewDidLoad {
     [super viewDidLoad];
     self.title = self.folder.lastPathComponent ?: @"Sounds";
+    UISearchController *search = [[UISearchController alloc] initWithSearchResultsController:nil];
+    search.searchResultsUpdater = self;
+    search.obscuresBackgroundDuringPresentation = NO;
+    search.hidesNavigationBarDuringPresentation = NO;
+    search.searchBar.placeholder = self.folder ? @"Search this folder" : @"Search sounds";
+    self.navigationItem.searchController = search;
+    self.navigationItem.hidesSearchBarWhenScrolling = NO;
+    if (@available(iOS 16.0, *)) self.navigationItem.preferredSearchBarPlacement = UINavigationItemSearchBarPlacementStacked;
+    self.definesPresentationContext = YES;
     NSMutableArray *right = [NSMutableArray arrayWithObject:[[UIBarButtonItem alloc] initWithTitle:@"Other place…"
         style:UIBarButtonItemStylePlain target:self action:@selector(other)]];
     if (self.folders && self.folder)
@@ -582,13 +643,14 @@ static BOOL Holds(NSURL *folder, BOOL (^accepts)(NSURL *), CFTimeInterval until)
 - (NSInteger)tableView:(UITableView *)t numberOfRowsInSection:(NSInteger)s { return _rows[s].count; }
 - (NSString *)tableView:(UITableView *)t titleForHeaderInSection:(NSInteger)s { return _titles[s].length ? _titles[s] : nil; }
 - (NSString *)tableView:(UITableView *)t titleForFooterInSection:(NSInteger)s {
-    return _rows[s].count ? nil : @"Empty. Copy a sound library's whole folder into Sounds with the Files app.";
+    return _rows[s].count || _query.length ? nil : @"Empty. Copy a sound library's whole folder into Sounds with the Files app.";
 }
 - (UITableViewCell *)tableView:(UITableView *)t cellForRowAtIndexPath:(NSIndexPath *)at {
-    UITableViewCell *cell = [t dequeueReusableCellWithIdentifier:@"f"] ?: [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault reuseIdentifier:@"f"];
+    UITableViewCell *cell = [t dequeueReusableCellWithIdentifier:@"f"] ?: [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:@"f"];
     NSURL *url = _rows[at.section][at.row];
     BOOL folder = [self isFolder:url];
     cell.textLabel.text = url.lastPathComponent;
+    cell.detailTextLabel.text = _query.length ? url.URLByDeletingLastPathComponent.lastPathComponent : nil;  // which folder it is in
     cell.imageView.image = [UIImage systemImageNamed:folder ? @"folder" : @"doc"];
     // A library's cover picture, where it has one.
     for (NSString *name in folder ? @[@"cover.png", @"cover.jpg", @"artwork.png", @"artwork.jpg", @"folder.png", @"folder.jpg"] : @[]) {
@@ -618,7 +680,7 @@ static BOOL Holds(NSURL *folder, BOOL (^accepts)(NSURL *), CFTimeInterval until)
 // Hosts other than this app see only the shared place. Moving there is instant and takes no extra space.
 - (UISwipeActionsConfiguration *)tableView:(UITableView *)t trailingSwipeActionsConfigurationForRowAtIndexPath:(NSIndexPath *)at {
     NSURL *url = _rows[at.section][at.row], *shared = SharedSounds();
-    if (self.folder || !shared || !OwnSounds() || at.section != 0) return [UISwipeActionsConfiguration configurationWithActions:@[]];
+    if (self.folder || _query.length || !shared || !OwnSounds() || at.section != 0) return [UISwipeActionsConfiguration configurationWithActions:@[]];
     UIContextualAction *move = [UIContextualAction contextualActionWithStyle:UIContextualActionStyleNormal title:@"Share with other hosts"
         handler:^(UIContextualAction *a, UIView *v, void (^done)(BOOL)) {
             done([NSFileManager.defaultManager moveItemAtURL:url toURL:[shared URLByAppendingPathComponent:url.lastPathComponent] error:NULL]);
