@@ -4,11 +4,6 @@
 #import <libkern/OSCacheControl.h>
 #include <dlfcn.h>
 #include <stdint.h>
-#include <fcntl.h>
-#include <stdarg.h>
-#include <sys/mount.h>
-#include <sys/stat.h>
-#include <sys/time.h>
 
 SHIM_EXPORT void SHClearCache(void *start, void *end) __asm__("___clear_cache");
 void SHClearCache(void *start, void *end) { sys_icache_invalidate(start, (size_t)((char *)end - (char *)start)); }
@@ -131,43 +126,3 @@ void *SHOpen(const char *path, int mode) {
     }
     return dlopen(path, mode);
 }
-
-// Shrub unpacks into /Library/Caches, as it may on a Mac. An iPad refuses ("Could not make ..."), so its file
-// calls come here and those paths move into the app's own Library. Other paths pass through untouched.
-// (The simulator runs on a Mac, where the original path works, so it cannot show this fault.)
-static const char *SHPath(const char *path, char *moved) {
-    if (!path || (strncmp(path, "/Library/Caches", 15) && strncmp(path, "/Library/Application Support", 28))) return path;
-    snprintf(moved, PATH_MAX, "%s%s", NSHomeDirectory().fileSystemRepresentation, path);
-    return moved;
-}
-#define MOVED(path) char path##Moved[PATH_MAX]; path = SHPath(path, path##Moved)
-
-SHIM_EXPORT int SHMkdir(const char *path, mode_t mode) __asm__("_SHmkd");
-int SHMkdir(const char *path, mode_t mode) { MOVED(path); return mkdir(path, mode); }
-SHIM_EXPORT int SHAccess(const char *path, int mode) __asm__("_SHaces");
-int SHAccess(const char *path, int mode) { MOVED(path); return access(path, mode); }
-SHIM_EXPORT int SHChmod(const char *path, mode_t mode) __asm__("_SHchm");
-int SHChmod(const char *path, mode_t mode) { MOVED(path); return chmod(path, mode); }
-SHIM_EXPORT FILE *SHFopen(const char *path, const char *mode) __asm__("_SHfop");
-FILE *SHFopen(const char *path, const char *mode) { MOVED(path); return fopen(path, mode); }
-SHIM_EXPORT int SHOpenFile(const char *path, int flags, ...) __asm__("_SHop");
-int SHOpenFile(const char *path, int flags, ...) {
-    int mode = 0;
-    if (flags & O_CREAT) { va_list more; va_start(more, flags); mode = va_arg(more, int); va_end(more); }
-    MOVED(path);
-    return open(path, flags, mode);
-}
-SHIM_EXPORT int SHRemove(const char *path) __asm__("_SHremv");
-int SHRemove(const char *path) { MOVED(path); return remove(path); }
-SHIM_EXPORT int SHRename(const char *from, const char *to) __asm__("_SHrenm");
-int SHRename(const char *from, const char *to) { MOVED(from); MOVED(to); return rename(from, to); }
-SHIM_EXPORT int SHRmdir(const char *path) __asm__("_SHrmd");
-int SHRmdir(const char *path) { MOVED(path); return rmdir(path); }
-SHIM_EXPORT int SHStat(const char *path, struct stat *out) __asm__("_SHst");
-int SHStat(const char *path, struct stat *out) { MOVED(path); return stat(path, out); }
-SHIM_EXPORT int SHStatfs(const char *path, struct statfs *out) __asm__("_SHstfs");
-int SHStatfs(const char *path, struct statfs *out) { MOVED(path); return statfs(path, out); }
-SHIM_EXPORT int SHUnlink(const char *path) __asm__("_SHunlk");
-int SHUnlink(const char *path) { MOVED(path); return unlink(path); }
-SHIM_EXPORT int SHUtimes(const char *path, const struct timeval *times) __asm__("_SHutim");
-int SHUtimes(const char *path, const struct timeval *times) { MOVED(path); return utimes(path, times); }

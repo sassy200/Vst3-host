@@ -489,7 +489,7 @@ static NSArray<NSString *> *KnownKinds(NSString *owner) {
     return nil;
 }
 // Whether a folder holds a file the plug-in can open, looking a few hundred entries deep at most.
-static BOOL Holds(NSURL *folder, BOOL (^accepts)(NSURL *)) {
+static BOOL Holds(NSURL *folder, BOOL (^accepts)(NSURL *), CFTimeInterval until) {
     NSDirectoryEnumerator *all = [NSFileManager.defaultManager enumeratorAtURL:folder includingPropertiesForKeys:@[NSURLIsDirectoryKey]
         options:NSDirectoryEnumerationSkipsHiddenFiles errorHandler:nil];
     int seen = 0;
@@ -497,7 +497,7 @@ static BOOL Holds(NSURL *folder, BOOL (^accepts)(NSURL *)) {
         NSNumber *directory = nil;
         [url getResourceValue:&directory forKey:NSURLIsDirectoryKey error:NULL];
         if (!directory.boolValue && accepts(url)) return YES;
-        if (++seen >= 600) return YES;  // too big to be sure: show it
+        if (++seen >= 600 || CACurrentMediaTime() > until) return YES;  // too big to be sure: show it
     }
     return NO;
 }
@@ -518,8 +518,9 @@ static BOOL Holds(NSURL *folder, BOOL (^accepts)(NSURL *)) {
     // Only what this plug-in can use: its own kinds of file, and in the shared places only folders holding them.
     BOOL shared = !self.folder && ([folder isEqual:OwnSounds()] || [folder isEqual:SharedSounds()]);
     NSMutableArray<NSURL *> *wanted = [NSMutableArray array];
+    CFTimeInterval until = CACurrentMediaTime() + 0.25;  // for the whole list, however large the libraries are
     for (NSURL *url in items) {
-        if ([self isFolder:url]) { if (!shared || !self.accepts || Holds(url, self.accepts)) [wanted addObject:url]; }
+        if ([self isFolder:url]) { if (!shared || !self.accepts || Holds(url, self.accepts, until)) [wanted addObject:url]; }
         else if (!self.folders && (!self.accepts || self.accepts(url))) [wanted addObject:url];
     }
     items = wanted;
@@ -982,3 +983,23 @@ SHIM int SetSystemUIMode(void) { return 0; }
     return item != nil;
 }
 @end
+
+// Mac JUCE passes every name from the disk, and the home folder, through this old converter (to precomposed
+// Unicode). iOS does not have it, and the generated stand-in "succeeded" with no text: plug-ins got an empty home
+// folder and nameless files, so presets and banks did not show and some of them crashed or hung.
+SHIM uint32_t CreateTextEncoding(uint32_t base, uint32_t variant, uint32_t format) { return base; }
+SHIM int32_t CreateUnicodeToTextInfo(const void *mapping, void **info) { if (info) *info = (void *)1; return 0; }
+SHIM int32_t DisposeUnicodeToTextInfo(void **info) { if (info) *info = NULL; return 0; }
+// Lengths are in bytes, both ways. The signature stays on one line: tools/plugins.py reads it from here.
+SHIM int32_t ConvertFromUnicodeToText(void *info, unsigned long bytes, const uint16_t *text, uint32_t flags, unsigned long offsets, const void *offsetsIn, void *offsetsOut, void *offsetsMade, unsigned long room, unsigned long *read, unsigned long *written, void *out) {
+    @autoreleasepool {
+        NSUInteger length = bytes / 2;
+        while (length && !text[length - 1]) length--;
+        NSString *composed = [NSString stringWithCharacters:text length:length].precomposedStringWithCanonicalMapping;
+        NSUInteger kept = MIN(composed.length, room / 2);
+        [composed getCharacters:(unichar *)out range:NSMakeRange(0, kept)];
+        if (read) *read = bytes;
+        if (written) *written = kept * 2;
+    }
+    return 0;
+}

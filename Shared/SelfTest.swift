@@ -188,6 +188,7 @@ enum SelfTest {
                 if name.contains("Comp") { spot = CGPoint(x: 40.0 / 900, y: 68.0 / 597) }
                 if name.contains("Sat") { spot = CGPoint(x: 325.0 / 900, y: 433.0 / 597) }
                 if name.contains("Split") { spot = CGPoint(x: 390.0 / 900, y: 72.0 / 597) }
+                if name.contains("VOCALETTE") { spot = CGPoint(x: 248.0 / 900, y: 25.0 / 643) }
                 first(editor)?.perform(NSSelectorFromString("shimClick:"), with: NSValue(cgPoint: spot))
                 await pause(0.5)
                 note("click1", views(root, 0))
