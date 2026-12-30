@@ -185,7 +185,7 @@ enum SelfTest {
                     var top = window.rootViewController
                     while let next = top?.presentedViewController { top = next }
                     let list = (top as? UINavigationController)?.topViewController
-                    note("picker", "showing \(top.map { "\(type(of: $0))" } ?? "nothing"), list \(list.map { "\(type(of: $0))" } ?? "none")")
+                    note("picker", "showing \(top.map { String(describing: Swift.type(of: $0 as AnyObject)) } ?? "nothing"), list \(list.map { String(describing: Swift.type(of: $0 as AnyObject)) } ?? "none")")
                     var shots: [UIImage] = []
                     func shoot() {
                         guard let view = top?.view else { return }
