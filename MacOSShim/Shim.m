@@ -443,11 +443,38 @@ static NSURL *OwnSounds(void) {
     return [documents URLByAppendingPathComponent:@"Sounds" isDirectory:YES];
 }
 
+// Folders the person has added to the list. A DAW's copy cannot see the app's own Sounds folder, but after being
+// shown it once it can keep a bookmark to it, and everything in it appears from then on.
+static NSArray<NSURL *> *AddedFolders(void) {
+    NSMutableArray<NSURL *> *folders = [NSMutableArray array];
+    for (NSData *data in [NSUserDefaults.standardUserDefaults arrayForKey:@"SHFolders"]) {
+        BOOL stale = NO;
+        NSURL *url = [NSURL URLByResolvingBookmarkData:data options:0 relativeToURL:nil bookmarkDataIsStale:&stale error:NULL];
+        if (!url) continue;
+        [url startAccessingSecurityScopedResource];  // left open: the plug-in reads from it whenever it likes
+        [folders addObject:url];
+    }
+    return folders;
+}
+static void AddFolder(NSURL *url) {
+    [url startAccessingSecurityScopedResource];
+    NSData *data = [url bookmarkDataWithOptions:0 includingResourceValuesForKeys:nil relativeToURL:nil error:NULL];
+    if (!data) return;
+    NSMutableArray *kept = [NSMutableArray arrayWithObject:data];
+    for (NSData *old in [NSUserDefaults.standardUserDefaults arrayForKey:@"SHFolders"]) {
+        BOOL stale = NO;
+        NSURL *other = [NSURL URLByResolvingBookmarkData:old options:0 relativeToURL:nil bookmarkDataIsStale:&stale error:NULL];
+        if (other && ![other.path isEqualToString:url.path]) [kept addObject:old];
+    }
+    [NSUserDefaults.standardUserDefaults setObject:kept forKey:@"SHFolders"];
+}
+
 @interface SHBrowser : UITableViewController
 @property (copy) NSURL *folder;  // nil for the list of the places above
 @property BOOL folders;          // the plug-in wants a folder, not a file
 @property (copy) void (^chosen)(NSURL *);  // nil for Cancel
 @property (copy) void (^elsewhere)(void);
+@property (copy) void (^add)(void);
 @end
 @implementation SHBrowser { NSMutableArray<NSString *> *_titles; NSMutableArray<NSMutableArray<NSURL *> *> *_rows; }
 - (void)add:(NSURL *)folder titled:(NSString *)title {
@@ -464,6 +491,12 @@ static NSURL *OwnSounds(void) {
     else {
         if (OwnSounds()) [self add:OwnSounds() titled:@"Files app: On My iPad › this app › Sounds"];
         if (SharedSounds()) [self add:SharedSounds() titled:@"Shared with other hosts (AUM and others)"];
+        for (NSURL *added in AddedFolders())
+            [self add:added titled:[NSString stringWithFormat:@"Added folder: %@", added.lastPathComponent]];
+        if (!_rows.count) {
+            [_titles addObject:@"Tap “Add folder” and choose your sounds folder once. It will be listed here from then on."];
+            [_rows addObject:[NSMutableArray array]];
+        }
     }
     [self.tableView reloadData];
 }
@@ -474,6 +507,8 @@ static NSURL *OwnSounds(void) {
         style:UIBarButtonItemStylePlain target:self action:@selector(other)]];
     if (self.folders && self.folder)
         [right addObject:[[UIBarButtonItem alloc] initWithTitle:@"Use this folder" style:UIBarButtonItemStyleDone target:self action:@selector(use)]];
+    if (!self.folder)
+        [right addObject:[[UIBarButtonItem alloc] initWithTitle:@"Add folder" style:UIBarButtonItemStylePlain target:self action:@selector(addOne)]];
     self.navigationItem.rightBarButtonItems = right;
     if (!self.folder)
         self.navigationItem.leftBarButtonItem = [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemCancel target:self action:@selector(cancel)];
@@ -482,6 +517,7 @@ static NSURL *OwnSounds(void) {
 - (void)cancel { self.chosen(nil); }
 - (void)use { self.chosen(self.folder); }
 - (void)other { self.elsewhere(); }
+- (void)addOne { self.add(); }
 - (BOOL)isFolder:(NSURL *)url { NSNumber *is = nil; [url getResourceValue:&is forKey:NSURLIsDirectoryKey error:NULL]; return is.boolValue; }
 - (NSInteger)numberOfSectionsInTableView:(UITableView *)t { return _rows.count; }
 - (NSInteger)tableView:(UITableView *)t numberOfRowsInSection:(NSInteger)s { return _rows[s].count; }
@@ -548,7 +584,7 @@ SHIM @interface NSOpenPanel : NSSavePanel <UIDocumentPickerDelegate> @end
     NSArray<NSURL *> *_urls;
     void (^_done)(NSInteger);
     id _keep;  // the plug-in may let go of the panel while the picker is still up
-    BOOL _askingFolder;
+    BOOL _askingFolder, _addingFolder;
 }
 + (instancetype)openPanel { return [self new]; }
 - (instancetype)init { if ((self = [super init])) _files = YES; return self; }
@@ -571,6 +607,12 @@ SHIM @interface NSOpenPanel : NSSavePanel <UIDocumentPickerDelegate> @end
     _askingFolder = NO;
     _done = [done copy];
     _keep = self;
+    _addingFolder = NO;
+    [self showList];
+}
+- (void)showList {
+    UIViewController *top = [self top];
+    if (!top) { [self finish:0]; return; }
     SHBrowser *list = [[SHBrowser alloc] initWithStyle:UITableViewStyleInsetGrouped];
     list.folders = _folders && !_files;
     UINavigationController *nav = [[UINavigationController alloc] initWithRootViewController:list];
@@ -585,7 +627,21 @@ SHIM @interface NSOpenPanel : NSSavePanel <UIDocumentPickerDelegate> @end
         }];
     };
     list.elsewhere = ^{ [shown dismissViewControllerAnimated:YES completion:^{ [self systemPicker]; }]; };
+    list.add = ^{
+        [shown dismissViewControllerAnimated:YES completion:^{
+            UIDocumentPickerViewController *picker = [[UIDocumentPickerViewController alloc] initForOpeningContentTypes:@[UTTypeFolder]];
+            picker.delegate = self;
+            picker.overrideUserInterfaceStyle = UIUserInterfaceStyleLight;
+            self->_addingFolder = YES;
+            [[self top] presentViewController:picker animated:YES completion:nil];
+        }];
+    };
     [top presentViewController:nav animated:YES completion:nil];
+}
+// Back to the list, once the folder picker has gone.
+- (void)backToList {
+    _addingFolder = NO;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC), dispatch_get_main_queue(), ^{ [self showList]; });
 }
 // iOS's own picker, for files kept anywhere else.
 - (void)systemPicker {
@@ -614,6 +670,7 @@ SHIM @interface NSOpenPanel : NSSavePanel <UIDocumentPickerDelegate> @end
     _keep = nil;
 }
 - (void)documentPicker:(UIDocumentPickerViewController *)picker didPickDocumentsAtURLs:(NSArray<NSURL *> *)urls {
+    if (_addingFolder) { if (urls.firstObject) AddFolder(urls.firstObject); [self backToList]; return; }
     // Left open on purpose: the plug-in keeps the path and reads from it whenever it likes.
     for (NSURL *u in urls) { [u startAccessingSecurityScopedResource]; Remember(u); }
     if (_askingFolder) { _askingFolder = NO; [self finish:1]; return; }  // the file is already in _urls
@@ -646,7 +703,11 @@ SHIM @interface NSOpenPanel : NSSavePanel <UIDocumentPickerDelegate> @end
     }]];
     [top presentViewController:why animated:YES completion:nil];
 }
-- (void)documentPickerWasCancelled:(UIDocumentPickerViewController *)picker { _askingFolder = NO; [self finish:0]; }
+- (void)documentPickerWasCancelled:(UIDocumentPickerViewController *)picker {
+    if (_addingFolder) { [self backToList]; return; }
+    _askingFolder = NO;
+    [self finish:0];
+}
 @end
 SHIM @interface NSApplication : SHStub @end
 @implementation NSApplication
