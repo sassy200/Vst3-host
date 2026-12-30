@@ -17,6 +17,7 @@ final class ViewPill: NSObject, UIGestureRecognizerDelegate, UIPopoverPresentati
     private let pill = UIVisualEffectView(effect: UIBlurEffect(style: .systemUltraThinMaterialDark))
     private let toggle = UIButton(type: .system)
     private let info = UIButton(type: .system)
+    private let speed = UIButton(type: .system)
     private var position: [NSLayoutConstraint] = []
     private var fade: DispatchWorkItem?
     private var watching = Set<AnyCancellable>()
@@ -40,13 +41,17 @@ final class ViewPill: NSObject, UIGestureRecognizerDelegate, UIPopoverPresentati
         info.addAction(UIAction { [weak self] _ in self?.model.showInfo() }, for: .touchUpInside)
         info.accessibilityLabel = "Info"
         setIcon(info, "info.circle")
-        for b in [toggle, info] {
+        speed.showsMenuAsPrimaryAction = true
+        speed.overrideUserInterfaceStyle = .light  // a white menu, like the rest of the host's
+        speed.accessibilityLabel = "Speed"
+        showSpeed()
+        for b in [toggle, speed, info] {
             b.tintColor = UIColor(Theme.accent)
             b.widthAnchor.constraint(equalToConstant: 34).isActive = true
             b.addAction(UIAction { [weak self] _ in self?.wake(stay: true) }, for: .touchDown)
             b.addAction(UIAction { [weak self] _ in self?.wake() }, for: [.touchUpInside, .touchUpOutside, .touchCancel])
         }
-        let stack = UIStackView(arrangedSubviews: [toggle, load, rate, frames, info])
+        let stack = UIStackView(arrangedSubviews: [toggle, speed, load, rate, frames, info])
         stack.alignment = .center
         stack.spacing = 3
         stack.translatesAutoresizingMaskIntoConstraints = false
@@ -56,6 +61,7 @@ final class ViewPill: NSObject, UIGestureRecognizerDelegate, UIPopoverPresentati
             pill.heightAnchor.constraint(equalToConstant: 28),
             toggle.heightAnchor.constraint(equalToConstant: 28),
             info.heightAnchor.constraint(equalToConstant: 28),
+            speed.heightAnchor.constraint(equalToConstant: 28),
             stack.topAnchor.constraint(equalTo: pill.contentView.topAnchor),
             stack.bottomAnchor.constraint(equalTo: pill.contentView.bottomAnchor),
             stack.leadingAnchor.constraint(equalTo: pill.contentView.leadingAnchor),
@@ -111,6 +117,24 @@ final class ViewPill: NSObject, UIGestureRecognizerDelegate, UIPopoverPresentati
         load.accessibilityLabel = "CPU load \(r.load)"
         rate.accessibilityLabel = "Sample rate \(r.rate)"
         frames.accessibilityLabel = "Buffer size \(r.frames) samples"
+    }
+
+    /// How hard the host draws plug-in windows. The shim reads this setting; the sound is not affected.
+    private func showSpeed() {
+        let chosen = UserDefaults.standard.integer(forKey: "SHMode")
+        let modes: [(value: Int, name: String, note: String, icon: String)] = [
+            (1, "Performance", "Smoothest, uses more battery", "bolt.fill"),
+            (0, "Normal", "The usual balance", "gauge.medium"),
+            (2, "Battery saver", "Slower meters, saves power", "leaf.fill")]
+        setIcon(speed, modes.first { $0.value == chosen }?.icon ?? "gauge.medium")
+        speed.menu = UIMenu(title: "Screen speed", children: modes.map { mode in
+            UIAction(title: mode.name, subtitle: mode.note, image: UIImage(systemName: mode.icon),
+                     state: mode.value == chosen ? .on : .off) { [weak self] _ in
+                UserDefaults.standard.set(mode.value, forKey: "SHMode")
+                self?.showSpeed()
+                self?.wake()
+            }
+        })
     }
 
     private func presentInfo() {

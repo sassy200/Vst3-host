@@ -234,16 +234,16 @@ enum SelfTest {
                 return Double(u.ru_utime.tv_sec + u.ru_stime.tv_sec) + Double(u.ru_utime.tv_usec + u.ru_stime.tv_usec) / 1e6
             }
             await pause(8)
-            setenv("SH_FULL_REDRAW", "1", 1)
-            await pause(1)
-            var from = used()
-            await pause(5)
-            let before = used() - from
-            unsetenv("SH_FULL_REDRAW")
-            await pause(1)
-            from = used()
-            await pause(5)
-            note("cpu", String(format: "full repaints %.2fs, asked-for repaints %.2fs, over 5s", before, used() - from))
+            var costs = ""
+            for (mode, label) in [(1, "performance"), (0, "normal"), (2, "saver")] {
+                UserDefaults.standard.set(mode, forKey: "SHMode")
+                await pause(2)
+                let from = used()
+                await pause(5)
+                costs += String(format: "%@ %.2fs, ", label, used() - from)
+            }
+            UserDefaults.standard.removeObject(forKey: "SHMode")
+            note("cpu", costs + "over 5s")
             unit.closeEditor()
         }
         note("diagnostics", unit.diagnostics)

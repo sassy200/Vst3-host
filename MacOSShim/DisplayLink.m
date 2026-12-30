@@ -15,6 +15,7 @@ typedef int32_t (*LinkCallback)(void *link, const CVTimeStamp *now, const CVTime
     dispatch_queue_t queue;
     dispatch_source_t timer;
     int64_t frame;
+    int fps;
 }
 @end
 @implementation SHDisplayLink @end
@@ -22,10 +23,15 @@ typedef int32_t (*LinkCallback)(void *link, const CVTimeStamp *now, const CVTime
 static char QueueKey;
 #define LINK(p) ((__bridge SHDisplayLink *)(p))
 
+static void Pace(SHDisplayLink *link) {
+    link->fps = SHFramesPerSecond();
+    dispatch_source_set_timer(link->timer, DISPATCH_TIME_NOW, NSEC_PER_SEC / link->fps, NSEC_PER_MSEC);
+}
 static void Tick(SHDisplayLink *link) {
+    if (link->timer && link->fps != SHFramesPerSecond()) Pace(link);
     if (!link->callback) return;
     CVTimeStamp t = {0};
-    t.videoTimeScale = 30000;
+    t.videoTimeScale = 1000 * link->fps;
     t.videoRefreshPeriod = 1000;
     t.videoTime = ++link->frame * 1000;
     t.hostTime = mach_absolute_time();
@@ -55,7 +61,7 @@ SHIM_EXPORT int32_t CVDisplayLinkStart(void *p) {
     SHDisplayLink *link = LINK(p);
     if (link->timer) return 0;
     link->timer = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0, link->queue);
-    dispatch_source_set_timer(link->timer, DISPATCH_TIME_NOW, NSEC_PER_SEC / 30, NSEC_PER_MSEC);
+    Pace(link);
     __weak SHDisplayLink *weak = link;
     dispatch_source_set_event_handler(link->timer, ^{ SHDisplayLink *l = weak; if (l) Tick(l); });
     dispatch_resume(link->timer);
@@ -80,10 +86,10 @@ SHIM_EXPORT void CVDisplayLinkRelease(void *p) {
 SHIM_EXPORT CVTime CVDisplayLinkGetNominalOutputVideoRefreshPeriod(void *p) {
     CVTime t = {0};
     t.timeValue = 1000;
-    t.timeScale = 30000;
+    t.timeScale = 1000 * SHFramesPerSecond();
     return t;
 }
-SHIM_EXPORT double CVDisplayLinkGetActualOutputVideoRefreshPeriod(void *p) { return 1.0 / 30; }
+SHIM_EXPORT double CVDisplayLinkGetActualOutputVideoRefreshPeriod(void *p) { return 1.0 / SHFramesPerSecond(); }
 
 // ---- Which screen: plug-ins match the refresh signal to a window by this number.
 static NSDictionary *Description(id me, SEL cmd) { return @{@"NSScreenNumber": @1}; }
