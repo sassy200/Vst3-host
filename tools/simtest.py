@@ -254,7 +254,7 @@ def main():
         try:
             status, detail = test(udid, name, stubs)
             print("::group::probe log", title, flush=True)
-            print((OUT / f"{name}.log").read_text()[-12000:])
+            print("\n".join(l[:300] for l in (OUT / f"{name}.log").read_text().splitlines() if "SHLOG" in l or l.startswith("    ")) [-30000:])
             print("::endgroup::", flush=True)
         except (subprocess.SubprocessError, OSError) as e:
             status, detail = "NOT TESTED", str(e)[:1500]

@@ -7,7 +7,12 @@
 #define SHIM SHIM_EXPORT
 
 static NSMethodSignature *AnySig(void) { return [NSMethodSignature signatureWithObjCTypes:"@@:"]; }
-static void Swallow(NSInvocation *i) { void *zero = NULL; [i setReturnValue:&zero]; }
+static int shlog;  // counts down the lines still wanted after a click
+#define SHLOG(...) do { if (shlog > 0) { shlog--; fprintf(stderr, "SHLOG %s\n", [NSString stringWithFormat:__VA_ARGS__].UTF8String); } } while (0)
+static void Swallow(NSInvocation *i) {
+    SHLOG(@"unanswered %@ %@", NSStringFromClass([i.target class]), NSStringFromSelector(i.selector));
+    void *zero = NULL; [i setReturnValue:&zero];
+}
 
 @implementation SHStub
 + (NSMethodSignature *)methodSignatureForSelector:(SEL)s { return [super methodSignatureForSelector:s] ?: AnySig(); }
@@ -242,7 +247,9 @@ FORWARDING
     CGPoint w = [self convertPoint:CGPointMake(f.x * self.bounds.size.width, f.y * self.bounds.size.height) toView:nil];
     [self pointerAt:w inside:YES];
     NSView *under = [self viewUnder:w];
+    shlog = 400;
     buttons = 1;
+    SHLOG(@"mouseDown to %@ at %@ of %@", [under class], NSStringFromCGPoint(w), NSStringFromCGRect(self.bounds));
     NSEvent *down = [self eventAt:w type:1];
     down.clickCount = 1;
     [under mouseDown:down];
@@ -391,10 +398,11 @@ SHIM @interface NSWindow : SHStub @end
 @implementation NSWindow { UIView *_content; CGRect _frame; }
 - (instancetype)initWithContentRect:(CGRect)r styleMask:(NSUInteger)m backing:(NSUInteger)b defer:(BOOL)d {
     if ((self = [super init])) _frame = r;
+    SHLOG(@"window made %@ %@", [self class], NSStringFromCGRect(r));
     return self;
 }
 - (UIView *)contentView { return _content; }
-- (void)setContentView:(UIView *)v { [_content removeFromSuperview]; _content = v; }
+- (void)setContentView:(UIView *)v { SHLOG(@"contentView %@ %@", [v class], NSStringFromCGRect(v.frame)); [_content removeFromSuperview]; _content = v; }
 - (CGRect)frame { return _frame; }
 - (CGRect)frameRectForContentRect:(CGRect)r { return r; }
 - (CGRect)contentRectForFrameRect:(CGRect)r { return r; }
@@ -407,6 +415,7 @@ SHIM @interface NSWindow : SHStub @end
 }
 - (void)show {
     UIView *root = editorRoot;
+    SHLOG(@"show %@ content %@ frame %@ root %@", [self class], [_content class], NSStringFromCGRect(_frame), [root class]);
     if (!root || !_content) return;
     [root addSubview:_content];
     [self place];
@@ -414,8 +423,8 @@ SHIM @interface NSWindow : SHStub @end
 - (void)orderFront:(id)sender { [self show]; }
 - (void)makeKeyAndOrderFront:(id)sender { [self show]; }
 - (void)orderFrontRegardless { [self show]; }
-- (void)orderOut:(id)sender { [_content removeFromSuperview]; }
-- (void)close { [_content removeFromSuperview]; }
+- (void)orderOut:(id)sender { SHLOG(@"orderOut %@ %@", [self class], [NSThread.callStackSymbols subarrayWithRange:NSMakeRange(1, MIN(8, NSThread.callStackSymbols.count - 1))]); [_content removeFromSuperview]; }
+- (void)close { SHLOG(@"close %@", [self class]); [_content removeFromSuperview]; }
 - (BOOL)isVisible { return _content.superview != nil; }
 @end
 // JUCE opens temporary windows such as menus as panels.
