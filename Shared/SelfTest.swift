@@ -214,7 +214,6 @@ enum SelfTest {
             let moved = NSHomeDirectory() + "/Library/Caches/VST_Shrub/SHRUB-engine"
             note("moved", "\((try? FileManager.default.contentsOfDirectory(atPath: moved)) ?? [])")
         }
-<<<<<<< ours
         // Where did the plug-in write? Under the app's own home, or the system /Library an iPad refuses?
         for (label, base) in [("home", NSHomeDirectory() + "/Library"), ("system", "/Library")] {
             for sub in ["/Application Support", "/Caches", "/Preferences", ""] {
@@ -225,7 +224,6 @@ enum SelfTest {
             }
         }
         note("tilde", ("~/Library" as NSString).expandingTildeInPath + " HOME=" + String(cString: getenv("HOME") ?? strdup("unset")))
-=======
         if let editor = unit.openEditor() {
             // What an open, idle window costs: processor time used over five seconds, the old way and the new.
             root.addSubview(editor)
@@ -247,7 +245,6 @@ enum SelfTest {
             note("cpu", String(format: "full repaints %.2fs, asked-for repaints %.2fs, over 5s", before, used() - from))
             unit.closeEditor()
         }
->>>>>>> theirs
         note("diagnostics", unit.diagnostics)
         note("result", "FINISHED")
         exit(0)
