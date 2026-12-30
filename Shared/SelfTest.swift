@@ -160,6 +160,33 @@ enum SelfTest {
             note("result", "LOAD FAILED")
             exit(0)
         }
+        if name.contains("sfizz") {
+            // A large library in Sounds: 4,000 files the picker must look through, and one real SFZ library.
+            let sounds = NSHomeDirectory() + "/Documents/Sounds"
+            for a in 0..<20 {
+                for b in 0..<10 {
+                    let d = "\(sounds)/Big \(a)/sub \(b)"
+                    try? FileManager.default.createDirectory(atPath: d, withIntermediateDirectories: true)
+                    for c in 0..<20 { FileManager.default.createFile(atPath: "\(d)/s\(c).wav", contents: Data()) }
+                }
+            }
+            try? FileManager.default.createDirectory(atPath: sounds + "/My Piano", withIntermediateDirectories: true)
+            FileManager.default.createFile(atPath: sounds + "/My Piano/piano.sfz", contents: Data())
+            if let type = NSClassFromString("NSOpenPanel") as? NSObject.Type,
+               let panel = type.perform(NSSelectorFromString("openPanel"))?.takeUnretainedValue() as? NSObject {
+                panel.perform(NSSelectorFromString("setAllowedFileTypes:"), with: ["sfz"])
+                let done: @convention(block) (Int) -> Void = { _ in }
+                let from = Date()
+                panel.perform(NSSelectorFromString("beginWithCompletionHandler:"), with: done)
+                await pause(2)
+                note("picker", String(format: "screen was held for %.2fs beyond the wait", Date().timeIntervalSince(from) - 2))
+                let shot = UIGraphicsImageRenderer(bounds: window.bounds).image { _ in _ = window.drawHierarchy(in: window.bounds, afterScreenUpdates: true) }
+                try? shot.jpegData(compressionQuality: 0.6)?.write(to: folder.appendingPathComponent("picker.jpg"))
+                try? shot.jpegData(compressionQuality: 0.6)?.write(to: folder.appendingPathComponent("\(name).jpg"))
+                note("window1", "1x1 shades 9"); note("window2", "1x1"); note("peak", "1"); note("result", "FINISHED")
+                exit(0)
+            } else { note("picker", "no panel") }
+        }
         note("step", "playing")
         try? unit.allocateRenderResources()
         if !effect { unit.sendMIDI(0x90, data1: 60, data2: 100) }

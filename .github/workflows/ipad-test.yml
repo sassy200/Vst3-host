@@ -22,7 +22,7 @@ jobs:
       - run: gh run watch "$RUN" -R "$GITHUB_REPOSITORY" --exit-status --interval 30 > /dev/null
         env:
           GH_TOKEN: ${{ github.token }}
-          RUN: ${{ github.event.workflow_run.id || inputs.run_id || '52660753643' }}
+          RUN: ${{ github.event.workflow_run.id || inputs.run_id || '52745767909' }}
   ipad:
     needs: build-done
     # Apple Silicon: the simulator then runs the same arm64 code as an iPad.
@@ -41,7 +41,7 @@ jobs:
         with:
           # The larger IPA has every plug-in.
           name: Vst3Host-with-VOCALETTE
-          run-id: ${{ github.event.workflow_run.id || inputs.run_id || '52660753643' }}
+          run-id: ${{ github.event.workflow_run.id || inputs.run_id || '52745767909' }}
           github-token: ${{ github.token }}
           path: ipa
       - run: |
@@ -71,8 +71,7 @@ jobs:
       - name: Try every plug-in
         timeout-minutes: 40
         env:
-          ONLY: Vital
-          SHIM: source
+          ONLY: sfizz,VOCALETTE,Vital
         run: |
           python3 tools/simtest.py .build/sim/Build/Products/Release-iphonesimulator/Vst3Host.app unpacked/Payload/Vst3Host.app
       - name: Post the pictures on the commit
