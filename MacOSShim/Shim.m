@@ -1,18 +1,14 @@
 #import "ShimBase.h"
 #import <objc/runtime.h>
 #import <objc/message.h>
+#include <dlfcn.h>
 #import <QuartzCore/QuartzCore.h>
 #import <WebKit/WebKit.h>
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 #define SHIM SHIM_EXPORT
 
 static NSMethodSignature *AnySig(void) { return [NSMethodSignature signatureWithObjCTypes:"@@:"]; }
-static int shlog;  // counts down the lines still wanted after a click
-#define SHLOG(...) do { if (shlog > 0) { shlog--; fprintf(stderr, "SHLOG %s\n", [NSString stringWithFormat:__VA_ARGS__].UTF8String); } } while (0)
-static void Swallow(NSInvocation *i) {
-    SHLOG(@"unanswered %@ %@", NSStringFromClass([i.target class]), NSStringFromSelector(i.selector));
-    void *zero = NULL; [i setReturnValue:&zero];
-}
+static void Swallow(NSInvocation *i) { void *zero = NULL; [i setReturnValue:&zero]; }
 
 @implementation SHStub
 + (NSMethodSignature *)methodSignatureForSelector:(SEL)s { return [super methodSignatureForSelector:s] ?: AnySig(); }
@@ -57,7 +53,7 @@ SHIM @interface NSEvent : SHStub
 
 // The plug-in's own view class is created at run time as a subclass of this one.
 SHIM @interface NSView : UIView @end
-@implementation NSView { NSTimer *_redraw; CFTimeInterval _nextRedraw; BOOL _rightButton, _pointerWatched; __weak NSView *_hovered; }
+@implementation NSView { NSTimer *_redraw; CFTimeInterval _nextRedraw; BOOL _rightButton, _pointerWatched; __weak NSView *_hovered; NSInteger _asks; CFTimeInterval _lastFull; BOOL _timing; }
 FORWARDING
 // Which parts to redraw. VSTGUI (OTT) asks, and reads whatever is left in its variables if unanswered.
 - (void)getRectsBeingDrawn:(const CGRect **)rects count:(NSInteger *)count {
@@ -104,8 +100,15 @@ FORWARDING
     _redraw.tolerance = 0.005;
 }
 - (void)timedRedraw {
-    if (CACurrentMediaTime() < _nextRedraw || self.isHiddenOrHasHiddenAncestor) return;
+    CFTimeInterval now = CACurrentMediaTime();
+    if (now < _nextRedraw || self.isHiddenOrHasHiddenAncestor) return;
+    // A window that keeps asking for the parts it changes is left to do so, with a whole repaint twice a second
+    // in case it misses something. Repainting all of it 30 times a second as well cost CPU for nothing.
+    if (_asks > 20 && now - _lastFull < 0.5 && !getenv("SH_FULL_REDRAW")) return;  // the variable is for measuring
+    _lastFull = now;
+    _timing = YES;
     [self setNeedsDisplay];
+    _timing = NO;
 }
 // AppKit measures from the bottom unless a view says it is flipped; UIKit always measures from the top.
 - (BOOL)isFlipped { return NO; }
@@ -137,9 +140,10 @@ FORWARDING
     if (!view && ![self isFlipped]) p.y = CGRectGetMinY(self.bounds) + CGRectGetMaxY(self.bounds) - p.y;
     return [super convertPoint:p toView:view];
 }
-- (void)setNeedsDisplay:(BOOL)flag { if (flag) [self setNeedsDisplay]; }
+- (void)setNeedsDisplay:(BOOL)flag { if (flag) { _asks++; [self setNeedsDisplay]; } }
 // A view that measures from the bottom asks for a repaint in those terms. Unturned, the wrong strip is redrawn.
 - (void)setNeedsDisplayInRect:(CGRect)r {
+    if (!_timing) _asks++;
     if (![self isFlipped]) r.origin.y = CGRectGetMinY(self.bounds) + CGRectGetMaxY(self.bounds) - CGRectGetMaxY(r);
     [super setNeedsDisplayInRect:r];
 }
@@ -242,25 +246,6 @@ FORWARDING
     if (d.x || d.y) [self wheelAt:[g locationInView:nil] by:d];
 }
 // For the simulator test, which has no mouse: everything one can do, in the middle of the window.
-- (void)shimClick:(NSValue *)fraction {
-    CGPoint f = fraction.CGPointValue;
-    CGPoint w = [self convertPoint:CGPointMake(f.x * self.bounds.size.width, f.y * self.bounds.size.height) toView:nil];
-    [self pointerAt:w inside:YES];
-    NSView *under = [self viewUnder:w];
-    shlog = 400;
-    buttons = 1;
-    SHLOG(@"mouseDown to %@ at %@ of %@", [under class], NSStringFromCGPoint(w), NSStringFromCGRect(self.bounds));
-    NSEvent *down = [self eventAt:w type:1];
-    down.clickCount = 1;
-    [under mouseDown:down];
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC / 8), dispatch_get_main_queue(), ^{
-        buttons = 0;
-        NSEvent *up = [self eventAt:w type:2];
-        up.clickCount = 1;
-        [under mouseUp:up];
-        [under mouseMoved:[self eventAt:w type:5]];
-    });
-}
 - (void)shimTryMouse {
     CGPoint w = [self convertPoint:CGPointMake(CGRectGetMidX(self.bounds), CGRectGetMidY(self.bounds)) toView:nil];
     [self pointerAt:w inside:YES];
@@ -398,11 +383,10 @@ SHIM @interface NSWindow : SHStub @end
 @implementation NSWindow { UIView *_content; CGRect _frame; }
 - (instancetype)initWithContentRect:(CGRect)r styleMask:(NSUInteger)m backing:(NSUInteger)b defer:(BOOL)d {
     if ((self = [super init])) _frame = r;
-    SHLOG(@"window made %@ %@", [self class], NSStringFromCGRect(r));
     return self;
 }
 - (UIView *)contentView { return _content; }
-- (void)setContentView:(UIView *)v { SHLOG(@"contentView %@ %@", [v class], NSStringFromCGRect(v.frame)); [_content removeFromSuperview]; _content = v; }
+- (void)setContentView:(UIView *)v { [_content removeFromSuperview]; _content = v; }
 - (CGRect)frame { return _frame; }
 - (CGRect)frameRectForContentRect:(CGRect)r { return r; }
 - (CGRect)contentRectForFrameRect:(CGRect)r { return r; }
@@ -415,7 +399,6 @@ SHIM @interface NSWindow : SHStub @end
 }
 - (void)show {
     UIView *root = editorRoot;
-    SHLOG(@"show %@ content %@ frame %@ root %@", [self class], [_content class], NSStringFromCGRect(_frame), [root class]);
     if (!root || !_content) return;
     [root addSubview:_content];
     [self place];
@@ -423,8 +406,8 @@ SHIM @interface NSWindow : SHStub @end
 - (void)orderFront:(id)sender { [self show]; }
 - (void)makeKeyAndOrderFront:(id)sender { [self show]; }
 - (void)orderFrontRegardless { [self show]; }
-- (void)orderOut:(id)sender { SHLOG(@"orderOut %@ %@", [self class], [NSThread.callStackSymbols subarrayWithRange:NSMakeRange(1, MIN(8, NSThread.callStackSymbols.count - 1))]); [_content removeFromSuperview]; }
-- (void)close { SHLOG(@"close %@", [self class]); [_content removeFromSuperview]; }
+- (void)orderOut:(id)sender { [_content removeFromSuperview]; }
+- (void)close { [_content removeFromSuperview]; }
 - (BOOL)isVisible { return _content.superview != nil; }
 @end
 // JUCE opens temporary windows such as menus as panels.
@@ -471,9 +454,9 @@ static NSURL *OwnSounds(void) {
 
 // Folders the person has added to the list. A DAW's copy cannot see the app's own Sounds folder, but after being
 // shown it once it can keep a bookmark to it, and everything in it appears from then on.
-static NSArray<NSURL *> *AddedFolders(void) {
+static NSArray<NSURL *> *AddedFolders(NSString *key) {
     NSMutableArray<NSURL *> *folders = [NSMutableArray array];
-    for (NSData *data in [NSUserDefaults.standardUserDefaults arrayForKey:@"SHFolders"]) {
+    for (NSData *data in [NSUserDefaults.standardUserDefaults arrayForKey:key]) {
         BOOL stale = NO;
         NSURL *url = [NSURL URLByResolvingBookmarkData:data options:0 relativeToURL:nil bookmarkDataIsStale:&stale error:NULL];
         if (!url) continue;
@@ -482,22 +465,48 @@ static NSArray<NSURL *> *AddedFolders(void) {
     }
     return folders;
 }
-static void AddFolder(NSURL *url) {
+static void AddFolder(NSString *key, NSURL *url) {
     [url startAccessingSecurityScopedResource];
     NSData *data = [url bookmarkDataWithOptions:0 includingResourceValuesForKeys:nil relativeToURL:nil error:NULL];
     if (!data) return;
     NSMutableArray *kept = [NSMutableArray arrayWithObject:data];
-    for (NSData *old in [NSUserDefaults.standardUserDefaults arrayForKey:@"SHFolders"]) {
+    for (NSData *old in [NSUserDefaults.standardUserDefaults arrayForKey:key]) {
         BOOL stale = NO;
         NSURL *other = [NSURL URLByResolvingBookmarkData:old options:0 relativeToURL:nil bookmarkDataIsStale:&stale error:NULL];
         if (other && ![other.path isEqualToString:url.path]) [kept addObject:old];
     }
-    [NSUserDefaults.standardUserDefaults setObject:kept forKey:@"SHFolders"];
+    [NSUserDefaults.standardUserDefaults setObject:kept forKey:key];
+}
+// A plug-in remembers the path of a folder it was given, but iOS's permission ends with the app. Folders
+// picked for a plug-in are bookmarked, and opened again each time the shim loads.
+__attribute__((constructor)) static void ReopenFolders(void) {
+    @autoreleasepool { AddedFolders(@"SHGrants"); }
+}
+// Kinds of file for plug-ins that do not say what they open, as when they ask for a folder.
+static NSArray<NSString *> *KnownKinds(NSString *owner) {
+    if ([owner isEqualToString:@"VST_Vital"]) return @[@"vital", @"vitalbank", @"vitaltable", @"vitallfo", @"vitalskin"];
+    if ([owner isEqualToString:@"VST_sfizz"]) return @[@"sfz"];
+    return nil;
+}
+// Whether a folder holds a file the plug-in can open, looking a few hundred entries deep at most.
+static BOOL Holds(NSURL *folder, BOOL (^accepts)(NSURL *)) {
+    NSDirectoryEnumerator *all = [NSFileManager.defaultManager enumeratorAtURL:folder includingPropertiesForKeys:@[NSURLIsDirectoryKey]
+        options:NSDirectoryEnumerationSkipsHiddenFiles errorHandler:nil];
+    int seen = 0;
+    for (NSURL *url in all) {
+        NSNumber *directory = nil;
+        [url getResourceValue:&directory forKey:NSURLIsDirectoryKey error:NULL];
+        if (!directory.boolValue && accepts(url)) return YES;
+        if (++seen >= 600) return YES;  // too big to be sure: show it
+    }
+    return NO;
 }
 
 @interface SHBrowser : UITableViewController
 @property (copy) NSURL *folder;  // nil for the list of the places above
 @property BOOL folders;          // the plug-in wants a folder, not a file
+@property (copy) NSString *key;  // where this plug-in's added folders are kept
+@property (copy) BOOL (^accepts)(NSURL *);  // nil when any file will do
 @property (copy) void (^chosen)(NSURL *);  // nil for Cancel
 @property (copy) void (^elsewhere)(void);
 @property (copy) void (^add)(void);
@@ -506,6 +515,14 @@ static void AddFolder(NSURL *url) {
 - (void)add:(NSURL *)folder titled:(NSString *)title {
     NSArray<NSURL *> *items = [NSFileManager.defaultManager contentsOfDirectoryAtURL:folder includingPropertiesForKeys:@[NSURLIsDirectoryKey]
         options:NSDirectoryEnumerationSkipsHiddenFiles error:NULL] ?: @[];
+    // Only what this plug-in can use: its own kinds of file, and in the shared places only folders holding them.
+    BOOL shared = !self.folder && ([folder isEqual:OwnSounds()] || [folder isEqual:SharedSounds()]);
+    NSMutableArray<NSURL *> *wanted = [NSMutableArray array];
+    for (NSURL *url in items) {
+        if ([self isFolder:url]) { if (!shared || !self.accepts || Holds(url, self.accepts)) [wanted addObject:url]; }
+        else if (!self.folders && (!self.accepts || self.accepts(url))) [wanted addObject:url];
+    }
+    items = wanted;
     items = [items sortedArrayUsingComparator:^(NSURL *a, NSURL *b) { return [a.lastPathComponent localizedStandardCompare:b.lastPathComponent]; }];
     [_titles addObject:title];
     [_rows addObject:[items mutableCopy]];
@@ -517,7 +534,7 @@ static void AddFolder(NSURL *url) {
     else {
         if (OwnSounds()) [self add:OwnSounds() titled:@"Files app: On My iPad › this app › Sounds"];
         if (SharedSounds()) [self add:SharedSounds() titled:@"Shared with other hosts (AUM and others)"];
-        for (NSURL *added in AddedFolders())
+        for (NSURL *added in AddedFolders(self.key))
             [self add:added titled:[NSString stringWithFormat:@"Added folder: %@", added.lastPathComponent]];
         if (!_rows.count) {
             [_titles addObject:@"Tap “Add folder” and choose your sounds folder once. It will be listed here from then on."];
@@ -576,6 +593,8 @@ static void AddFolder(NSURL *url) {
     SHBrowser *next = [[SHBrowser alloc] initWithStyle:UITableViewStyleInsetGrouped];
     next.folder = url;
     next.folders = self.folders;
+    next.key = self.key;
+    next.accepts = self.accepts;
     next.chosen = self.chosen;
     next.elsewhere = self.elsewhere;
     [self.navigationController pushViewController:next animated:YES];
@@ -611,8 +630,38 @@ SHIM @interface NSOpenPanel : NSSavePanel <UIDocumentPickerDelegate> @end
     void (^_done)(NSInteger);
     id _keep;  // the plug-in may let go of the panel while the picker is still up
     BOOL _askingFolder, _addingFolder;
+    NSString *_owner;
+    NSArray<NSString *> *_kinds;
+    __weak id _delegate;
 }
-+ (instancetype)openPanel { return [self new]; }
++ (instancetype)openPanel {
+    NSOpenPanel *panel = [self new];
+    Dl_info caller;  // the plug-in's own binary, such as VST_Vital
+    if (dladdr(__builtin_return_address(0), &caller) && caller.dli_fname) panel->_owner = @(caller.dli_fname).lastPathComponent;
+    return panel;
+}
+- (void)setAllowedFileTypes:(NSArray *)types { _kinds = [types copy]; }
+- (void)setAllowedContentTypes:(NSArray<UTType *> *)types {
+    NSMutableArray *kinds = [NSMutableArray array];
+    for (UTType *type in types) if (type.preferredFilenameExtension) [kinds addObject:type.preferredFilenameExtension];
+    _kinds = kinds;
+}
+- (void)setDelegate:(id)delegate { _delegate = delegate; }
+// The plug-in's own filter if it gave one, else the kinds of file it is known to open.
+- (BOOL (^)(NSURL *))filter {
+    NSArray<NSString *> *kinds = _kinds.count ? _kinds : KnownKinds(_owner);
+    NSMutableSet<NSString *> *lower = [NSMutableSet set];
+    for (NSString *kind in kinds) [lower addObject:kind.lowercaseString];
+    id delegate = _delegate;
+    SEL asks = NSSelectorFromString(@"panel:shouldEnableURL:");
+    BOOL delegated = !_folders && [delegate respondsToSelector:asks];
+    if (!delegated && (!lower.count || [lower containsObject:@"*"])) return nil;
+    __weak id panel = self;
+    return ^BOOL(NSURL *url) {
+        if (delegated) return ((BOOL (*)(id, SEL, id, id))objc_msgSend)(delegate, asks, panel, url);
+        return [lower containsObject:url.pathExtension.lowercaseString];
+    };
+}
 - (instancetype)init { if ((self = [super init])) _files = YES; return self; }
 - (void)setCanChooseFiles:(BOOL)b { _files = b; }
 - (void)setCanChooseDirectories:(BOOL)b { _folders = b; }
@@ -641,6 +690,8 @@ SHIM @interface NSOpenPanel : NSSavePanel <UIDocumentPickerDelegate> @end
     if (!top) { [self finish:0]; return; }
     SHBrowser *list = [[SHBrowser alloc] initWithStyle:UITableViewStyleInsetGrouped];
     list.folders = _folders && !_files;
+    list.key = [@"SHFolders." stringByAppendingString:_owner ?: @""];
+    list.accepts = [self filter];
     UINavigationController *nav = [[UINavigationController alloc] initWithRootViewController:list];
     nav.overrideUserInterfaceStyle = UIUserInterfaceStyleLight;  // white with black, like every pop-up in the host
     nav.view.tintColor = UIColor.blackColor;
@@ -696,9 +747,19 @@ SHIM @interface NSOpenPanel : NSSavePanel <UIDocumentPickerDelegate> @end
     _keep = nil;
 }
 - (void)documentPicker:(UIDocumentPickerViewController *)picker didPickDocumentsAtURLs:(NSArray<NSURL *> *)urls {
-    if (_addingFolder) { if (urls.firstObject) AddFolder(urls.firstObject); [self backToList]; return; }
+    if (_addingFolder) {
+        if (urls.firstObject) AddFolder([@"SHFolders." stringByAppendingString:_owner ?: @""], urls.firstObject);
+        [self backToList];
+        return;
+    }
     // Left open on purpose: the plug-in keeps the path and reads from it whenever it likes.
-    for (NSURL *u in urls) { [u startAccessingSecurityScopedResource]; Remember(u); }
+    for (NSURL *u in urls) {
+        [u startAccessingSecurityScopedResource];
+        Remember(u);
+        NSNumber *directory = nil;
+        [u getResourceValue:&directory forKey:NSURLIsDirectoryKey error:NULL];
+        if (directory.boolValue) AddFolder(@"SHGrants", u);
+    }
     if (_askingFolder) { _askingFolder = NO; [self finish:1]; return; }  // the file is already in _urls
     _urls = urls;
     // An SFZ instrument is a list of the sounds beside it, and picking the list alone does not let them be read.
@@ -799,13 +860,6 @@ SHIM int SetSystemUIMode(void) { return 0; }
     return item;
 }
 - (BOOL)isSeparatorItem { return _separator; }
-// A heading over a group of choices. A class method nobody answers ends the app, unlike an instance one.
-+ (instancetype)sectionHeaderWithTitle:(NSString *)title {
-    NSMenuItem *item = [NSMenuItem new];
-    item.title = title;
-    item.enabled = NO;
-    return item;
-}
 @end
 
 @interface SHMenuList : UIControl
@@ -869,6 +923,7 @@ SHIM int SetSystemUIMode(void) { return 0; }
         row.titleEdgeInsets = UIEdgeInsetsMake(0, 10 + 10 * item.indentationLevel, 0, 8);
         [row setTitle:text forState:UIControlStateNormal];
         row.enabled = usable;
+        row.pointerInteractionEnabled = YES;  // lights up under the mouse pointer
         row.tag = item ? (NSInteger)_rows.count : -1;
         if (item) [_rows addObject:item];
         [row addTarget:self action:@selector(pick:) forControlEvents:UIControlEventTouchUpInside];
@@ -899,11 +954,8 @@ SHIM int SetSystemUIMode(void) { return 0; }
     if ((self = [self init])) self.title = title;
     return self;
 }
-- (void)addItem:(NSMenuItem *)item { item.submenu.supermenu = self; [_items addObject:item]; }
-- (void)insertItem:(NSMenuItem *)item atIndex:(NSInteger)i {
-    item.submenu.supermenu = self;
-    [_items insertObject:item atIndex:MIN((NSUInteger)i, _items.count)];
-}
+- (void)addItem:(NSMenuItem *)item { [_items addObject:item]; }
+- (void)insertItem:(NSMenuItem *)item atIndex:(NSInteger)i { [_items insertObject:item atIndex:MIN((NSUInteger)i, _items.count)]; }
 - (NSMenuItem *)addItemWithTitle:(NSString *)title action:(SEL)action keyEquivalent:(NSString *)key {
     NSMenuItem *item = [[NSMenuItem alloc] initWithTitle:title action:action keyEquivalent:key];
     [_items addObject:item];
