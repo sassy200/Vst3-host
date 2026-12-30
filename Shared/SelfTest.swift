@@ -185,6 +185,11 @@ enum SelfTest {
             unit.closeEditor()
             await pause(0.5)
         }
+        if name.contains("Shrub") {
+            // The simulator lets Shrub write to /Library/Caches; an iPad does not. This shows where its engine went.
+            let moved = NSHomeDirectory() + "/Library/Caches/VST_Shrub/SHRUB-engine"
+            note("moved", "\((try? FileManager.default.contentsOfDirectory(atPath: moved)) ?? [])")
+        }
         note("diagnostics", unit.diagnostics)
         note("result", "FINISHED")
         exit(0)
