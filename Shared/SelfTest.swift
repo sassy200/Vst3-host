@@ -179,7 +179,7 @@ enum SelfTest {
                 if let type = NSClassFromString("NSOpenPanel") as? NSObject.Type,
                    let panel = type.perform(NSSelectorFromString("openPanel"))?.takeUnretainedValue() as? NSObject {
                     panel.perform(NSSelectorFromString("setAllowedFileTypes:"), with: ["sfz"])
-                    let done: @convention(block) (Int) -> Void = { _ in }
+                    let done: @convention(block) (Int) -> Void = { answer in note("picker", "plug-in heard back: \(answer)") }
                     panel.perform(NSSelectorFromString("beginWithCompletionHandler:"), with: done)
                     await pause(3)
                     var top = window.rootViewController
@@ -200,6 +200,20 @@ enum SelfTest {
                         let table = (list as? UITableViewController)?.tableView
                         note("picker", "searching piano found \(table?.numberOfSections == 1 ? table?.numberOfRows(inSection: 0) ?? -1 : -1) row(s)")
                         shoot()
+                        // Tap the file among the results, as a person would: the whole list should close.
+                        if let t = table, t.numberOfSections == 1 {
+                            for row in 0..<t.numberOfRows(inSection: 0) {
+                                let at = IndexPath(row: row, section: 0)
+                                guard t.dataSource?.tableView(t, cellForRowAt: at).textLabel?.text == "piano.sfz" else { continue }
+                                t.delegate?.tableView?(t, didSelectRowAt: at)
+                                await pause(4)
+                                var still: [String] = []
+                                var next = window.rootViewController?.presentedViewController
+                                while let shown = next { still.append(String(describing: Swift.type(of: shown as AnyObject))); next = shown.presentedViewController }
+                                note("picker", "after tapping a result, still showing: \(still.isEmpty ? "nothing" : still.joined(separator: " > "))")
+                                break
+                            }
+                        }
                     } else { note("picker", "no search bar") }
                     if !shots.isEmpty {
                         let w = shots[0].size.width, h = shots[0].size.height
