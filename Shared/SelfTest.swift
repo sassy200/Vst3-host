@@ -493,9 +493,8 @@ enum SelfTest {
                     u.deallocateRenderResources()
                 }
             }
-            await more(window)
-            note("window1", "1x1 shades 9"); note("window2", "1x1"); note("peak", "1"); note("result", "FINISHED")
-            exit(0)
+            unit.closeEditor()
+            await pause(1)
         }
         note("step", "playing")
         try? unit.allocateRenderResources()

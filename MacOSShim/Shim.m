@@ -264,6 +264,23 @@ FORWARDING
     if (d.x || d.y) [self wheelAt:[g locationInView:nil] by:d];
 }
 // For the simulator test, which has no mouse: everything one can do, in the middle of the window.
+- (void)shimClick:(NSValue *)fraction {
+    CGPoint f = fraction.CGPointValue;
+    CGPoint w = [self convertPoint:CGPointMake(f.x * self.bounds.size.width, f.y * self.bounds.size.height) toView:nil];
+    [self pointerAt:w inside:YES];
+    NSView *under = [self viewUnder:w];
+    buttons = 1;
+    NSEvent *down = [self eventAt:w type:1];
+    down.clickCount = 1;
+    [under mouseDown:down];
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC / 8), dispatch_get_main_queue(), ^{
+        buttons = 0;
+        NSEvent *up = [self eventAt:w type:2];
+        up.clickCount = 1;
+        [under mouseUp:up];
+        [under mouseMoved:[self eventAt:w type:5]];
+    });
+}
 - (void)shimTryMouse {
     CGPoint w = [self convertPoint:CGPointMake(CGRectGetMidX(self.bounds), CGRectGetMidY(self.bounds)) toView:nil];
     [self pointerAt:w inside:YES];
