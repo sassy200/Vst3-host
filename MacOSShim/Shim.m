@@ -551,6 +551,7 @@ static BOOL Holds(NSURL *folder, BOOL (^accepts)(NSURL *), CFTimeInterval until)
 @implementation SHBrowser {
     NSMutableArray<NSString *> *_titles; NSMutableArray<NSMutableArray<NSURL *> *> *_rows;
     NSString *_query;  // what is typed in the search bar, empty or nil when not searching
+    NSMutableArray *_trail;  // the folders gone through to get here; NSNull is the list of places
 }
 - (void)add:(NSURL *)folder titled:(NSString *)title {
     NSArray<NSURL *> *items = [NSFileManager.defaultManager contentsOfDirectoryAtURL:folder includingPropertiesForKeys:@[NSURLIsDirectoryKey]
@@ -598,7 +599,9 @@ static BOOL Holds(NSURL *folder, BOOL (^accepts)(NSURL *), CFTimeInterval until)
                 if (!folders || directory.boolValue) [found addObject:url];
             }
         }
-        dispatch_async(dispatch_get_main_queue(), ^{ [weak show:found search:this]; });
+        // Not the main queue: that stands still while a plug-in waits for its answer from inside one of its blocks.
+        CFRunLoopPerformBlock(CFRunLoopGetMain(), kCFRunLoopCommonModes, ^{ [weak show:found search:this]; });
+        CFRunLoopWakeUp(CFRunLoopGetMain());
     });
 }
 // The plug-in's own filter is asked here, on the main thread, where it expects to be called.
@@ -634,16 +637,21 @@ static BOOL Holds(NSURL *folder, BOOL (^accepts)(NSURL *), CFTimeInterval until)
 }
 - (void)viewDidLoad {
     [super viewDidLoad];
-    self.title = self.folder.lastPathComponent ?: @"Sounds";
+    _trail = [NSMutableArray array];
     UISearchController *search = [[UISearchController alloc] initWithSearchResultsController:nil];
     search.searchResultsUpdater = self;
     search.obscuresBackgroundDuringPresentation = NO;
     search.hidesNavigationBarDuringPresentation = NO;
-    search.searchBar.placeholder = self.folder ? @"Search this folder" : @"Search sounds";
     self.navigationItem.searchController = search;
     self.navigationItem.hidesSearchBarWhenScrolling = NO;
     if (@available(iOS 16.0, *)) self.navigationItem.preferredSearchBarPlacement = UINavigationItemSearchBarPlacementStacked;
     self.definesPresentationContext = YES;
+    [self label];
+}
+// The title and buttons for the folder now shown.
+- (void)label {
+    self.title = self.folder.lastPathComponent ?: @"Sounds";
+    self.navigationItem.searchController.searchBar.placeholder = self.folder ? @"Search this folder" : @"Search sounds";
     NSMutableArray *right = [NSMutableArray arrayWithObject:[[UIBarButtonItem alloc] initWithTitle:@"Other place…"
         style:UIBarButtonItemStylePlain target:self action:@selector(other)]];
     if (self.folders && self.folder)
@@ -651,8 +659,25 @@ static BOOL Holds(NSURL *folder, BOOL (^accepts)(NSURL *), CFTimeInterval until)
     if (!self.folder)
         [right addObject:[[UIBarButtonItem alloc] initWithTitle:@"Add folder" style:UIBarButtonItemStylePlain target:self action:@selector(addOne)]];
     self.navigationItem.rightBarButtonItems = right;
-    if (!self.folder)
-        self.navigationItem.leftBarButtonItem = [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemCancel target:self action:@selector(cancel)];
+    UIBarButtonItem *cancel = [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemCancel target:self action:@selector(cancel)];
+    self.navigationItem.leftBarButtonItems = self.folder
+        ? @[[[UIBarButtonItem alloc] initWithTitle:@"‹ Back" style:UIBarButtonItemStylePlain target:self action:@selector(back)], cancel] : @[cancel];
+}
+// Folders open in this same list. A new screen sliding in can stall, and the whole host with it, while a
+// plug-in waits for its answer in the middle of handling a click (Vital's Import Bank does).
+- (void)open:(NSURL *)folder {
+    self.folder = folder;
+    self.search++;
+    _query = nil;
+    self.navigationItem.searchController.searchBar.text = @"";
+    [self label];
+    [self reload];
+    [self.tableView setContentOffset:CGPointMake(0, -self.tableView.adjustedContentInset.top) animated:NO];
+}
+- (void)back {
+    id last = _trail.lastObject;
+    [_trail removeLastObject];
+    [self open:last == NSNull.null ? nil : last];
 }
 - (void)viewWillAppear:(BOOL)animated { [super viewWillAppear:animated]; [self reload]; }
 - (void)cancel { self.chosen(nil); }
@@ -689,14 +714,8 @@ static BOOL Holds(NSURL *folder, BOOL (^accepts)(NSURL *), CFTimeInterval until)
     NSURL *url = _rows[at.section][at.row];
     [t deselectRowAtIndexPath:at animated:YES];
     if (![self isFolder:url]) { if (!self.folders) self.chosen(url); return; }
-    SHBrowser *next = [[SHBrowser alloc] initWithStyle:UITableViewStyleInsetGrouped];
-    next.folder = url;
-    next.folders = self.folders;
-    next.key = self.key;
-    next.accepts = self.accepts;
-    next.chosen = self.chosen;
-    next.elsewhere = self.elsewhere;
-    [self.navigationController pushViewController:next animated:YES];
+    [_trail addObject:self.folder ?: (id)NSNull.null];
+    [self open:url];
 }
 // Hosts other than this app see only the shared place. Moving there is instant and takes no extra space.
 - (UISwipeActionsConfiguration *)tableView:(UITableView *)t trailingSwipeActionsConfigurationForRowAtIndexPath:(NSIndexPath *)at {
@@ -817,7 +836,7 @@ SHIM @interface NSOpenPanel : NSSavePanel <UIDocumentPickerDelegate> @end
 // Back to the list, once the folder picker has gone.
 - (void)backToList {
     _addingFolder = NO;
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC), dispatch_get_main_queue(), ^{ [self showList]; });
+    [self performSelector:@selector(showList) withObject:nil afterDelay:1 inModes:@[NSRunLoopCommonModes]];
 }
 // iOS's own picker, for files kept anywhere else.
 - (void)systemPicker {
@@ -866,7 +885,7 @@ SHIM @interface NSOpenPanel : NSSavePanel <UIDocumentPickerDelegate> @end
     if ([file.pathExtension.lowercaseString isEqualToString:@"sfz"] &&
         ![NSFileManager.defaultManager contentsOfDirectoryAtURL:folder includingPropertiesForKeys:nil options:0 error:NULL]) {
         // Once the first picker has gone.
-        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC), dispatch_get_main_queue(), ^{ [self askFor:folder]; });
+        [self performSelector:@selector(askFor:) withObject:folder afterDelay:1 inModes:@[NSRunLoopCommonModes]];
         return;
     }
     [self finish:1];
@@ -959,6 +978,13 @@ SHIM int SetSystemUIMode(void) { return 0; }
     return item;
 }
 - (BOOL)isSeparatorItem { return _separator; }
+// A heading over a group of choices. A class method nobody answers ends the app, unlike an instance one.
++ (instancetype)sectionHeaderWithTitle:(NSString *)title {
+    NSMenuItem *item = [NSMenuItem new];
+    item.title = title;
+    item.enabled = NO;
+    return item;
+}
 @end
 
 @interface SHMenuList : UIControl
@@ -1053,8 +1079,11 @@ SHIM int SetSystemUIMode(void) { return 0; }
     if ((self = [self init])) self.title = title;
     return self;
 }
-- (void)addItem:(NSMenuItem *)item { [_items addObject:item]; }
-- (void)insertItem:(NSMenuItem *)item atIndex:(NSInteger)i { [_items insertObject:item atIndex:MIN((NSUInteger)i, _items.count)]; }
+- (void)addItem:(NSMenuItem *)item { item.submenu.supermenu = self; [_items addObject:item]; }
+- (void)insertItem:(NSMenuItem *)item atIndex:(NSInteger)i {
+    item.submenu.supermenu = self;
+    [_items insertObject:item atIndex:MIN((NSUInteger)i, _items.count)];
+}
 - (NSMenuItem *)addItemWithTitle:(NSString *)title action:(SEL)action keyEquivalent:(NSString *)key {
     NSMenuItem *item = [[NSMenuItem alloc] initWithTitle:title action:action keyEquivalent:key];
     [_items addObject:item];

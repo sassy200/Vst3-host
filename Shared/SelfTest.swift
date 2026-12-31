@@ -392,6 +392,56 @@ enum SelfTest {
                     }
                 }
             }
+            if let window = root.window, let type = NSClassFromString("NSOpenPanel") as? NSObject.Type,
+               let panel = type.perform(NSSelectorFromString("openPanel"))?.takeUnretainedValue() as? NSObject {
+                panel.perform(NSSelectorFromString("setAllowedFileTypes:"), with: ["sfz"])
+                var answer = -99
+                let ask = NSSelectorFromString("runModal")
+                CFRunLoopPerformBlock(CFRunLoopGetMain(), CFRunLoopMode.commonModes.rawValue) {
+                    typealias Run = @convention(c) (AnyObject, Selector) -> Int
+                    answer = unsafeBitCast(panel.method(for: ask), to: Run.self)(panel, ask)
+                }
+                CFRunLoopWakeUp(CFRunLoopGetMain())
+                await pause(3)
+                var top = window.rootViewController
+                while let next = top?.presentedViewController { top = next }
+                var shots: [UIImage] = []
+                var said: [String] = []
+                if let nav = top as? UINavigationController, let list = nav.topViewController as? UITableViewController {
+                    let t: UITableView = list.tableView
+                    func rows() -> [(IndexPath, String)] {
+                        (0..<t.numberOfSections).flatMap { s in (0..<t.numberOfRows(inSection: s)).map { r in
+                            (IndexPath(row: r, section: s), t.dataSource!.tableView(t, cellForRowAt: IndexPath(row: r, section: s)).textLabel?.text ?? "") } }
+                    }
+                    func shoot() {
+                        shots.append(UIGraphicsImageRenderer(bounds: nav.view.bounds).image { _ in _ = nav.view.drawHierarchy(in: nav.view.bounds, afterScreenUpdates: true) })
+                    }
+                    func tap(_ text: String) async {
+                        guard let row = rows().first(where: { $0.1 == text }) else { said.append("no row \(text)"); return }
+                        t.delegate?.tableView?(t, didSelectRowAt: row.0)
+                        await pause(2)
+                        said.append("tapped \(text): title \(list.title ?? "-"), \(rows().count) rows")
+                    }
+                    shoot()
+                    await tap("My Piano"); shoot()
+                    if let back = list.navigationItem.leftBarButtonItems?.first, let action = back.action {
+                        _ = (back.target as? NSObject)?.perform(action)
+                        await pause(2)
+                        said.append("back: title \(list.title ?? "-"), \(rows().count) rows")
+                        shoot()
+                    }
+                    await tap("My Piano"); await tap("piano.sfz")
+                    await pause(3)
+                } else { said.append("no list") }
+                note("picker-modal", "\(said.joined(separator: "; ")); plug-in heard \(answer)")
+                if !shots.isEmpty {
+                    let w = shots[0].size.width, h = shots[0].size.height
+                    let all = UIGraphicsImageRenderer(size: CGSize(width: w * Double(shots.count), height: h)).image { _ in
+                        for (k, shot) in shots.enumerated() { shot.draw(at: CGPoint(x: w * Double(k), y: 0)) }
+                    }
+                    try? all.jpegData(compressionQuality: 0.7)?.write(to: folder.appendingPathComponent("web.jpg"))
+                }
+            }
             // What a DAW project keeps when it asks for a plug-in this build does not have.
             let d = AudioComponentDescription(componentType: kAudioUnitType_MusicDevice, componentSubType: 0x76336c63,
                                               componentManufacturer: 0x53617373, componentFlags: 0, componentFlagsMask: 0)
@@ -501,6 +551,22 @@ enum SelfTest {
                 if name.contains("VOCALETTE") {
                     for n in 1...20 { await click(248.0 / 900, 25.0 / 643, 0.6); note("arrows", "\(n) clicks survived") }
                     shoot()
+                }
+                if name.contains("sfizz"), let volume = unit.parameterTree?.allParameters.first(where: { $0.displayName.lowercased().contains("volume") }) {
+                    shoot()
+                    for target: AUValue in [1, 0.1] {
+                        unit.scheduleParameterBlock(AUEventSampleTimeImmediate, 0, volume.address, target)
+                        _ = play(unit); await pause(2); shoot()
+                        note("wroteknob-\(target)", "scheduled \(volume.displayName) to \(target), host reads \(volume.value)")
+                    }
+                    volume.value = 0.8; _ = play(unit); await pause(2); shoot()
+                }
+                if name.contains("ST ") {
+                    var spot = (0.0, 0.0)
+                    if name.contains("Comp") { spot = (40.0 / 900, 68.0 / 597) }
+                    if name.contains("Sat") { spot = (325.0 / 900, 433.0 / 597) }
+                    if name.contains("Split") { spot = (390.0 / 900, 72.0 / 597) }
+                    if spot.0 > 0 { await click(spot.0, spot.1, 4); shoot(); note("wrotedrop-\(name)", "still running after the drop-down click") }
                 }
                 if name.contains("Vital") {
                     await click(0.615, 0.573, 3); shoot()
