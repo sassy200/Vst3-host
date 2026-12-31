@@ -109,7 +109,11 @@ FORWARDING
     // What the battery saver held back since the last turn.
     if (_holding) { _holding = NO; [super setNeedsDisplayInRect:_held]; }
     CFTimeInterval now = CACurrentMediaTime();
+<<<<<<< HEAD
     if (now < _nextRedraw || self.isHiddenOrHasHiddenAncestor) return;
+=======
+    if (SHAppHidden || now < _nextRedraw || self.isHiddenOrHasHiddenAncestor) return;
+>>>>>>> v38
     // A window that keeps asking for the parts it changes is left to do so, with a whole repaint twice a second
     // in case it misses something. Repainting all of it 30 times a second as well cost CPU for nothing.
     if (_asks > 20 && now - _lastFull < 0.5 && !getenv("SH_FULL_REDRAW")) return;  // the variable is for measuring
@@ -185,6 +189,9 @@ FORWARDING
 - (void)scrollWheel:(id)e {}
 // An event at a place given in window coordinates.
 - (NSEvent *)eventAt:(CGPoint)w type:(NSUInteger)type {
+    UIView *outermost = self;
+    while ([outermost.superview isKindOfClass:[NSView class]]) outermost = outermost.superview;
+    if (outermost.superview.window) editorRoot = outermost.superview;
     NSEvent *e = [NSEvent new];
     CGPoint g = editorRoot ? [editorRoot convertPoint:w fromView:nil] : w;
     lastPoint = CGPointMake(g.x, ScreenHeight() - g.y);
@@ -469,14 +476,33 @@ static NSURL *OwnSounds(void) {
 
 // Folders the person has added to the list. A DAW's copy cannot see the app's own Sounds folder, but after being
 // shown it once it can keep a bookmark to it, and everything in it appears from then on.
+<<<<<<< HEAD
 static NSArray<NSURL *> *AddedFolders(NSString *key) {
     NSMutableArray<NSURL *> *folders = [NSMutableArray array];
     for (NSData *data in [NSUserDefaults.standardUserDefaults arrayForKey:key]) {
+=======
+// Opened once each and left open: the plug-in reads from them whenever it likes. iOS limits how many times over.
+static NSURL *Opened(NSData *bookmark) {
+    static NSMutableDictionary<NSData *, NSURL *> *open;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{ open = [NSMutableDictionary dictionary]; });
+    @synchronized (open) {
+        NSURL *url = open[bookmark];
+        if (url) return url;
+>>>>>>> v38
         BOOL stale = NO;
-        NSURL *url = [NSURL URLByResolvingBookmarkData:data options:0 relativeToURL:nil bookmarkDataIsStale:&stale error:NULL];
-        if (!url) continue;
-        [url startAccessingSecurityScopedResource];  // left open: the plug-in reads from it whenever it likes
-        [folders addObject:url];
+        url = [NSURL URLByResolvingBookmarkData:bookmark options:0 relativeToURL:nil bookmarkDataIsStale:&stale error:NULL];
+        if (!url) return nil;
+        [url startAccessingSecurityScopedResource];
+        open[bookmark] = url;
+        return url;
+    }
+}
+static NSArray<NSURL *> *AddedFolders(NSString *key) {
+    NSMutableArray<NSURL *> *folders = [NSMutableArray array];
+    for (NSData *data in [NSUserDefaults.standardUserDefaults arrayForKey:key]) {
+        NSURL *url = Opened(data);
+        if (url) [folders addObject:url];
     }
     return folders;
 }
@@ -495,7 +521,16 @@ static void AddFolder(NSString *key, NSURL *url) {
 // A plug-in remembers the path of a folder it was given, but iOS's permission ends with the app. Folders
 // picked for a plug-in are bookmarked, and opened again each time the shim loads.
 __attribute__((constructor)) static void ReopenFolders(void) {
+<<<<<<< HEAD
     @autoreleasepool { AddedFolders(@"SHGrants"); }
+=======
+    @autoreleasepool {
+        AddedFolders(@"SHGrants");
+        // And the folders added to each plug-in's list: a reopened project reads from them before any list is shown.
+        for (NSString *key in NSUserDefaults.standardUserDefaults.dictionaryRepresentation.allKeys)
+            if ([key hasPrefix:@"SHFolders."]) AddedFolders(key);
+    }
+>>>>>>> v38
 }
 // Kinds of file for plug-ins that do not say what they open, as when they ask for a folder.
 static NSArray<NSString *> *KnownKinds(NSString *owner) {
@@ -525,11 +560,15 @@ static BOOL Holds(NSURL *folder, BOOL (^accepts)(NSURL *), CFTimeInterval until)
 @property (copy) void (^chosen)(NSURL *);  // nil for Cancel
 @property (copy) void (^elsewhere)(void);
 @property (copy) void (^add)(void);
+@property NSUInteger search;  // counts searches, so a newer one stops the older
 @end
 @implementation SHBrowser {
     NSMutableArray<NSString *> *_titles; NSMutableArray<NSMutableArray<NSURL *> *> *_rows;
     NSString *_query;  // what is typed in the search bar, empty or nil when not searching
+<<<<<<< HEAD
     NSUInteger _search;  // counts searches, so a slow one does not overwrite a newer one
+=======
+>>>>>>> v38
 }
 - (void)add:(NSURL *)folder titled:(NSString *)title {
     NSArray<NSURL *> *items = [NSFileManager.defaultManager contentsOfDirectoryAtURL:folder includingPropertiesForKeys:@[NSURLIsDirectoryKey]
@@ -552,7 +591,11 @@ static BOOL Holds(NSURL *folder, BOOL (^accepts)(NSURL *), CFTimeInterval until)
     NSString *query = [controller.searchBar.text stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
     if ([query isEqualToString:_query ?: @""]) return;
     _query = query;
+<<<<<<< HEAD
     NSUInteger this = ++_search;
+=======
+    NSUInteger this = ++self.search;
+>>>>>>> v38
     if (!query.length) { [self reload]; return; }
     NSMutableArray<NSURL *> *places = [NSMutableArray array];
     if (self.folder) [places addObject:self.folder];
@@ -570,7 +613,11 @@ static BOOL Holds(NSURL *folder, BOOL (^accepts)(NSURL *), CFTimeInterval until)
             NSDirectoryEnumerator *all = [NSFileManager.defaultManager enumeratorAtURL:place includingPropertiesForKeys:@[NSURLIsDirectoryKey]
                 options:NSDirectoryEnumerationSkipsHiddenFiles errorHandler:nil];
             for (NSURL *url in all) {
+<<<<<<< HEAD
                 if (found.count >= 2000 || CACurrentMediaTime() > until) break;
+=======
+                if (found.count >= 2000 || CACurrentMediaTime() > until || weak.search != this) break;
+>>>>>>> v38
                 if (![url.lastPathComponent localizedStandardContainsString:query]) continue;
                 NSNumber *directory = nil;
                 [url getResourceValue:&directory forKey:NSURLIsDirectoryKey error:NULL];
@@ -582,7 +629,11 @@ static BOOL Holds(NSURL *folder, BOOL (^accepts)(NSURL *), CFTimeInterval until)
 }
 // The plug-in's own filter is asked here, on the main thread, where it expects to be called.
 - (void)show:(NSArray<NSURL *> *)found search:(NSUInteger)search {
+<<<<<<< HEAD
     if (search != _search) return;
+=======
+    if (search != self.search) return;
+>>>>>>> v38
     NSMutableArray<NSURL *> *wanted = [NSMutableArray array];
     for (NSURL *url in found) {
         if (![self isFolder:url] && self.accepts && !self.accepts(url)) continue;

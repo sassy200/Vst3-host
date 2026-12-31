@@ -76,13 +76,14 @@ struct Queue : IParamValueQueue {
 };
 
 struct Instance::Changes : IParameterChanges {
-    Queue q[128]; int32 n = 0;
+    static const int32 kMost = 512;
+    Queue q[kMost]; int32 n = 0;
     QI(IParameterChanges) REFS
     int32 PLUGIN_API getParameterCount() override { return n; }
     IParamValueQueue *PLUGIN_API getParameterData(int32 i) override { return i >= 0 && i < n ? &q[i] : nullptr; }
     IParamValueQueue *PLUGIN_API addParameterData(const ParamID &id, int32 &i) override {
         for (i = 0; i < n; i++) if (q[i].id == id) return &q[i];
-        if (n >= 128) return nullptr;
+        if (n >= kMost) return nullptr;
         i = n; q[n].id = id; q[n].n = 0; return &q[n++]; }
 };
 
@@ -120,7 +121,8 @@ Instance *Instance::load(const std::string &binary, const std::string &dir, doub
 }
 
 bool Instance::setup(double rate, int maxFrames, std::string &log) {
-    context = new Context; context->owner = this; events = new Events; changes = new Changes;
+    context = new Context; context->owner = this; events = new Events; sent = new Events; changes = new Changes;
+    sampleRate = rate; blockSize = maxFrames;
     auto *app = static_cast<IHostApplication *>(context);
     for (int32 i = 0; i < factory->countClasses() && !comp; i++) {
         PClassInfo ci;
@@ -159,6 +161,7 @@ bool Instance::setup(double rate, int maxFrames, std::string &log) {
     };
     build(kInput, ni, inBus, inPtr); build(kOutput, no, outBus, outPtr);
     if (comp->getBusCount(kEvent, kInput) > 0) comp->activateBus(kEvent, kInput, 0, true);
+    if (comp->getBusCount(kEvent, kOutput) > 0) comp->activateBus(kEvent, kOutput, 0, true);
     ProcessSetup ps{kRealtime, kSample32, (int32)maxFrames, rate};
     if (proc->setupProcessing(ps) != kResultOk) { log += "setupProcessing refused\n"; return false; }
     // Tempo-synced delays and LFOs read this; some plug-ins also assume it is always there.
@@ -205,18 +208,24 @@ void Instance::transport(const Transport &t) {
         (t.cycling ? ProcessContext::kCycleActive : 0);
 }
 
-void Instance::process(float **in, float **out, int frames) {
-    for (size_t b = 0; b < inPtr.size(); b++) for (size_t c = 0; c < inPtr[b].size(); c++)
-        inPtr[b][c] = (b == 0 && in && c < 2) ? in[c] : silence.data();
+void Instance::process(float **in, float **side, float *(*out)[2], int buses, int frames) {
+    for (size_t b = 0; b < inPtr.size(); b++) {
+        float **from = b == 0 ? in : b == 1 ? side : nullptr;
+        for (size_t c = 0; c < inPtr[b].size(); c++) inPtr[b][c] = from && c < 2 ? from[c] : silence.data();
+    }
     for (size_t b = 0; b < outPtr.size(); b++) for (size_t c = 0; c < outPtr[b].size(); c++)
-        outPtr[b][c] = (b == 0 && c < 2) ? out[c] : trash.data();
+        outPtr[b][c] = ((int)b < buses && c < 2) ? out[b][c] : trash.data();
+    sent->n = 0;
     ProcessData d{};
-    d.processMode = kRealtime; d.symbolicSampleSize = kSample32; d.numSamples = frames;
+    d.outputEvents = sent;
+    d.processMode = offline ? kOffline : kRealtime; d.symbolicSampleSize = kSample32; d.numSamples = frames;
     d.numInputs = (int32)inBus.size(); d.numOutputs = (int32)outBus.size();
     d.inputs = inBus.data(); d.outputs = outBus.data();
     d.inputEvents = events; d.inputParameterChanges = changes;
     d.processContext = &time;
     proc->process(d);
+    for (size_t b = 0; b < outPtr.size() && (int)b < buses; b++)  // a mono output is heard on both sides
+        if (outPtr[b].size() == 1) memcpy(out[b][1], out[b][0], frames * sizeof(float));
     time.continousTimeSamples += frames;
     events->n = 0; changes->n = 0;
 }
@@ -230,10 +239,52 @@ void Instance::restore(const std::vector<uint8_t> &c, const std::vector<uint8_t>
     Stream b; b.d = k; if (!k.empty()) ctl->setState(&b);
 }
 
+bool Instance::full() const { return events->n >= 480 || changes->n >= Changes::kMost - 8; }
+void Instance::drop() { events->n = 0; changes->n = 0; }
+int Instance::midiCount() const { return sent->n; }
+int Instance::midiAt(int i, uint8_t b[3], int32 &offset) const {
+    const Event &e = sent->list[i];
+    offset = e.sampleOffset;
+    auto byte = [](double v) { return (uint8_t)std::max(0.0, std::min(127.0, v)); };
+    if (e.type == Event::kNoteOnEvent) {
+        b[0] = 0x90 | (e.noteOn.channel & 15); b[1] = e.noteOn.pitch & 127; b[2] = byte(e.noteOn.velocity * 127 + 0.5); return 3;
+    }
+    if (e.type == Event::kNoteOffEvent) {
+        b[0] = 0x80 | (e.noteOff.channel & 15); b[1] = e.noteOff.pitch & 127; b[2] = byte(e.noteOff.velocity * 127 + 0.5); return 3;
+    }
+    if (e.type == Event::kPolyPressureEvent) {
+        b[0] = 0xA0 | (e.polyPressure.channel & 15); b[1] = e.polyPressure.pitch & 127; b[2] = byte(e.polyPressure.pressure * 127 + 0.5); return 3;
+    }
+    if (e.type != Event::kLegacyMIDICCOutEvent) return 0;
+    const auto &m = e.midiCCOut;
+    uint8_t ch = m.channel & 15, value = m.value & 127, second = m.value2 & 127;
+    if (m.controlNumber < 128) { b[0] = 0xB0 | ch; b[1] = m.controlNumber; b[2] = value; return 3; }
+    if (m.controlNumber == kAfterTouch) { b[0] = 0xD0 | ch; b[1] = value; return 2; }
+    if (m.controlNumber == kPitchBend) { b[0] = 0xE0 | ch; b[1] = value; b[2] = second; return 3; }
+    if (m.controlNumber == kCtrlProgramChange) { b[0] = 0xC0 | ch; b[1] = value; return 2; }
+    if (m.controlNumber == kCtrlPolyPressure) { b[0] = 0xA0 | ch; b[1] = value; b[2] = second; return 3; }
+    return 0;
+}
+
+void Instance::activate(bool input, int bus) {
+    BusDirection dir = input ? kInput : kOutput;
+    if (bus >= comp->getBusCount(kAudio, dir)) return;
+    proc->setProcessing(false); comp->setActive(false);
+    comp->activateBus(kAudio, dir, bus, true);
+    comp->setActive(true); proc->setProcessing(true);
+}
+
+void Instance::setOffline(bool on) {
+    if (offline == on) return;
+    offline = on;
+    reconfigure(sampleRate, blockSize);
+}
+
 bool Instance::reconfigure(double rate, int maxFrames) {
     proc->setProcessing(false); comp->setActive(false);
+    sampleRate = rate; blockSize = maxFrames;
     silence.assign(maxFrames, 0); trash.assign(maxFrames, 0);
-    ProcessSetup ps{kRealtime, kSample32, (int32)maxFrames, rate};
+    ProcessSetup ps{offline ? kOffline : kRealtime, kSample32, (int32)maxFrames, rate};
     time.sampleRate = rate;
     bool ok = proc->setupProcessing(ps) == kResultOk;
     comp->setActive(true); proc->setProcessing(true);
@@ -249,6 +300,6 @@ Instance::~Instance() {
     if (factory) factory->release();
     // The image stays loaded: Objective-C classes inside it cannot be safely unloaded.
     if (bundle) CFRelease((CFBundleRef)bundle);
-    delete events; delete changes; delete context;
+    delete events; delete sent; delete changes; delete context;
 }
 }

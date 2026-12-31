@@ -246,10 +246,12 @@ def collect():
     OUT.mkdir(parents=True)
     shutil.rmtree(SUPPORT, ignore_errors=True)
     bundled = ROOT / "BundledPlugins"
-    for sub in ("", "instruments", "effects"):
+    # "mine" goes first, so the owner's copy of a plug-in replaces the one the build would fetch.
+    for sub in ("mine", "", "instruments", "effects"):
+        kind = sub if sub in ("instruments", "effects") else None  # None: the smoke test works it out
         for p in sorted((bundled / sub).glob("*")):
             if p.name.endswith(".vst3") and p.is_dir():
-                add(p, p.stem, sub or None)
+                add(p, p.stem, kind)
             # The copy of the ST plug-ins on this repository's release is older than the maker's: it is
             # only used (further down) if the newer one cannot be had.
             elif p.suffix.lower() in INSTALLERS and p.is_file() and not p.name.startswith("Storkarski"):
@@ -260,7 +262,7 @@ def collect():
                 if "bleass" in p.name.lower():
                     warn(f"{p.name}: left out, its licence does not allow sharing it")
                     continue
-                unpack(p, sub or None)
+                unpack(p, kind)
     try:
         st()
     except Exception as e:

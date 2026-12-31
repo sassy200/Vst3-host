@@ -69,8 +69,34 @@ jobs:
           name: sfizz
           path: sfizz-streaming.zip
           if-no-files-found: ignore
+  # The owner's own additions: every .dmg, .pkg or .zip in a DRAFT release named "My plug-ins". A job of its own,
+  # as reading drafts needs a token that must not be near the plug-ins the build downloads and runs.
+  mine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - name: Fetch the plug-ins in the "My plug-ins" draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir mine
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq '.[] | select(.draft and ((.name // "") | ascii_downcase | gsub("^ +| +$"; "")) == "my plug-ins") | .assets[] | select(.name | test("[.](dmg|pkg|zip)$"; "i")) | "\(.id) \(.name)"' > list
+          while read -r id name; do
+            gh api -H "Accept: application/octet-stream" "repos/$GITHUB_REPOSITORY/releases/assets/$id" > "mine/$id-$(basename "$name")"
+            echo "added $name"
+          done < list
+          [ -s list ] || echo "::notice::nothing in a \"My plug-ins\" draft release"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: my-plugins
+          path: mine/
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: ignore
   ipa:
-    needs: [compressor, sfizz]
+    needs: [compressor, sfizz, mine]
     if: ${{ !cancelled() }}
     runs-on: macos-26-intel
     timeout-minutes: 60
@@ -92,6 +118,11 @@ jobs:
         with:
           name: sfizz
           path: BundledPlugins/instruments
+      - uses: actions/download-artifact@v8
+        continue-on-error: true
+        with:
+          name: my-plugins
+          path: BundledPlugins/mine
       - uses: actions/cache@v6
         with:
           path: build/keep

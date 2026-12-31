@@ -82,7 +82,8 @@ int main(int argc, char **argv) {
             std::fill(outL.begin(), outL.end(), 0.f); std::fill(outR.begin(), outR.end(), 0.f);
             if (block == 0) p->event({true, 0, 0, {0x90, 60, 100}, 0});
             if (block == 60) p->event({true, 0, 0, {0x80, 60, 0}, 0});
-            p->process(instrument ? nullptr : in, out, frames);
+            float *buses[1][2] = {{out[0], out[1]}};
+            p->process(instrument ? nullptr : in, nullptr, buses, 1, frames);
             for (float *ch : out) for (int i = 0; i < frames; i++) {
                 if (!std::isfinite(ch[i])) finite = false;
                 else peak = std::max(peak, std::fabs(ch[i]));

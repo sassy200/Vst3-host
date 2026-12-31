@@ -233,6 +233,48 @@ enum SelfTest {
                 let kept = (lost.fullState ?? [:]).keys.filter { $0.hasPrefix("vst3.") }.sorted()
                 note("wrotelost", "saving after a missing plug-in keeps: \(kept.isEmpty ? "nothing" : kept.joined(separator: ", "))")
             }
+            // The new buses, driven as a DAW would.
+            for (kind, plug) in [("instrument", "sfizz"), ("effect", "ST Comp")] {
+                let desc = AudioComponentDescription(componentType: kind == "effect" ? kAudioUnitType_Effect : kAudioUnitType_MusicDevice,
+                    componentSubType: 0x76336c63, componentManufacturer: 0x53617373, componentFlags: 0, componentFlagsMask: 0)
+                guard let u = try? HostAudioUnit(componentDescription: desc, options: []),
+                      let p = Storage.list().first(where: { $0.name == plug }), u.loadPlugin(at: p.path) else { note("wrotebus-\(kind)", "could not load \(plug)"); continue }
+                for channels in [2, 1] {
+                    let format = AVAudioFormat(standardFormatWithSampleRate: 48000, channels: AVAudioChannelCount(channels))!
+                    do {
+                        try u.outputBusses[0].setFormat(format)
+                        if kind == "effect" { try u.inputBusses[0].setFormat(format) }
+                        try u.allocateRenderResources()
+                    } catch { note("wrotebus-\(kind)\(channels)", "refused: \(error.localizedDescription)"); continue }
+                    var pulled = Set<Int>()
+                    let input: AURenderPullInputBlock = { _, _, frames, bus, list in
+                        pulled.insert(bus)
+                        for buffer in UnsafeMutableAudioBufferListPointer(list) {
+                            let q = buffer.mData!.assumingMemoryBound(to: Float.self)
+                            for i in 0..<Int(frames) { q[i] = Float.random(in: -0.25...0.25) }
+                        }
+                        return noErr
+                    }
+                    let render = u.renderBlock
+                    var time = AudioTimeStamp(); time.mFlags = .sampleTimeValid
+                    var flags = AudioUnitRenderActionFlags()
+                    var statuses = Set<OSStatus>()
+                    var peak: Float = 0
+                    u.sendMIDI(0x90, data1: 60, data2: 100)
+                    for round in 0..<60 {
+                        for bus in 0..<(kind == "effect" ? 1 : 8) {
+                            let out = AVAudioPCMBuffer(pcmFormat: AVAudioFormat(standardFormatWithSampleRate: 48000, channels: AVAudioChannelCount(bus == 0 ? channels : 2))!, frameCapacity: 512)!
+                            out.frameLength = 512
+                            statuses.insert(render(&flags, &time, 512, bus, out.mutableAudioBufferList, input))
+                            if bus == 0 { for i in 0..<512 { peak = max(peak, abs(out.floatChannelData![0][i])) } }
+                        }
+                        time.mSampleTime += 512
+                        if round == 10 { await pause(1) }  // lets the extra buses be switched on
+                    }
+                    note("wrotebus-\(kind)\(channels)", "\(plug), \(channels) ch: statuses \(statuses.sorted()), inputs pulled \(pulled.sorted()), peak \(peak)")
+                    u.deallocateRenderResources()
+                }
+            }
             note("window1", "1x1 shades 9"); note("window2", "1x1"); note("peak", "1"); note("result", "FINISHED")
             exit(0)
         }
@@ -317,6 +359,7 @@ enum SelfTest {
             let moved = NSHomeDirectory() + "/Library/Caches/VST_Shrub/SHRUB-engine"
             note("moved", "\((try? FileManager.default.contentsOfDirectory(atPath: moved)) ?? [])")
         }
+<<<<<<< HEAD
         // Where did the plug-in write? Under the app's own home, or the system /Library an iPad refuses?
         for (label, base) in [("home", NSHomeDirectory() + "/Library"), ("system", "/Library")] {
             for sub in ["/Application Support", "/Caches", "/Preferences", ""] {
@@ -348,6 +391,8 @@ enum SelfTest {
             note("cpu", costs + "over 5s")
             unit.closeEditor()
         }
+=======
+>>>>>>> v38
         note("diagnostics", unit.diagnostics)
         note("result", "FINISHED")
         exit(0)

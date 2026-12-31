@@ -9,6 +9,7 @@
 #include <signal.h>
 #include <mach/mach.h>
 #include <mach/mach_time.h>
+#include <pthread.h>
 #include <unistd.h>
 #include <mutex>
 #include <thread>
@@ -140,7 +141,23 @@ void WatchMainThread() {
         });
     });
 }
+static const int kOutputs = 8;  // instruments: the main pair and seven more
 struct Engine {
+    // Work the audio thread leaves for the main thread.
+    host::Ring automation;                  // what the DAW automated, for the plug-in's window to show
+    std::atomic<bool> asked{false};         // a visit to the main thread is already on its way
+    dispatch_block_t visit = nil;
+    std::atomic<uint32_t> outputsUsed{1};   // one bit for each output the DAW has asked for
+    std::atomic<bool> sideHeard{false}, offline{false}, restoring{false};
+    void ask() {
+        if (visit && !asked.exchange(true)) dispatch_after(dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC / 30), dispatch_get_main_queue(), visit);
+    }
+    // One processing run serves every output the DAW asks for at the same moment.
+    double servedTime = -1;
+    AUAudioFrameCount servedFrames = 0;
+    uint32_t served = 0;
+    UInt32 inputChannels = 2;
+    AUMIDIOutputEventBlock midiOut = nil;   // set while the lock is held
     std::atomic<bool> busy{false};
     std::atomic<float> load{0};
     std::atomic<double> rate{48000};
@@ -172,7 +189,7 @@ struct Engine {
     host::Instance *plugin = nullptr;
     host::Ring ring;
     std::mutex producers;
-    std::vector<float> in[2], out[2];
+    std::vector<float> in[2], side[2], out[kOutputs][2];
     void lock() { while (busy.exchange(true, std::memory_order_acquire)) std::this_thread::yield(); }
     void unlock() { busy.store(false, std::memory_order_release); }
     void push(host::Msg m) { std::lock_guard<std::mutex> g(producers); ring.push(m); }
@@ -197,7 +214,9 @@ struct Frame : Steinberg::IPlugFrame {
     Frame _frame;
     Steinberg::IPlugView *_view;
     UIView *_holder;
-    AUAudioUnitBus *_inBus, *_outBus;
+    AUAudioUnitBus *_inBus, *_sideBus, *_outBus;
+    uint32_t _activeOutputs;
+    BOOL _activeSide;
     AUAudioUnitBusArray *_inArray, *_outArray;
     AUParameterTree *_tree;
     NSMutableString *_log;
@@ -225,6 +244,35 @@ struct Frame : Steinberg::IPlugFrame {
 }
 - (BOOL)shouldBypassEffect { return _engine.bypass.load(); }
 - (void)setShouldBypassEffect:(BOOL)on { _engine.bypass.store(_effect && on); }
+// A DAW exporting a song says so: plug-ins may then take their time and do their best.
+- (void)setRenderingOffline:(BOOL)on {
+    [super setRenderingOffline:on];
+    _engine.offline.store(on);
+    _engine.lock();
+    if (_engine.plugin) _engine.plugin->setOffline(on);
+    _engine.unlock();
+}
+- (NSArray<NSString *> *)MIDIOutputNames { return @[@"MIDI Out"]; }
+- (BOOL)shouldChangeToFormat:(AVAudioFormat *)format forBus:(AUAudioUnitBus *)bus {
+    return format.channelCount == 1 || format.channelCount == 2;
+}
+// On the main thread, a moment after the audio thread asked.
+- (void)visit {
+    _engine.asked.store(false);
+    host::Msg m;
+    Steinberg::Vst::IEditController *c = _engine.plugin ? _engine.plugin->controller() : nullptr;
+    while (_engine.automation.pop(m)) if (c) c->setParamNormalized(m.id, m.value);
+    if (!_engine.plugin) return;
+    uint32_t wanted = _engine.outputsUsed.load() & ~_activeOutputs;
+    BOOL side = _engine.sideHeard.load() && !_activeSide;
+    if (!wanted && !side) return;
+    _engine.lock();
+    for (int b = 1; b < kOutputs; b++) if (wanted & (1u << b)) _engine.plugin->activate(false, b);
+    if (side) _engine.plugin->activate(true, 1);
+    _engine.unlock();
+    _activeOutputs |= wanted;
+    _activeSide |= side;
+}
 // Lets the host app save and list its own presets for this unit.
 - (BOOL)supportsUserPresets { return YES; }
 - (void)allNotesOff {
@@ -269,10 +317,21 @@ struct Frame : Steinberg::IPlugFrame {
     BOOL haveVoices = [files fileExistsAtPath:[voices stringByAppendingPathComponent:@"models"]];
     if (haveVoices) setenv("LARK_RESOURCES", voices.fileSystemRepresentation, 1);
     AVAudioFormat *f = [[AVAudioFormat alloc] initStandardFormatWithSampleRate:48000 channels:2];
-    _outBus = [[AUAudioUnitBus alloc] initWithFormat:f error:e];
+    NSMutableArray<AUAudioUnitBus *> *outputs = [NSMutableArray array];
+    for (int b = 0; b < (_effect ? 1 : kOutputs); b++) {
+        AUAudioUnitBus *bus = [[AUAudioUnitBus alloc] initWithFormat:f error:e];
+        bus.name = b ? [NSString stringWithFormat:@"Output %d", b + 1] : @"Main";
+        [outputs addObject:bus];
+    }
+    _outBus = outputs.firstObject;
     _inBus = [[AUAudioUnitBus alloc] initWithFormat:f error:e];
-    _outArray = [[AUAudioUnitBusArray alloc] initWithAudioUnit:self busType:AUAudioUnitBusTypeOutput busses:@[_outBus]];
-    _inArray = [[AUAudioUnitBusArray alloc] initWithAudioUnit:self busType:AUAudioUnitBusTypeInput busses:_effect ? @[_inBus] : @[]];
+    _inBus.name = @"Main";
+    _sideBus = [[AUAudioUnitBus alloc] initWithFormat:f error:e];
+    _sideBus.name = @"Sidechain";
+    _outArray = [[AUAudioUnitBusArray alloc] initWithAudioUnit:self busType:AUAudioUnitBusTypeOutput busses:outputs];
+    _inArray = [[AUAudioUnitBusArray alloc] initWithAudioUnit:self busType:AUAudioUnitBusTypeInput busses:_effect ? @[_inBus, _sideBus] : @[]];
+    __weak HostAudioUnit *weak = self;
+    _engine.visit = ^{ [weak visit]; };
     _tree = [AUParameterTree createTreeWithChildren:@[]];
     self.maximumFramesToRender = 1024;
     uint32_t flags = 0; csops(getpid(), 0, &flags, sizeof flags);
@@ -295,7 +354,7 @@ struct Frame : Steinberg::IPlugFrame {
 }
 - (AUAudioUnitBusArray *)inputBusses { return _inArray; }
 - (AUAudioUnitBusArray *)outputBusses { return _outArray; }
-- (NSArray<NSNumber *> *)channelCapabilities { return _effect ? @[@2, @2] : @[@0, @2]; }
+- (NSArray<NSNumber *> *)channelCapabilities { return _effect ? @[@2, @2, @1, @2, @1, @1] : @[@0, @2, @0, @1]; }
 - (AUParameterTree *)parameterTree { return _tree; }
 - (NSString *)diagnostics { return [NSString stringWithFormat:@"LAST CRASH\n%@\n\nEARLIER STEPS\n%@\n\nNOW\n%@", _crash, _history, _log]; }
 - (NSString *)pluginPath { return _path; }
@@ -393,10 +452,15 @@ struct Frame : Steinberg::IPlugFrame {
         next->reconfigure(rate, (int)frames);
     }
     host::Instance *old = _engine.plugin;
+    next->setOffline(_engine.offline.load());
+    _activeOutputs = 1;
+    _activeSide = NO;
+    _engine.sideHeard.store(false);
     [self willChangeValueForKey:@"latency"];
     [self willChangeValueForKey:@"tailTime"];
     _engine.plugin = next;
     _engine.unlock();
+    _engine.ask();  // switch on whatever the DAW is already using
     delete old;
     [self didChangeValueForKey:@"latency"];
     [self didChangeValueForKey:@"tailTime"];
@@ -443,9 +507,10 @@ struct Frame : Steinberg::IPlugFrame {
             });
         };
         _engine.plugin->onEdit = [engine, weak](uint32_t pid, double v) {
+            HostAudioUnit *s = weak;  // `engine` is part of it, and a plug-in can still report while it is being removed
+            if (!s) return;
             engine->push({false, pid, v, {0, 0, 0}, 0});
-            HostAudioUnit *s = weak;
-            if (s) [[s.parameterTree parameterWithAddress:pid] setValue:(AUValue)v];
+            [[s.parameterTree parameterWithAddress:pid] setValue:(AUValue)v];
         };
     }
     [self willChangeValueForKey:@"parameterTree"];
@@ -460,7 +525,10 @@ struct Frame : Steinberg::IPlugFrame {
 - (BOOL)allocateRenderResourcesAndReturnError:(NSError **)e {
     Mark(@"audio: starting");
     if (![super allocateRenderResourcesAndReturnError:e]) { Mark(@"audio: refused"); return NO; }
-    for (int i = 0; i < 2; i++) { _engine.in[i].assign(self.maximumFramesToRender, 0); _engine.out[i].assign(self.maximumFramesToRender, 0); }
+    for (int i = 0; i < 2; i++) {
+        _engine.in[i].assign(self.maximumFramesToRender, 0); _engine.side[i].assign(self.maximumFramesToRender, 0);
+        for (auto &bus : _engine.out) bus[i].assign(self.maximumFramesToRender, 0);
+    }
     // No second load and no waiting for the main thread here: either can stall a project that is reopening.
     _engine.lock();
     if (_engine.plugin && (_loadedRate != _outBus.format.sampleRate || _loadedFrames != self.maximumFramesToRender)) {
@@ -470,6 +538,9 @@ struct Frame : Steinberg::IPlugFrame {
     }
     _engine.musical = self.musicalContextBlock;
     _engine.moving = self.transportStateBlock;
+    _engine.midiOut = self.MIDIOutputEventBlock;
+    _engine.inputChannels = _effect ? _inBus.format.channelCount : 0;
+    _engine.servedTime = -1;
     _engine.unlock();
     _engine.rate.store(_outBus.format.sampleRate);
     Mark(@"audio: ready");
@@ -478,7 +549,11 @@ struct Frame : Steinberg::IPlugFrame {
 - (void)deallocateRenderResources {
     [super deallocateRenderResources];
     _engine.lock();
-    for (int i = 0; i < 2; i++) { std::vector<float>().swap(_engine.in[i]); std::vector<float>().swap(_engine.out[i]); }
+    for (int i = 0; i < 2; i++) {
+        std::vector<float>().swap(_engine.in[i]); std::vector<float>().swap(_engine.side[i]);
+        for (auto &bus : _engine.out) std::vector<float>().swap(bus[i]);
+    }
+    _engine.midiOut = nil;
     _engine.musical = nil;
     _engine.moving = nil;
     _engine.unlock();
@@ -487,52 +562,105 @@ struct Frame : Steinberg::IPlugFrame {
 - (AUInternalRenderBlock)internalRenderBlock {
     Engine *engine = &_engine;
     BOOL effect = _effect;
+    int buses = effect ? 1 : kOutputs;
     return ^AUAudioUnitStatus(AudioUnitRenderActionFlags *flags, const AudioTimeStamp *ts, AUAudioFrameCount frames, NSInteger bus,
                               AudioBufferList *output, const AURenderEvent *event, AURenderPullInputBlock pull) {
+        // An export may start before a reopened project's settings are in. It can wait; playing cannot.
+        if (engine->offline.load() && engine->restoring.load() && !pthread_main_np()) {
+            for (int i = 0; i < 1000 && engine->restoring.load(); i++) usleep(5000);
+            engine->restoring.store(false);
+        }
         if (engine->busy.exchange(true, std::memory_order_acquire)) {
             for (UInt32 i = 0; i < output->mNumberBuffers; i++) if (output->mBuffers[i].mData) memset(output->mBuffers[i].mData, 0, output->mBuffers[i].mDataByteSize);
             return noErr;
         }
         AUAudioUnitStatus status = noErr;
-        if (frames > engine->out[0].size() || output->mNumberBuffers < 2) status = kAudioUnitErr_TooManyFramesToProcess;
-        float *in[2] = {engine->in[0].data(), engine->in[1].data()}, *out[2];
-        if (status == noErr && effect) {
-            struct { AudioBufferList list; AudioBuffer extra; } abl;
-            abl.list.mNumberBuffers = 2;
-            AudioBuffer *buffers = abl.list.mBuffers;
-            for (int i = 0; i < 2; i++) { buffers[i].mNumberChannels = 1; buffers[i].mDataByteSize = (UInt32)(frames * sizeof(float)); buffers[i].mData = in[i]; }
-            AudioUnitRenderActionFlags pf = 0;
-            status = pull ? pull(&pf, ts, frames, 0, &abl.list) : kAudioUnitErr_NoConnection;
-            for (int i = 0; i < 2; i++) in[i] = (float *)buffers[i].mData;
-        }
-        if (status == noErr) {
-            for (int i = 0; i < 2; i++) {
-                if (!output->mBuffers[i].mData) output->mBuffers[i].mData = engine->out[i].data();
-                output->mBuffers[i].mDataByteSize = frames * sizeof(float);
-                out[i] = (float *)output->mBuffers[i].mData;
-            }
-            uint64_t started = mach_absolute_time();  // after the pull, which is other units' work
-            host::Instance *p = engine->plugin;
-            host::Msg m;
-            while (engine->ring.pop(m)) if (p) p->event(m);
-            for (const AURenderEvent *e = event; e && p; e = e->head.next) {
-                int64_t off = e->head.eventSampleTime - (int64_t)ts->mSampleTime;
-                int32_t o = (int32_t)(off < 0 ? 0 : off >= frames ? frames - 1 : off);
-                if (e->head.eventType == AURenderEventMIDI) {
-                    p->event({true, 0, 0, {e->MIDI.data[0], e->MIDI.data[1], e->MIDI.data[2]}, o});
-                } else if (e->head.eventType == AURenderEventParameter || e->head.eventType == AURenderEventParameterRamp) {
-                    p->event({false, (uint32_t)e->parameter.parameterAddress, e->parameter.value, {0, 0, 0}, o});
+        if (frames > engine->out[0][0].size() || output->mNumberBuffers < 1 || bus < 0 || bus >= buses) status = kAudioUnitErr_TooManyFramesToProcess;
+        uint32_t bit = status == noErr ? 1u << bus : 0;
+        if (bit && !(engine->outputsUsed.fetch_or(bit) & bit)) engine->ask();
+        bool fresh = ts->mSampleTime != engine->servedTime || frames != engine->servedFrames || (engine->served & bit);
+        if (status == noErr && fresh) {
+            // Input first: what comes before the plug-in is other units' work, not counted in its load.
+            float *in[2] = {engine->in[0].data(), engine->in[1].data()}, *side[2] = {nullptr, nullptr};
+            struct Pulled { AudioBufferList list; AudioBuffer extra; };
+            auto fetch = [&](NSInteger from, UInt32 channels, float *a, float *b, float *got[2]) {
+                Pulled abl;
+                abl.list.mNumberBuffers = channels;
+                AudioBuffer *buffers = abl.list.mBuffers;
+                float *room[2] = {a, b};
+                for (UInt32 i = 0; i < channels; i++) { buffers[i].mNumberChannels = 1; buffers[i].mDataByteSize = (UInt32)(frames * sizeof(float)); buffers[i].mData = room[i]; }
+                AudioUnitRenderActionFlags pf = 0;
+                AUAudioUnitStatus r = pull ? pull(&pf, ts, frames, from, &abl.list) : kAudioUnitErr_NoConnection;
+                if (r == noErr) { got[0] = (float *)buffers[0].mData; got[1] = (float *)buffers[channels > 1 ? 1 : 0].mData; }
+                return r;
+            };
+            if (effect) {
+                status = fetch(0, engine->inputChannels == 1 ? 1 : 2, in[0], in[1], in);
+                float *heard[2] = {nullptr, nullptr};
+                if (status == noErr && fetch(1, 2, engine->side[0].data(), engine->side[1].data(), heard) == noErr) {
+                    side[0] = heard[0]; side[1] = heard[1];
+                    // Left switched off until there is sound on it: some plug-ins change how they work once it is on.
+                    if (!engine->sideHeard.load())
+                        for (AUAudioFrameCount i = 0; i < frames; i++)
+                            if (side[0][i] != 0 || side[1][i] != 0) { engine->sideHeard.store(true); engine->ask(); break; }
                 }
             }
-            if (p) engine->time(p);
-            if (p && !engine->bypass.load()) p->process(effect ? in : nullptr, out, (int)frames);
-            else for (int i = 0; i < 2; i++) { if (effect) memmove(out[i], in[i], frames * sizeof(float)); else memset(out[i], 0, frames * sizeof(float)); }
-            uint64_t ended = mach_absolute_time();
-            if (frames) {
-                float now = (float)((ended - started) * engine->secondsPerTick * engine->rate.load() / frames);
-                engine->load.store(engine->load.load() * 0.9f + now * 0.1f);
-                engine->frames.store(frames);
-                engine->rendered.store(ended);
+            if (status == noErr) {
+                float *out[kOutputs][2];
+                for (int b = 0; b < kOutputs; b++) for (int i = 0; i < 2; i++) {
+                    out[b][i] = engine->out[b][i].data();
+                    memset(out[b][i], 0, frames * sizeof(float));
+                }
+                uint64_t started = mach_absolute_time();
+                host::Instance *p = engine->plugin;
+                host::Msg m;
+                while (p && !p->full() && engine->ring.pop(m)) p->event(m);
+                for (const AURenderEvent *e = event; e && p; e = e->head.next) {
+                    int64_t off = e->head.eventSampleTime - (int64_t)ts->mSampleTime;
+                    int32_t o = (int32_t)(off < 0 ? 0 : off >= frames ? frames - 1 : off);
+                    if (e->head.eventType == AURenderEventMIDI) {
+                        p->event({true, 0, 0, {e->MIDI.data[0], e->MIDI.data[1], e->MIDI.data[2]}, o});
+                    } else if (e->head.eventType == AURenderEventParameter || e->head.eventType == AURenderEventParameterRamp) {
+                        host::Msg change{false, (uint32_t)e->parameter.parameterAddress, e->parameter.value, {0, 0, 0}, o};
+                        p->event(change);
+                        if (engine->automation.push(change)) engine->ask();
+                    }
+                }
+                if (p) engine->time(p);
+                if (p && !engine->bypass.load()) {
+                    p->process(effect ? in : nullptr, side[0] ? side : nullptr, out, buses, (int)frames);
+                    for (int i = 0, n = engine->midiOut ? p->midiCount() : 0; i < n; i++) {
+                        uint8_t bytes[3];
+                        int32_t at = 0;
+                        if (int length = p->midiAt(i, bytes, at)) engine->midiOut((AUEventSampleTime)ts->mSampleTime + at, 0, length, bytes);
+                    }
+                } else {
+                    if (p) p->drop();
+                    if (effect) for (int i = 0; i < 2; i++) memcpy(out[0][i], in[i], frames * sizeof(float));
+                }
+                uint64_t ended = mach_absolute_time();
+                if (frames) {
+                    float now = (float)((ended - started) * engine->secondsPerTick * engine->rate.load() / frames);
+                    engine->load.store(engine->load.load() * 0.9f + now * 0.1f);
+                    engine->frames.store(frames);
+                    engine->rendered.store(ended);
+                }
+                engine->servedTime = ts->mSampleTime;
+                engine->servedFrames = frames;
+                engine->served = 0;
+            }
+        }
+        if (status == noErr) {
+            engine->served |= bit;
+            float *left = engine->out[bus][0].data(), *right = engine->out[bus][1].data();
+            if (output->mNumberBuffers == 1) {  // a mono track hears both sides
+                for (AUAudioFrameCount i = 0; i < frames; i++) left[i] = 0.5f * (left[i] + right[i]);
+            }
+            for (UInt32 i = 0; i < output->mNumberBuffers && i < 2; i++) {
+                float *made = i ? right : left;
+                if (!output->mBuffers[i].mData) output->mBuffers[i].mData = made;
+                else memcpy(output->mBuffers[i].mData, made, frames * sizeof(float));
+                output->mBuffers[i].mDataByteSize = frames * sizeof(float);
             }
         }
         engine->busy.store(false, std::memory_order_release);
@@ -559,6 +687,7 @@ struct Frame : Steinberg::IPlugFrame {
     Mark([NSString stringWithFormat:@"restore: requested for %@", state[@"vst3.name"] ?: @"no plug-in"]);
     if (!state[@"vst3.name"]) { [super setFullState:state]; return; }
     @synchronized (self) { _pending = state; }
+    _engine.restoring.store(true);
     Mark(@"restore: queued");
     // Return to the host at once: waiting here for the main thread can freeze both.
     dispatch_async(dispatch_get_main_queue(), ^{
@@ -566,6 +695,7 @@ struct Frame : Steinberg::IPlugFrame {
         NSDictionary *latest;
         @synchronized (self) { latest = self->_pending; self->_pending = nil; }
         if (latest) [self restorePlugin:latest];
+        self->_engine.restoring.store(false);
     });
 }
 - (void)restorePlugin:(NSDictionary<NSString *, id> *)state {
@@ -592,7 +722,15 @@ struct Frame : Steinberg::IPlugFrame {
         else Mark(@"restore: plug-in not found");
     }
     NSData *c = state[@"vst3.component"], *k = state[@"vst3.controller"];
-    if (!_engine.plugin || !c || ![name isEqualToString:_path.lastPathComponent]) return;
+    if (!_engine.plugin || ![name isEqualToString:_path.lastPathComponent]) {
+        // Not in this build, or it would not load. Saving the project must not throw its settings away.
+        @synchronized (self) { _kept = state; }
+        _loadError = [NSString stringWithFormat:@"%@ is not loaded. Its settings are kept in this project.", name];
+        Mark(_loadError);
+        return;
+    }
+    @synchronized (self) { _kept = nil; }
+    if (!c) return;
     if ([defaults boolForKey:settingsKey]) {
         guard(settingsKey, NO);
         @synchronized (self) { _kept = state; }
