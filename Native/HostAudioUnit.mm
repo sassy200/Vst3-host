@@ -141,6 +141,8 @@ void WatchMainThread() {
         });
     });
 }
+static std::atomic<int> gGot{0}, gApplied{0};
+static uint32_t gLastID; static double gLastValue;
 static const int kOutputs = 8;  // instruments: the main pair and seven more
 struct Engine {
     // Work the audio thread leaves for the main thread.
@@ -261,7 +263,11 @@ struct Frame : Steinberg::IPlugFrame {
     _engine.asked.store(false);
     host::Msg m;
     Steinberg::Vst::IEditController *c = _engine.plugin ? _engine.plugin->controller() : nullptr;
-    while (_engine.automation.pop(m)) if (c) c->setParamNormalized(m.id, m.value);
+    while (_engine.automation.pop(m)) if (c) {
+        c->setParamNormalized(m.id, m.value); gApplied++;
+        [_log appendFormat:@"AUTO id=%u set=%.2f now=%.2f;", m.id, m.value, c->getParamNormalized(m.id)];
+    }
+    [_log appendFormat:@"AUTO got=%d applied=%d;", gGot.load(), gApplied.load()];
     if (!_engine.plugin) return;
     uint32_t wanted = _engine.outputsUsed.load() & ~_activeOutputs;
     BOOL side = _engine.sideHeard.load() && !_activeSide;
@@ -624,6 +630,7 @@ struct Frame : Steinberg::IPlugFrame {
                     } else if (e->head.eventType == AURenderEventParameter || e->head.eventType == AURenderEventParameterRamp) {
                         host::Msg change{false, (uint32_t)e->parameter.parameterAddress, e->parameter.value, {0, 0, 0}, o};
                         p->event(change);
+                        gGot++; gLastID = change.id; gLastValue = change.value;
                         if (engine->automation.push(change)) engine->ask();
                     }
                 }

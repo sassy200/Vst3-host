@@ -153,7 +153,8 @@ enum SelfTest {
             _ = await run(u, buses: 1, rounds: 4, at: &time)
             await pause(0.5)
             let moved = aimed.filter { abs($0.0.value - $0.1) > 0.05 }.count
-            note("wroteauto-\(plugin)", "\(moved) of \(aimed.count) controls followed the automation")
+            let trail = u.diagnostics.components(separatedBy: "AUTO ").dropFirst().map { String($0.prefix(while: { $0 != ";" })) }
+            note("wroteauto-\(plugin)", "\(moved) of \(aimed.count) controls followed the automation; aimed \(aimed.map { "\($0.0.address):\($0.1)>\($0.2)=\($0.0.value)" }) trail \(trail.suffix(12))")
             aimed = []
             u.isRenderingOffline = true
             let peaks = await run(u, buses: 1, rounds: 40, at: &time)
