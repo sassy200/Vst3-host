@@ -271,6 +271,7 @@ struct Frame : Steinberg::IPlugFrame {
     if (side) _engine.plugin->activate(true, 1);
     _engine.unlock();
     _activeOutputs |= wanted;
+    [_log appendFormat:@"SWITCHED outputs=%u side=%d;", wanted, side];
     _activeSide |= side;
 }
 // Lets the host app save and list its own presets for this unit.

@@ -2,6 +2,7 @@
 // opens its window, photographs it, and exits. Not part of the build that goes on an iPad.
 #if targetEnvironment(simulator) && !APPEX
 import SwiftUI
+import Compression
 import AVFoundation
 import AudioToolbox
 import WebKit
@@ -50,6 +51,172 @@ enum SelfTest {
             time.mSampleTime += 512
         }
         return peak
+    }
+
+    static func unit(_ plugin: String, effect: Bool) -> HostAudioUnit? {
+        let d = AudioComponentDescription(componentType: effect ? kAudioUnitType_Effect : kAudioUnitType_MusicDevice,
+            componentSubType: 0x76336c63, componentManufacturer: 0x53617373, componentFlags: 0, componentFlagsMask: 0)
+        guard let u = try? HostAudioUnit(componentDescription: d, options: []),
+              let p = Storage.list().first(where: { $0.name == plugin }), u.loadPlugin(at: p.path) else { return nil }
+        return u
+    }
+
+    /// Renders some buffers of the given outputs, returning the loudest sample of each.
+    @MainActor static func run(_ u: HostAudioUnit, buses: Int, rounds: Int, at time: inout AudioTimeStamp) async -> [Float] {
+        let format = AVAudioFormat(standardFormatWithSampleRate: 48000, channels: 2)!
+        let out = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 512)!
+        out.frameLength = 512
+        let input: AURenderPullInputBlock = { _, _, frames, _, list in
+            for buffer in UnsafeMutableAudioBufferListPointer(list) {
+                let q = buffer.mData!.assumingMemoryBound(to: Float.self)
+                for i in 0..<Int(frames) { q[i] = Float.random(in: -0.25...0.25) }
+            }
+            return noErr
+        }
+        let render = u.renderBlock
+        var flags = AudioUnitRenderActionFlags()
+        var peaks = [Float](repeating: 0, count: buses)
+        for _ in 0..<rounds {
+            for bus in 0..<buses {
+                if render(&flags, &time, 512, bus, out.mutableAudioBufferList, input) != noErr { peaks[bus] = -1; continue }
+                for i in 0..<512 { peaks[bus] = max(peaks[bus], abs(out.floatChannelData![0][i])) }
+            }
+            time.mSampleTime += 512
+            try? await Task.sleep(nanoseconds: 3_000_000)
+        }
+        return peaks
+    }
+
+    /// An archive with one stored and one compressed file, with or without the records used past 4 GB.
+    static func archive(_ files: [(String, Data, Bool)], zip64: Bool) throws -> Data {
+        var body = Data(), list = Data()
+        func put(_ d: inout Data, _ v: Int, _ bytes: Int) { for i in 0..<bytes { d.append(UInt8((UInt64(truncatingIfNeeded: v) >> (8 * i)) & 0xff)) } }
+        for (name, data, squeeze) in files {
+            var packed = data
+            if squeeze {
+                var out = Data()
+                let filter = try OutputFilter(.compress, using: .zlib) { if let d = $0 { out.append(d) } }
+                try filter.write(data); try filter.finalize()
+                packed = out
+            }
+            let local = body.count, title = Data(name.utf8), method = squeeze ? 8 : 0
+            put(&body, 0x04034b50, 4); put(&body, 20, 2); put(&body, 0, 2); put(&body, method, 2); put(&body, 0, 8)
+            put(&body, packed.count, 4); put(&body, data.count, 4); put(&body, title.count, 2); put(&body, 0, 2)
+            body += title; body += packed
+            put(&list, 0x02014b50, 4); put(&list, 20, 2); put(&list, 20, 2); put(&list, 0, 2); put(&list, method, 2); put(&list, 0, 8)
+            put(&list, zip64 ? 0xffffffff : packed.count, 4); put(&list, zip64 ? 0xffffffff : data.count, 4)
+            put(&list, title.count, 2); put(&list, zip64 ? 28 : 0, 2); put(&list, 0, 10); put(&list, zip64 ? 0xffffffff : local, 4)
+            list += title
+            if zip64 { put(&list, 1, 2); put(&list, 24, 2); put(&list, data.count, 8); put(&list, packed.count, 8); put(&list, local, 8) }
+        }
+        var all = body + list
+        if zip64 {
+            let end = all.count
+            put(&all, 0x06064b50, 4); put(&all, 44, 8); put(&all, 45, 2); put(&all, 45, 2); put(&all, 0, 8)
+            put(&all, files.count, 8); put(&all, files.count, 8); put(&all, list.count, 8); put(&all, body.count, 8)
+            put(&all, 0x07064b50, 4); put(&all, 0, 4); put(&all, end, 8); put(&all, 1, 4)
+        }
+        put(&all, 0x06054b50, 4); put(&all, 0, 4)
+        put(&all, zip64 ? 0xffff : files.count, 2); put(&all, zip64 ? 0xffff : files.count, 2)
+        put(&all, zip64 ? 0xffffffff : list.count, 4); put(&all, zip64 ? 0xffffffff : body.count, 4); put(&all, 0, 2)
+        return all
+    }
+
+    /// The fixes and new features that a simulator can exercise.
+    @MainActor static func more(_ window: UIWindow) async {
+        func pause(_ s: Double) async { try? await Task.sleep(nanoseconds: UInt64(s * 1e9)) }
+        var time = AudioTimeStamp(); time.mFlags = .sampleTimeValid
+
+        note("step", "zip import")
+        for zip64 in [false, true] {
+            let small = Data("kept as it is".utf8), large = Data((0..<3_000_000).map { UInt8(truncatingIfNeeded: $0 / 7) })
+            let name = zip64 ? "big64" : "plain"
+            let url = FileManager.default.temporaryDirectory.appendingPathComponent(name + ".zip")
+            do {
+                try archive([("a/small.txt", small, false), ("a/large.bin", large, true)], zip64: zip64).write(to: url)
+                let said = try Importer.add(url)
+                let at = Storage.root.appendingPathComponent("Sounds/\(name)/a")
+                let same = (try? Data(contentsOf: at.appendingPathComponent("small.txt"))) == small
+                    && (try? Data(contentsOf: at.appendingPathComponent("large.bin"))) == large
+                note("wrotezip-\(name)", "\(said) contents right: \(same)")
+            } catch { note("wrotezip-\(name)", "failed: \(error.localizedDescription)") }
+        }
+
+        note("step", "automation")
+        for (plugin, effect) in [("ST Comp", true), ("Surge XT", false)] {
+            guard let u = unit(plugin, effect: effect), (try? u.allocateRenderResources()) != nil else { note("wroteauto-\(plugin)", "could not load"); continue }
+            _ = await run(u, buses: 1, rounds: 2, at: &time)
+            let params = Array((u.parameterTree?.allParameters ?? []).prefix(8))
+            var aimed: [(AUParameter, AUValue, AUValue)] = params.map { ($0, $0.value, $0.value > 0.5 ? 0.1 : 0.9) }
+            let schedule = u.scheduleParameterBlock
+            for (p, _, target) in aimed { schedule(AUEventSampleTimeImmediate, 0, p.address, target) }
+            _ = await run(u, buses: 1, rounds: 4, at: &time)
+            await pause(0.5)
+            let moved = aimed.filter { abs($0.0.value - $0.1) > 0.05 }.count
+            note("wroteauto-\(plugin)", "\(moved) of \(aimed.count) controls followed the automation")
+            aimed = []
+            u.isRenderingOffline = true
+            let peaks = await run(u, buses: 1, rounds: 40, at: &time)
+            if !effect { u.sendMIDI(0x90, data1: 60, data2: 100) }
+            let after = await run(u, buses: 1, rounds: 40, at: &time)
+            note("wroteexport-\(plugin)", "marked as export, peak \(max(peaks[0], after[0]))")
+            u.deallocateRenderResources()
+        }
+
+        note("step", "extra outputs")
+        for p in Storage.list().filter({ $0.kind == "instruments" && ["Surge XT", "Vital", "Odin2", "Dexed", "sfizz", "OB-Xf"].contains($0.name) }) {
+            guard let u = unit(p.name, effect: false), (try? u.allocateRenderResources()) != nil else { note("wroteouts-\(p.name)", "could not load"); continue }
+            _ = await run(u, buses: 8, rounds: 3, at: &time)
+            await pause(0.5)
+            u.sendMIDI(0x90, data1: 60, data2: 100)
+            let peaks = await run(u, buses: 8, rounds: 60, at: &time)
+            let log = u.diagnostics.components(separatedBy: "SWITCHED ").dropFirst().map { $0.prefix(while: { $0 != ";" }) }
+            note("wroteouts-\(p.name)", "peaks \(peaks) switched \(log)")
+            u.deallocateRenderResources()
+        }
+
+        note("step", "sidechain switching")
+        if let u = unit("ST Comp", effect: true), (try? u.allocateRenderResources()) != nil {
+            _ = await run(u, buses: 1, rounds: 3, at: &time)
+            await pause(0.5)
+            let peaks = await run(u, buses: 1, rounds: 30, at: &time)
+            let log = u.diagnostics.components(separatedBy: "SWITCHED ").dropFirst().map { $0.prefix(while: { $0 != ";" }) }
+            note("wroteside", "switched \(log), still plays: peak \(peaks[0])")
+            u.deallocateRenderResources()
+        }
+
+        note("step", "two windows")
+        if let a = unit("ST Comp", effect: true), let b = unit("ST Comp", effect: true), let va = a.openEditor(), let vb = b.openEditor(),
+           let pa = va.subviews.first, let pb = vb.subviews.first {
+            va.frame.origin = .zero; vb.frame.origin = CGPoint(x: 0, y: 300)
+            window.addSubview(va); window.addSubview(vb)
+            await pause(1)
+            let point = NSSelectorFromString("eventAt:type:"), ask = NSSelectorFromString("convertRectToScreen:")
+            typealias Point = @convention(c) (AnyObject, Selector, CGPoint, Int) -> UnsafeRawPointer?
+            typealias Ask = @convention(c) (AnyObject, Selector, CGRect) -> CGRect
+            var seen: [String] = []
+            for (view, label) in [(pa, "first"), (pb, "second"), (pa, "first")] {
+                _ = unsafeBitCast(view.method(for: point), to: Point.self)(view, point, .zero, 5)
+                let r = unsafeBitCast(window.method(for: ask), to: Ask.self)(window, ask, .zero)
+                seen.append("\(label) -> \(Int(r.origin.y - UIScreen.main.bounds.height))")
+            }
+            note("wrotewindows", "pop-ups follow the window pointed at (0 then 300 then 0): \(seen.joined(separator: ", "))")
+            a.closeEditor(); b.closeEditor(); va.removeFromSuperview(); vb.removeFromSuperview()
+        } else { note("wrotewindows", "could not open two windows") }
+
+        note("step", "audio restart")
+        let player = Player()
+        player.start()
+        await pause(3)
+        let before = player.engine.isRunning
+        for (label, name) in [("headphones", AVAudioSession.routeChangeNotification), ("device change", Notification.Name.AVAudioEngineConfigurationChange)] {
+            player.engine.stop()
+            NotificationCenter.default.post(name: name, object: name == .AVAudioEngineConfigurationChange ? player.engine : nil)
+            await pause(1)
+            note("wroterestart-\(label)", "was running \(before), after stopping and the notice: running \(player.engine.isRunning)")
+        }
+        player.engine.stop()
+        note("step", "done")
     }
 
     /// How many clearly different shades the picture has. A blank window has one or two.
@@ -275,6 +442,7 @@ enum SelfTest {
                     u.deallocateRenderResources()
                 }
             }
+            await more(window)
             note("window1", "1x1 shades 9"); note("window2", "1x1"); note("peak", "1"); note("result", "FINISHED")
             exit(0)
         }

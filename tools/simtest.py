@@ -177,7 +177,7 @@ def test(udid, name, stubs):
     # The app's own record of a crash, for when the system writes none.
     own = results(udid).parents[1] / "Library/Caches/last-crash.txt"
     own.unlink(missing_ok=True)
-    console, hung = launch(udid, 90, SELFTEST=name, SELFTEST_STUBS=stubs)
+    console, hung = launch(udid, 400, SELFTEST=name, SELFTEST_STUBS=stubs)
     result = results(udid) / f"{name}.txt"
     notes = {}
     for line in result.read_text().splitlines() if result.exists() else []:
