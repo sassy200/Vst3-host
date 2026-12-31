@@ -32,6 +32,8 @@ final class Player: ObservableObject {
     let engine = AVAudioEngine()
     @Published var model: Model?
     private var midiClient = MIDIClientRef(), midiPort = MIDIPortRef()
+    private var played: HostAudioUnit?
+    private var watching: [NSObjectProtocol] = []
 
     /// Plays the loaded instrument from any connected keyboard. A DAW does this for the extensions; on its
     /// own the app has to listen itself.
@@ -48,15 +50,34 @@ final class Player: ObservableObject {
                 }
             }
             if messages.isEmpty { return }
-            DispatchQueue.main.async {
-                for m in messages { self?.model?.unit.sendMIDI(m.0, data1: m.1, data2: m.2) }
-            }
+            // Straight from the MIDI thread: waiting for the main thread made notes late while a window was drawing.
+            for m in messages { self?.played?.sendMIDI(m.0, data1: m.1, data2: m.2) }
         }
         connectSources()
     }
 
     private func connectSources() {
         for i in 0..<MIDIGetNumberOfSources() { MIDIPortConnectSource(midiPort, MIDIGetSource(i), nil) }
+    }
+
+    /// A call, Siri, or headphones or an interface coming or going stops the engine. Nothing else restarts it.
+    func resume() {
+        guard played != nil, !engine.isRunning else { return }
+        try? AVAudioSession.sharedInstance().setActive(true)
+        try? engine.start()
+    }
+
+    private func watchAudio() {
+        let centre = NotificationCenter.default
+        for name in [AVAudioSession.interruptionNotification, AVAudioSession.routeChangeNotification,
+                     AVAudioSession.mediaServicesWereResetNotification, .AVAudioEngineConfigurationChange] {
+            watching.append(centre.addObserver(forName: name, object: nil, queue: .main) { [weak self] note in
+                let began = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt == AVAudioSession.InterruptionType.began.rawValue
+                if began { return }
+                // The change is still settling when this arrives.
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { self?.resume() }
+            })
+        }
     }
 
     func start() {
@@ -74,6 +95,8 @@ final class Player: ObservableObject {
                 try? self.engine.start()
                 let model = Model(unit: u)
                 self.model = model
+                self.played = u
+                self.watchAudio()
                 self.listenToMIDI()
                 self.reopen(model)
             }
@@ -151,7 +174,7 @@ struct HostApp: App {
             try? FileManager.default.createDirectory(at: documents.appendingPathComponent("Sounds"), withIntermediateDirectories: true)
             player.start()
         }
-        .onChange(of: phase) { if $0 != .active { player.remember() } }
+        .onChange(of: phase) { if $0 != .active { player.remember() } else { player.resume() } }
     }
 }
 #endif

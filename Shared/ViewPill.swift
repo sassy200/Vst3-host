@@ -70,6 +70,7 @@ final class ViewPill: NSObject, UIGestureRecognizerDelegate, UIPopoverPresentati
         place()
 
         pill.addGestureRecognizer(UIPanGestureRecognizer(target: self, action: #selector(drag)))
+        pill.addGestureRecognizer(UIHoverGestureRecognizer(target: self, action: #selector(hover)))
         let tap = UITapGestureRecognizer(target: self, action: #selector(threeFingerTap))
         tap.numberOfTouchesRequired = 3
         tap.delaysTouchesEnded = false
@@ -82,7 +83,7 @@ final class ViewPill: NSObject, UIGestureRecognizerDelegate, UIPopoverPresentati
             self.setIcon(self.toggle, editor == nil ? "macwindow" : "slider.horizontal.3")
             self.toggle.accessibilityLabel = editor == nil ? "Show plug-in window" : "Show sliders"
         }.store(in: &watching)
-        model.$tick.sink { [weak self] _ in
+        model.beat.sink { [weak self] _ in
             guard let self = self else { return }
             self.toggle.isEnabled = self.model.unit.pluginPath != nil
             self.updateBadges()
@@ -229,6 +230,15 @@ final class ViewPill: NSObject, UIGestureRecognizerDelegate, UIPopoverPresentati
             self.root?.layoutIfNeeded()
         }
         wake()
+    }
+
+    /// A mouse resting on the faded control brings it back.
+    @objc private func hover(_ pointer: UIHoverGestureRecognizer) {
+        switch pointer.state {
+        case .began: wake(stay: true); showBadges(true)
+        case .ended, .cancelled: wake()
+        default: break
+        }
     }
 
     @objc private func threeFingerTap() {

@@ -20,6 +20,7 @@ typedef int32_t (*LinkCallback)(void *link, const CVTimeStamp *now, const CVTime
 @end
 @implementation SHDisplayLink @end
 
+BOOL SHAppHidden;
 static char QueueKey;
 #define LINK(p) ((__bridge SHDisplayLink *)(p))
 
@@ -29,7 +30,7 @@ static void Pace(SHDisplayLink *link) {
 }
 static void Tick(SHDisplayLink *link) {
     if (link->timer && link->fps != SHFramesPerSecond()) Pace(link);
-    if (!link->callback) return;
+    if (!link->callback || SHAppHidden) return;
     CVTimeStamp t = {0};
     t.videoTimeScale = 1000 * link->fps;
     t.videoRefreshPeriod = 1000;
@@ -96,6 +97,11 @@ static NSDictionary *Description(id me, SEL cmd) { return @{@"NSScreenNumber": @
 
 // ---- Plug-ins resize their drawing when told a view's frame changed. UIKit never says so.
 __attribute__((constructor)) static void StartNotices(void) {
+    // Only the app is told these; an Audio Unit is put to sleep by the system instead.
+    [NSNotificationCenter.defaultCenter addObserverForName:UIApplicationDidEnterBackgroundNotification object:nil queue:nil
+                                                usingBlock:^(NSNotification *n) { SHAppHidden = YES; }];
+    [NSNotificationCenter.defaultCenter addObserverForName:UIApplicationWillEnterForegroundNotification object:nil queue:nil
+                                                usingBlock:^(NSNotification *n) { SHAppHidden = NO; }];
     class_addMethod(NSClassFromString(@"NSScreen"), NSSelectorFromString(@"deviceDescription"), (IMP)Description, "@@:");
     class_addMethod([UIScreen class], NSSelectorFromString(@"deviceDescription"), (IMP)Description, "@@:");
 

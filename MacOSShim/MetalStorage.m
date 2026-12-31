@@ -17,6 +17,13 @@ static BytesIMP newBufferBytes;
 static void Remember(MTLTextureDescriptor *d) {
     NSUserDefaults *u = NSUserDefaults.standardUserDefaults;
     @synchronized (u) {
+        // Only the first of each kind: writing this down for every picture slowed windows that make many.
+        static NSMutableSet<NSString *> *seen;
+        if (!seen) seen = [NSMutableSet set];
+        NSString *kind = [NSString stringWithFormat:@"%lu %lu %lu %lu %lu", (unsigned long)d.pixelFormat, (unsigned long)d.textureType,
+                          (unsigned long)d.sampleCount, (unsigned long)d.storageMode, (unsigned long)d.usage];
+        if ([seen containsObject:kind]) return;
+        [seen addObject:kind];
         NSMutableArray *steps = [([u stringArrayForKey:@"steps"] ?: @[]) mutableCopy];
         if ([steps.lastObject hasPrefix:@"texture:"]) [steps removeLastObject];
         [steps addObject:[NSString stringWithFormat:@"texture: format %lu type %lu size %lux%lux%lu samples %lu mips %lu storage %lu usage %lu",

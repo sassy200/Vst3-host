@@ -1,4 +1,5 @@
 import SwiftUI
+import Combine
 import UniformTypeIdentifiers
 import AudioToolbox
 import os
@@ -16,6 +17,11 @@ final class Model: ObservableObject {
     /// Set by the floating pill, which owns the info popover.
     var openInfo: (() -> Void)?
     var keyboardVisible = false
+    /// Four times a second, for the floating control. Screens are only redrawn when they show live figures.
+    let beat = PassthroughSubject<Void, Never>()
+    var infoShown = false
+    @Published var importing = false
+    private var shownError: String?
     private var timer: Timer?
 
     init(unit: HostAudioUnit) {
@@ -26,7 +32,9 @@ final class Model: ObservableObject {
         timer = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] _ in
             guard let self = self else { return }
             if self.params != self.unit.parameterTree?.allParameters ?? [] { self.editor = nil; self.refresh() }
-            self.tick &+= 1
+            self.beat.send()
+            if self.infoShown || (self.editor == nil && self.unit.pluginPath != nil) { self.tick &+= 1 }
+            if self.unit.loadError != self.shownError { self.shownError = self.unit.loadError; self.tick &+= 1 }
         }
     }
     deinit { timer?.invalidate() }
@@ -58,13 +66,20 @@ final class Model: ObservableObject {
     }
     func showInfo() { refresh(); openInfo?() }
     func browse() { refresh(); browsing = true }
-    /// Takes in whatever was picked and says where each thing went.
-    func add(_ urls: [URL]) -> String {
-        let lines = urls.map { url -> String in
-            do { return try Importer.add(url) } catch { return "\(url.lastPathComponent): \(error.localizedDescription)" }
+    /// Takes in whatever was picked and says where each thing went. Large libraries take a while, so it is
+    /// done off the main thread.
+    func add(_ urls: [URL], done: @escaping (String) -> Void) {
+        importing = true
+        DispatchQueue.global(qos: .userInitiated).async {
+            let lines = urls.map { url -> String in
+                do { return try Importer.add(url) } catch { return "\(url.lastPathComponent): \(error.localizedDescription)" }
+            }
+            DispatchQueue.main.async {
+                self.log += lines.map { "import: \($0)\n" }.joined()
+                self.importing = false
+                done(lines.joined(separator: "\n"))
+            }
         }
-        log += lines.map { "import: \($0)\n" }.joined()
-        return lines.joined(separator: "\n")
     }
 }
 
@@ -245,6 +260,8 @@ struct PluginBrowser: View {
             .toolbarBackground(Theme.background, for: .navigationBar)
             .toolbarBackground(.visible, for: .navigationBar)
             .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always))
+            .overlay { if model.importing { ProgressView("Importing…").padding(24).card() } }
+            .interactiveDismissDisabled(model.importing)
             .navigationTitle("Plug-ins")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -258,7 +275,7 @@ struct PluginBrowser: View {
                 ToolbarItem(placement: .navigationBarTrailing) { NavigationLink("Manual") { ManualView() } }
             }
             .sheet(item: $picking) { kind in
-                FilePicker(folder: kind == .folder) { urls in report = model.add(urls) }
+                FilePicker(folder: kind == .folder) { urls in model.add(urls) { report = $0 } }
             }
             .alert("Import", isPresented: Binding(get: { report != nil }, set: { if !$0 { report = nil; model.refresh() } })) {
                 Button("OK") {}
@@ -421,6 +438,8 @@ struct InfoPanel: View {
         .background(Theme.background.ignoresSafeArea())
         .preferredColorScheme(.light)
         .tint(Theme.accent)
+        .onAppear { model.infoShown = true }
+        .onDisappear { model.infoShown = false }
     }
 
     private func presetCard(_ plugin: String) -> some View {

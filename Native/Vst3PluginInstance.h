@@ -45,9 +45,21 @@ public:
     ~Instance();
     // Applies a new sample rate or block size to this instance. Call only while audio is not processing it.
     bool reconfigure(double rate, int maxFrames);
+    // Whether the sound is being exported rather than played. Same rule: not while processing.
+    void setOffline(bool on);
+    // Switches on a side-chain input or an extra output, once the DAW is seen to use it. Same rule.
+    void activate(bool input, int bus);
     // Audio thread: queue events, then process. No allocation or locks in host code.
     void event(const Msg &m);
-    void process(float **in, float **out, int frames);
+    // `side` may be null. `out` holds a left and a right pointer for each of `buses` outputs.
+    void process(float **in, float **side, float *(*out)[2], int buses, int frames);
+    // Too much is queued to take more before the next process call.
+    bool full() const;
+    // Forgets what is queued, for buffers that are not processed (bypass).
+    void drop();
+    // MIDI the plug-in sent during the last process call. Returns the length, or 0 past the end / for other events.
+    int midiCount() const;
+    int midiAt(int i, uint8_t bytes[3], int32 &offset) const;
     // Audio thread: where the host's song is, for the next process call. Without it the plug-in
     // is told 4/4 at tempo() with the transport stopped.
     struct Transport { double tempo, beat, barBeat, samplePosition, cycleStart, cycleEnd; int numerator, denominator;
@@ -80,7 +92,10 @@ private:
     Vst::IAudioProcessor *proc = nullptr;
     Vst::IEditController *ctl = nullptr;
     bool separate = false;
-    Events *events = nullptr;
+    Events *events = nullptr, *sent = nullptr;
+    bool offline = false;
+    double sampleRate = 48000;
+    int blockSize = 1024;
     Changes *changes = nullptr;
     Context *context = nullptr;
     Vst::ProcessContext time{};
