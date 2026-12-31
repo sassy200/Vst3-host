@@ -224,6 +224,15 @@ enum SelfTest {
                     }
                 }
             }
+            // What a DAW project keeps when it asks for a plug-in this build does not have.
+            let d = AudioComponentDescription(componentType: kAudioUnitType_MusicDevice, componentSubType: 0x76336c63,
+                                              componentManufacturer: 0x53617373, componentFlags: 0, componentFlagsMask: 0)
+            if let lost = try? HostAudioUnit(componentDescription: d, options: []) {
+                lost.fullState = ["vst3.name": "VST_NotInThisBuild", "vst3.component": Data([1, 2, 3]), "vst3.controller": Data()]
+                await pause(2)
+                let kept = (lost.fullState ?? [:]).keys.filter { $0.hasPrefix("vst3.") }.sorted()
+                note("wrotelost", "saving after a missing plug-in keeps: \(kept.isEmpty ? "nothing" : kept.joined(separator: ", "))")
+            }
             note("window1", "1x1 shades 9"); note("window2", "1x1"); note("peak", "1"); note("result", "FINISHED")
             exit(0)
         }
