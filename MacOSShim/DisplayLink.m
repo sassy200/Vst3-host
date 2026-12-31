@@ -30,11 +30,7 @@ static void Pace(SHDisplayLink *link) {
 }
 static void Tick(SHDisplayLink *link) {
     if (link->timer && link->fps != SHFramesPerSecond()) Pace(link);
-<<<<<<< HEAD
-    if (!link->callback) return;
-=======
     if (!link->callback || SHAppHidden) return;
->>>>>>> v38
     CVTimeStamp t = {0};
     t.videoTimeScale = 1000 * link->fps;
     t.videoRefreshPeriod = 1000;

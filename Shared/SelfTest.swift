@@ -359,7 +359,6 @@ enum SelfTest {
             let moved = NSHomeDirectory() + "/Library/Caches/VST_Shrub/SHRUB-engine"
             note("moved", "\((try? FileManager.default.contentsOfDirectory(atPath: moved)) ?? [])")
         }
-<<<<<<< HEAD
         // Where did the plug-in write? Under the app's own home, or the system /Library an iPad refuses?
         for (label, base) in [("home", NSHomeDirectory() + "/Library"), ("system", "/Library")] {
             for sub in ["/Application Support", "/Caches", "/Preferences", ""] {
@@ -391,8 +390,6 @@ enum SelfTest {
             note("cpu", costs + "over 5s")
             unit.closeEditor()
         }
-=======
->>>>>>> v38
         note("diagnostics", unit.diagnostics)
         note("result", "FINISHED")
         exit(0)
