@@ -64,6 +64,8 @@ def executable(bundle):
     return next((p for p in sorted(macos.glob("*")) if p.is_file()), None)
 
 def add(bundle, name, kind):
+    if name == "Shrub Editor":  # Shrub's name from 2.90; saved projects and the manual know it by the old one
+        name = "Shrub"
     key = re.sub(r"[^A-Za-z0-9]", "", name)
     if not executable(bundle):
         return warn(f"{name}: no Mach-O in Contents/MacOS, skipped")
