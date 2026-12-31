@@ -5,24 +5,10 @@ on:
 jobs:
   look:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-    permissions:
-      actions: read
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v7
-        with:
-          name: Vst3Host-unsigned
-          run-id: '52660753643'
-          github-token: ${{ github.token }}
-          path: ipa
       - run: |
-          unzip -q ipa/*.ipa -d unpacked
-          python3 tools/probe_shrub.py unpacked/Payload/Vst3Host.app/Frameworks/VST_Shrub.framework
-          fw=unpacked/Payload/Vst3Host.app/Frameworks
-          nm=$(which llvm-nm || ls /usr/bin/llvm-nm-* | head -1)
-          echo "STUB-EXPORTS"; $nm -g --defined-only $fw/MacOSShim.framework/MacOSShim | grep -E "_NS(HomeDirectory|TemporaryDirectory|SearchPath|UserName|FullUserName)" || echo none
-          echo "SHRUB-IMPORTS"; $nm -u $fw/VST_Shrub.framework/VST_Shrub | grep -E "_(mkdir|open|fopen|stat|lstat|access|rename|unlink|remove|rmdir|chmod|opendir|statfs|realpath|utime|utimes|creat|openat|mkstemp)($|\$)|NSFileManager|createDirectory" || echo none
-          od=$(which llvm-objdump || ls /usr/bin/llvm-objdump-* | head -1)
-          echo "BINDS"; for p in Shrub Vital; do echo "== $p"; $od --macho --bind --weak-bind --lazy-bind $fw/VST_$p.framework/VST_$p 2>&1 | grep -E "NSHomeDirectory|NSUserName|_NSSearchPath" | head; $nm -m -u $fw/VST_$p.framework/VST_$p | grep -E "NSHomeDirectory|NSSearchPath"; done
-          echo "SHIM-TRIE"; $od --macho --exports-trie $fw/MacOSShim.framework/MacOSShim | grep -E "HomeDirectory|UserName|SearchPath" || echo none
+          for v in 2.84 2.90; do
+            curl -sSIL -o /dev/null -w "Install_Shrub_$v.pkg %{http_code} %{size_download}\n" "https://shrub.audio/plugin/Install_Shrub_$v.pkg" || true
+            curl -sSL -o s.pkg "https://shrub.audio/plugin/Install_Shrub_$v.pkg" && ls -l s.pkg && sha256sum s.pkg || echo "$v unavailable"
+          done
