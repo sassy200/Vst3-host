@@ -22,9 +22,14 @@ setup)
   $XCODEGEN generate
   ;;
 collect)
-  # Installers too large to commit are attached to the latest GitHub release.
-  gh release download --dir BundledPlugins --clobber --pattern '*.dmg' --pattern '*.pkg' --pattern '*.zip' ||
-    echo "::warning::no installers downloaded from the latest release"
+  # Installers too large to commit are attached to GitHub releases. Every published one is read, not just
+  # the latest: publishing a newer release would otherwise drop the installers on the older ones.
+  tags=$(gh api 'repos/{owner}/{repo}/releases?per_page=100' --jq '.[] | select(.draft | not) | .tag_name') ||
+    echo "::warning::could not list the releases"
+  for tag in $tags; do
+    gh release download "$tag" --dir BundledPlugins --clobber --pattern '*.dmg' --pattern '*.pkg' --pattern '*.zip' ||
+      echo "::warning::no installers downloaded from release $tag"
+  done
   python3 tools/collect.py collect
   # Pianoteq is left out: the copy on the release is not signed by its maker and carries an added library.
   # Delete it before anything loads it.
