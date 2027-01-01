@@ -733,12 +733,84 @@ static BOOL Holds(NSURL *folder, BOOL (^accepts)(NSURL *), CFTimeInterval until)
 // The Mac's "choose a file" box becomes the iPad's file picker. Plug-ins use it to load samples and ROMs.
 // Saving is not offered: it answers as if the person pressed Cancel, which is what the empty stand-in did.
 SHIM @interface NSSavePanel : NSPanel @end
-@implementation NSSavePanel
+@interface NSSavePanel () <UIDocumentPickerDelegate>
+- (UIViewController *)top;
+@end
+// "Save as". iPadOS asks for the folder and the plug-in writes the file into it under the name it suggested.
+// The answer must come later, never from inside the call: a plug-in told at once that it was cancelled throws
+// away the object it is still setting up, and crashes a moment afterwards (Shrub's Export MIDI did).
+@implementation NSSavePanel {
+    NSString *_name;
+    NSArray<NSString *> *_extensions;
+    NSURL *_url;
+    void (^_saved)(NSInteger);
+    id _held;  // the plug-in may let go of the panel while the picker is still up
+}
 + (instancetype)savePanel { return [self new]; }
-- (NSURL *)URL { return nil; }
-- (NSInteger)runModal { return 0; }
-- (void)beginWithCompletionHandler:(void (^)(NSInteger))done { if (done) done(0); }
-- (void)beginSheetModalForWindow:(id)window completionHandler:(void (^)(NSInteger))done { if (done) done(0); }
+- (void)setNameFieldStringValue:(NSString *)name { _name = [name copy]; }
+- (NSString *)nameFieldStringValue { return _name ?: @""; }
+- (void)setAllowedFileTypes:(NSArray *)types { _extensions = [types copy]; }
+- (void)setAllowedContentTypes:(NSArray<UTType *> *)types {
+    NSMutableArray *extensions = [NSMutableArray array];
+    for (UTType *type in types) if (type.preferredFilenameExtension) [extensions addObject:type.preferredFilenameExtension];
+    _extensions = extensions;
+}
+- (NSURL *)URL { return _url; }
+- (UIViewController *)top {
+    UIViewController *top = nil;
+    for (UIResponder *r = editorRoot; r; r = r.nextResponder)
+        if ([r isKindOfClass:UIViewController.class]) { top = (UIViewController *)r; break; }
+    while (top.presentedViewController && !top.presentedViewController.isBeingDismissed) top = top.presentedViewController;
+    return top;
+}
+- (void)beginWithCompletionHandler:(void (^)(NSInteger))done {
+    _saved = [done copy];
+    _held = self;
+    _url = nil;
+    [self performSelector:@selector(askWhere) withObject:nil afterDelay:0 inModes:@[NSRunLoopCommonModes]];
+}
+- (void)askWhere {
+    UIViewController *top = [self top];
+    if (!top) { [self answer:0]; return; }
+    UIDocumentPickerViewController *picker = [[UIDocumentPickerViewController alloc] initForOpeningContentTypes:@[UTTypeFolder]];
+    picker.delegate = self;
+    picker.overrideUserInterfaceStyle = UIUserInterfaceStyleLight;
+    [top presentViewController:picker animated:YES completion:nil];
+}
+- (void)documentPicker:(UIDocumentPickerViewController *)picker didPickDocumentsAtURLs:(NSArray<NSURL *> *)urls {
+    NSURL *folder = urls.firstObject;
+    if (!folder) { [self answer:0]; return; }
+    [folder startAccessingSecurityScopedResource];
+    NSString *name = _name.length ? _name.lastPathComponent : @"Untitled";
+    NSString *extension = name.pathExtension;
+    if (_extensions.count && ![_extensions containsObject:extension.lowercaseString]) {
+        extension = _extensions.firstObject;
+        name = [name stringByAppendingPathExtension:extension] ?: name;
+    }
+    // Never over a file that is already there: the person was not asked.
+    NSString *stem = name.stringByDeletingPathExtension;
+    NSURL *url = [folder URLByAppendingPathComponent:name];
+    for (int n = 2; [NSFileManager.defaultManager fileExistsAtPath:url.path]; n++) {
+        NSString *next = [NSString stringWithFormat:@"%@ %d", stem, n];
+        url = [folder URLByAppendingPathComponent:extension.length ? [next stringByAppendingPathExtension:extension] : next];
+    }
+    _url = url;
+    [self answer:1];
+}
+- (void)documentPickerWasCancelled:(UIDocumentPickerViewController *)picker { [self answer:0]; }
+- (void)answer:(NSInteger)answer {
+    void (^done)(NSInteger) = _saved;
+    _saved = nil;
+    if (done) done(answer);
+    _held = nil;
+}
+- (void)beginSheetModalForWindow:(id)window completionHandler:(void (^)(NSInteger))done { [self beginWithCompletionHandler:done]; }
+- (NSInteger)runModal {
+    __block NSInteger answer = -1;
+    [self beginWithCompletionHandler:^(NSInteger r) { answer = r; }];
+    while (answer < 0) [NSRunLoop.currentRunLoop runMode:NSDefaultRunLoopMode beforeDate:[NSDate dateWithTimeIntervalSinceNow:0.05]];
+    return answer;
+}
 @end
 
 SHIM @interface NSOpenPanel : NSSavePanel <UIDocumentPickerDelegate> @end
@@ -786,13 +858,6 @@ SHIM @interface NSOpenPanel : NSSavePanel <UIDocumentPickerDelegate> @end
 - (void)setAllowsMultipleSelection:(BOOL)b { _many = b; }
 - (NSArray<NSURL *> *)URLs { return _urls ?: @[]; }
 - (NSURL *)URL { return _urls.firstObject; }
-- (UIViewController *)top {
-    UIViewController *top = nil;
-    for (UIResponder *r = editorRoot; r; r = r.nextResponder)
-        if ([r isKindOfClass:UIViewController.class]) { top = (UIViewController *)r; break; }
-    while (top.presentedViewController && !top.presentedViewController.isBeingDismissed) top = top.presentedViewController;
-    return top;
-}
 - (void)beginWithCompletionHandler:(void (^)(NSInteger))done {
     UIViewController *top = [self top];
     if (!top) { if (done) done(0); return; }
