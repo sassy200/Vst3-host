@@ -39,7 +39,7 @@ jobs:
   # memory, inside the usual sfizz window. The released sfizz loads every sample it plays into memory whole.
   sfizz:
     runs-on: macos-26-intel
-    timeout-minutes: 40
+    timeout-minutes: 100
     steps:
       - uses: actions/checkout@v7
       - name: Build
