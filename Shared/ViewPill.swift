@@ -125,9 +125,18 @@ final class ViewPill: NSObject, UIGestureRecognizerDelegate, UIPopoverPresentati
     /// For a DAW window that cuts the plug-in off: what size the DAW gave us, kept in the diagnostics.
     private func noteSizes() {
         guard let root = root, let window = root.window else { return }
-        let frame = root.convert(root.bounds, to: window)
+        var frame = root.convert(root.bounds, to: window)
+        // Minimised and opened again, rem daw could be left with the host drawn bigger than its window, every
+        // edge off screen. In a DAW our view never has a reason to be larger than the window it is in.
+        if parent is AudioUnitViewController, root.transform.isIdentity, let above = root.superview,
+           frame.width > window.bounds.width + 1 || frame.height > window.bounds.height + 1 {
+            model.unit.note("size: was \(Int(frame.width))x\(Int(frame.height)), put back to the window")
+            root.frame = above.convert(window.bounds, from: window)
+            frame = window.bounds
+        }
         let text = "size: view \(Int(frame.minX)),\(Int(frame.minY)) \(Int(frame.width))x\(Int(frame.height)) "
-            + "window \(Int(window.bounds.width))x\(Int(window.bounds.height))"
+            + "window \(Int(window.bounds.width))x\(Int(window.bounds.height)) screen \(Int(window.screen.bounds.width))x\(Int(window.screen.bounds.height)) "
+            + "scale \(root.transform.a) \(window.transform.a)"
         if text != sizes { sizes = text; model.unit.note(text) }
     }
 

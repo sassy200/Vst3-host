@@ -551,7 +551,7 @@ enum SelfTest {
                     for n in 1...20 { await click(248.0 / 900, 25.0 / 643, 0.6); note("arrows", "\(n) clicks survived") }
                     shoot()
                 }
-                if name.contains("sfizz"), let volume = unit.parameterTree?.allParameters.first(where: { $0.displayName.lowercased().contains("volume") }) {
+                if name.contains("sfizz"), let volume = unit.parameterTree?.allParameters.first(where: { $0.displayName == "Controller 7" }) {
                     shoot()
                     for target: AUValue in [1, 0.1] {
                         unit.scheduleParameterBlock(AUEventSampleTimeImmediate, 0, volume.address, target)
