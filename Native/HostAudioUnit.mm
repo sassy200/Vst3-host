@@ -614,12 +614,17 @@ struct Frame : Steinberg::IPlugFrame {
                 uint64_t started = mach_absolute_time();
                 host::Instance *p = engine->plugin;
                 host::Msg m;
-                while (p && !p->full() && engine->ring.pop(m)) p->event(m);
+                // A MIDI controller that moves a parameter is shown in the plug-in's window like automation.
+                auto give = [&](const host::Msg &message) {
+                    host::Msg moved;
+                    if (p->event(message, &moved) && engine->automation.push(moved)) engine->ask();
+                };
+                while (p && !p->full() && engine->ring.pop(m)) give(m);
                 for (const AURenderEvent *e = event; e && p; e = e->head.next) {
                     int64_t off = e->head.eventSampleTime - (int64_t)ts->mSampleTime;
                     int32_t o = (int32_t)(off < 0 ? 0 : off >= frames ? frames - 1 : off);
                     if (e->head.eventType == AURenderEventMIDI) {
-                        p->event({true, 0, 0, {e->MIDI.data[0], e->MIDI.data[1], e->MIDI.data[2]}, o});
+                        give({true, 0, 0, {e->MIDI.data[0], e->MIDI.data[1], e->MIDI.data[2]}, o});
                     } else if (e->head.eventType == AURenderEventParameter || e->head.eventType == AURenderEventParameterRamp) {
                         host::Msg change{false, (uint32_t)e->parameter.parameterAddress, e->parameter.value, {0, 0, 0}, o};
                         p->event(change);

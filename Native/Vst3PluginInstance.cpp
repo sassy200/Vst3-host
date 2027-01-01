@@ -178,10 +178,10 @@ bool Instance::setup(double rate, int maxFrames, std::string &log) {
     return true;
 }
 
-void Instance::event(const Msg &m) {
+bool Instance::event(const Msg &m, Msg *moved) {
     int32 index;
     auto param = [&](ParamID id, double v) { if (auto *q = changes->addParameterData(id, index)) q->addPoint(m.offset, v, index); };
-    if (!m.midi) { param(m.id, m.value); return; }
+    if (!m.midi) { param(m.id, m.value); return false; }
     int status = m.bytes[0] & 0xF0, ch = m.bytes[0] & 0x0F, d1 = m.bytes[1] & 127, d2 = m.bytes[2] & 127;
     Event e{}; e.sampleOffset = m.offset;
     if (status == 0x90 && d2) {
@@ -191,10 +191,13 @@ void Instance::event(const Msg &m) {
     } else {
         int cc = -1;
         if (status == 0xB0) cc = d1; else if (status == 0xD0) cc = kAfterTouch; else if (status == 0xE0) cc = kPitchBend;
-        if (cc < 0 || midiMap[ch * 130 + cc] < 0) return;
+        if (cc < 0 || midiMap[ch * 130 + cc] < 0) return false;
         double v = status == 0xE0 ? (d1 | (d2 << 7)) / 16383.0 : (status == 0xD0 ? d1 : d2) / 127.0;
         param((ParamID)midiMap[ch * 130 + cc], v);
+        if (moved) *moved = {false, (uint32_t)midiMap[ch * 130 + cc], v, {0, 0, 0}, m.offset};
+        return true;
     }
+    return false;
 }
 
 void Instance::transport(const Transport &t) {
