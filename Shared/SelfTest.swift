@@ -556,11 +556,27 @@ enum SelfTest {
                     for target: AUValue in [1, 0.1] {
                         unit.scheduleParameterBlock(AUEventSampleTimeImmediate, 0, volume.address, target)
                         _ = play(unit); await pause(2); shoot()
-                        note("wroteknob-\(target)", "scheduled \(volume.displayName) to \(target), host reads \(volume.value)")
+                        note("wroteknob-\(target)", "scheduled \(volume.displayName) to \(target), plug-in has \(unit.parameterTree!.implementorValueProvider(volume))")
                     }
                     volume.value = 0.8; _ = play(unit); await pause(2); shoot()
+                    // The top right corner of each picture, where the volume knob is: 1 as loaded, 2 after
+                    // automating to 1.0, 3 after 0.1, 4 after setting 0.8 directly.
+                    let r = editor.convert(editor.bounds, to: window)
+                    let part = CGRect(x: r.maxX - r.width * 0.3, y: r.minY, width: r.width * 0.3, height: r.height * 0.22)
+                    let grid = UIGraphicsImageRenderer(size: CGSize(width: part.width * 2, height: part.height * 2), format: format).image { context in
+                        for (k, shot) in shots.suffix(4).enumerated() {
+                            let at = CGRect(x: part.width * Double(k % 2), y: part.height * Double(k / 2), width: part.width, height: part.height)
+                            context.cgContext.saveGState()
+                            context.cgContext.clip(to: at)
+                            shot.draw(at: CGPoint(x: at.minX - part.minX, y: at.minY - part.minY))
+                            context.cgContext.restoreGState()
+                            UIColor.red.setStroke(); context.stroke(at)
+                        }
+                    }
+                    let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+                    try? grid.jpegData(compressionQuality: 0.9)?.write(to: documents.appendingPathComponent("web.jpg"))
                 }
-                if name.contains("ST ") {
+                if name.hasPrefix("VST_ST") {
                     var spot = (0.0, 0.0)
                     if name.contains("Comp") { spot = (40.0 / 900, 68.0 / 597) }
                     if name.contains("Sat") { spot = (325.0 / 900, 433.0 / 597) }

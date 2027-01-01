@@ -16,7 +16,6 @@ final class Model: ObservableObject {
     @Published var browsing = false
     /// Set by the floating pill, which owns the info popover.
     var openInfo: (() -> Void)?
-    var keyboardVisible = false
     /// Four times a second, for the floating control. Screens are only redrawn when they show live figures.
     let beat = PassthroughSubject<Void, Never>()
     var infoShown = false
@@ -86,24 +85,14 @@ final class Model: ObservableObject {
 struct PluginView: View {
     @StateObject var model: Model
     @State private var search = ""
-    /// Plug-ins whose keyboard setting the user has switched away from the default.
-    @AppStorage("keyboardToggled") private var toggled = ""
-
-    private var wantsKeyboard: Bool { KeyboardPreference.wants(model.current?.name, toggled: toggled) }
-    // The sliders page has no other way to play, so it always gets the keyboard.
-    private var showsKeyboard: Bool { model.kind == "instruments" && (model.editor == nil || wantsKeyboard) }
-
     var body: some View {
         VStack(spacing: 0) {
             if let error = model.unit.loadError { banner(error) }
             content.frame(maxWidth: .infinity, maxHeight: .infinity)
-            if showsKeyboard { Keyboard(unit: model.unit) }
         }
         .background(Theme.background.ignoresSafeArea())
         .preferredColorScheme(.dark)
         .tint(Theme.accent)
-        .onAppear { model.keyboardVisible = showsKeyboard }
-        .onChange(of: showsKeyboard) { model.keyboardVisible = $0 }
         .sheet(isPresented: $model.browsing) { PluginBrowser(model: model) }
     }
 
@@ -196,20 +185,6 @@ extension View {
     func card(radius: CGFloat = 10) -> some View {
         background(Theme.panel, in: RoundedRectangle(cornerRadius: radius))
             .overlay(RoundedRectangle(cornerRadius: radius).strokeBorder(Theme.border, lineWidth: 1))
-    }
-}
-
-enum KeyboardPreference {
-    /// These draw a keyboard of their own, so ours starts hidden.
-    private static let ownKeyboard: Set<String> = ["Vital", "Dexed"]
-    private static func names(_ toggled: String) -> Set<String> { Set(toggled.split(separator: "|").map(String.init)) }
-    static func wants(_ name: String?, toggled: String) -> Bool {
-        ownKeyboard.contains(name ?? "") == names(toggled).contains(name ?? "")
-    }
-    static func toggle(_ name: String, in toggled: String) -> String {
-        var set = names(toggled)
-        if set.remove(name) == nil { set.insert(name) }
-        return set.sorted().joined(separator: "|")
     }
 }
 
@@ -350,7 +325,6 @@ struct InfoPanel: View {
     @ObservedObject var model: Model
     /// Closes the popover, then opens the plug-in list.
     let choose: () -> Void
-    @AppStorage("keyboardToggled") private var toggled = ""
     @AppStorage("typingKeyboard") private var typing = false
     @State private var copied = false
     @State private var presetName = ""
@@ -399,13 +373,6 @@ struct InfoPanel: View {
                         Label("Stop all notes", systemImage: "speaker.slash").frame(maxWidth: .infinity).padding(10).card()
                     }
                     .buttonStyle(.plain)
-                }
-                if model.kind == "instruments", model.editor != nil, let name = model.current?.name {
-                    Toggle("On-screen keyboard", isOn: Binding(
-                        get: { KeyboardPreference.wants(name, toggled: toggled) },
-                        set: { _ in toggled = KeyboardPreference.toggle(name, in: toggled) }))
-                        .padding(.horizontal, 12).padding(.vertical, 8)
-                        .card()
                 }
                 Toggle(isOn: $typing) {
                     VStack(alignment: .leading, spacing: 2) {
@@ -526,45 +493,5 @@ struct ParameterRow: View {
         }
         .padding(10)
         .card()
-    }
-}
-
-struct Keyboard: View {
-    let unit: HostAudioUnit
-    @State private var octave = 4
-    var body: some View {
-        HStack(spacing: 8) {
-            HStack(spacing: 4) {
-                Button { octave = max(octave - 1, 1) } label: { Image(systemName: "minus").frame(width: 20, height: 28) }
-                Text("C\(octave)").font(.caption.monospacedDigit())
-                Button { octave = min(octave + 1, 7) } label: { Image(systemName: "plus").frame(width: 20, height: 28) }
-            }
-            .buttonStyle(.bordered)
-            HStack(spacing: 2) {
-                ForEach(0..<25, id: \.self) { i in Key(unit: unit, note: UInt8((octave + 1) * 12 + i)) }
-            }
-            .id(octave)
-        }
-        .frame(height: 48)
-        .padding(.horizontal, 8)
-        .padding(.vertical, 4)
-    }
-}
-
-struct Key: View {
-    let unit: HostAudioUnit
-    let note: UInt8
-    @State private var down = false
-    private var color: Color {
-        if down { return .gray }
-        return [1, 3, 6, 8, 10].contains(Int(note) % 12) ? .black : .white
-    }
-    var body: some View {
-        RoundedRectangle(cornerRadius: 4)
-            .fill(color)
-            .gesture(DragGesture(minimumDistance: 0)
-                .onChanged { _ in if !down { down = true; unit.sendMIDI(0x90, data1: note, data2: 100) } }
-                .onEnded { _ in down = false; unit.sendMIDI(0x80, data1: note, data2: 0) })
-            .onDisappear { if down { unit.sendMIDI(0x80, data1: note, data2: 0) } }
     }
 }
