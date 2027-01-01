@@ -592,10 +592,13 @@ enum SelfTest {
                         func js(_ code: String) async -> String {
                             do { return "\(try await web.evaluateJavaScript(code) ?? "nil")" } catch { return "error \(error.localizedDescription)" }
                         }
-                        // The two switches that did not answer, beside two that do: what is on top of each.
-                        for (label, x, y) in [("sub", 0.0098, 0.0855), ("oscA", 0.1125, 0.0855), ("noise", 0.0098, 0.30), ("oscB", 0.388, 0.0855)] {
-                            let found = await js("(()=>{const e=document.elementFromPoint(innerWidth*\(x),innerHeight*\(y)); if(!e) return 'nothing'; const p=e.parentElement; const before=e.className+'|'+p.className; for(const t of ['pointerdown','mousedown','pointerup','mouseup','click']) e.dispatchEvent(new (t.startsWith('pointer')?PointerEvent:MouseEvent)(t,{bubbles:true,button:0,clientX:innerWidth*\(x),clientY:innerHeight*\(y)})); return before+' -> '+e.className+'|'+p.className+' :: '+e.outerHTML.slice(0,90)})()")
-                            note("wroteswitch-\(label)", found)
+                        // The switches that did not answer for the owner, beside ones that do. The page redraws later, so wait.
+                        func state() async -> String { await js("[...document.querySelectorAll('header.panel-title')].map(h=>h.textContent.trim().slice(0,6)+'='+h.className.replace('panel-title','').trim()+'/'+h.parentElement.className.replace('panel module','').trim()).join(', ')") }
+                        note("wroteswitch-0", await state())
+                        for (label, n) in [("SUB", "SUB"), ("OSCA", "OSC A"), ("NOISE", "NOISE"), ("OSCB", "OSC B")] {
+                            let hit = await js("(()=>{const h=[...document.querySelectorAll('header.panel-title')].find(e=>e.textContent.trim().startsWith('\(n)')); if(!h) return 'no header'; const r=h.getBoundingClientRect(); const x=r.left+12,y=r.top+r.height/2; const e=document.elementFromPoint(x,y); const o={bubbles:true,cancelable:true,button:0,buttons:1,clientX:x,clientY:y,pointerId:1,isPrimary:true}; e.dispatchEvent(new PointerEvent('pointerdown',o)); e.dispatchEvent(new MouseEvent('mousedown',o)); e.dispatchEvent(new PointerEvent('pointerup',o)); e.dispatchEvent(new MouseEvent('mouseup',o)); e.dispatchEvent(new MouseEvent('click',o)); return 'on top: '+e.tagName+'.'+e.className+' lamp size '+getComputedStyle(h,'::before').width})()")
+                            await pause(2)
+                            note("wroteswitch-\(label)", "\(hit) | now \(await state())")
                         }
                         _ = await js("[...document.querySelectorAll('button,div,span')].find(e=>e.textContent.trim()==='DRUMS')?.click()")
                         await pause(3)
