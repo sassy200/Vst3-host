@@ -553,14 +553,16 @@ enum SelfTest {
                 }
                 if name.contains("sfizz"), let volume = unit.parameterTree?.allParameters.first(where: { $0.displayName == "Controller 7" }) {
                     shoot()
-                    for target: AUValue in [1, 0.1] {
+                    for target: AUValue in [1] {
                         unit.scheduleParameterBlock(AUEventSampleTimeImmediate, 0, volume.address, target)
                         _ = play(unit); await pause(2); shoot()
                         note("wroteknob-\(target)", "scheduled \(volume.displayName) to \(target), plug-in has \(unit.parameterTree!.implementorValueProvider(volume))")
                     }
+                    unit.sendMIDI(0xB0, data1: 7, data2: 40); _ = play(unit); await pause(2); shoot()
+                    note("wrotemidi", "MIDI controller 7 sent as 40, plug-in has \(unit.parameterTree!.implementorValueProvider(volume))")
                     volume.value = 0.8; _ = play(unit); await pause(2); shoot()
                     // The top right corner of each picture, where the volume knob is: 1 as loaded, 2 after
-                    // automating to 1.0, 3 after 0.1, 4 after setting 0.8 directly.
+                    // automating to 1.0, 3 after MIDI controller 7 = 40, 4 after setting 0.8 directly.
                     let r = editor.convert(editor.bounds, to: window)
                     let part = CGRect(x: r.maxX - r.width * 0.3, y: r.minY, width: r.width * 0.3, height: r.height * 0.22)
                     let grid = UIGraphicsImageRenderer(size: CGSize(width: part.width * 2, height: part.height * 2), format: format).image { context in

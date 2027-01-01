@@ -50,7 +50,9 @@ public:
     // Switches on a side-chain input or an extra output, once the DAW is seen to use it. Same rule.
     void activate(bool input, int bus);
     // Audio thread: queue events, then process. No allocation or locks in host code.
-    void event(const Msg &m);
+    // Returns true when the message was a MIDI controller that moves a parameter, and says which in `moved`,
+    // so that the plug-in's window can be told: the controller side never sees the MIDI itself.
+    bool event(const Msg &m, Msg *moved = nullptr);
     // `side` may be null. `out` holds a left and a right pointer for each of `buses` outputs.
     void process(float **in, float **side, float *(*out)[2], int buses, int frames);
     // Too much is queued to take more before the next process call.
