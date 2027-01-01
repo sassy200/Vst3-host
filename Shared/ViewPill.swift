@@ -21,6 +21,7 @@ final class ViewPill: NSObject, UIGestureRecognizerDelegate, UIPopoverPresentati
     private var position: [NSLayoutConstraint] = []
     private var fade: DispatchWorkItem?
     private var watching = Set<AnyCancellable>()
+    private var sizes = ""
     private var corner = Corner(rawValue: UserDefaults.standard.object(forKey: ViewPill.cornerKey) as? Int ?? 1) ?? .topRight
 
     init(model: Model, parent: UIViewController) {
@@ -87,6 +88,7 @@ final class ViewPill: NSObject, UIGestureRecognizerDelegate, UIPopoverPresentati
             guard let self = self else { return }
             self.toggle.isEnabled = self.model.unit.pluginPath != nil
             self.updateBadges()
+            self.noteSizes()
         }.store(in: &watching)
         model.openInfo = { [weak self] in self?.presentInfo() }
         updateBadges()
@@ -118,6 +120,15 @@ final class ViewPill: NSObject, UIGestureRecognizerDelegate, UIPopoverPresentati
         load.accessibilityLabel = "CPU load \(r.load)"
         rate.accessibilityLabel = "Sample rate \(r.rate)"
         frames.accessibilityLabel = "Buffer size \(r.frames) samples"
+    }
+
+    /// For a DAW window that cuts the plug-in off: what size the DAW gave us, kept in the diagnostics.
+    private func noteSizes() {
+        guard let root = root, let window = root.window else { return }
+        let frame = root.convert(root.bounds, to: window)
+        let text = "size: view \(Int(frame.minX)),\(Int(frame.minY)) \(Int(frame.width))x\(Int(frame.height)) "
+            + "window \(Int(window.bounds.width))x\(Int(window.bounds.height))"
+        if text != sizes { sizes = text; model.unit.note(text) }
     }
 
     /// How hard the host draws plug-in windows. The shim reads this setting; the sound is not affected.
@@ -246,11 +257,6 @@ final class ViewPill: NSObject, UIGestureRecognizerDelegate, UIPopoverPresentati
         wake()
     }
 
-    // Three notes played together on our own keyboard must not switch views.
-    func gestureRecognizer(_ g: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
-        guard let root = root, model.keyboardVisible else { return true }
-        return touch.location(in: root).y < root.bounds.height - root.safeAreaInsets.bottom - 56
-    }
     func gestureRecognizer(_ g: UIGestureRecognizer,
                            shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
 }
