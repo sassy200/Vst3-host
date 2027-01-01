@@ -585,6 +585,39 @@ enum SelfTest {
                     if name.contains("Split") { spot = (390.0 / 900, 72.0 / 597) }
                     if spot.0 > 0 { await click(spot.0, spot.1, 4); shoot(); note("wrotedrop-\(name)", "still running after the drop-down click") }
                 }
+                if name.contains("Shrub") {
+                    func find(_ v: UIView) -> WKWebView? { v as? WKWebView ?? v.subviews.lazy.compactMap { find($0) }.first }
+                    await pause(5)
+                    if let web = find(editor) {
+                        func js(_ code: String) async -> String {
+                            do { return "\(try await web.evaluateJavaScript(code) ?? "nil")" } catch { return "error \(error.localizedDescription)" }
+                        }
+                        // The two switches that did not answer, beside two that do: what is on top of each.
+                        for (label, x, y) in [("sub", 0.0098, 0.0855), ("oscA", 0.1125, 0.0855), ("noise", 0.0098, 0.30), ("oscB", 0.388, 0.0855)] {
+                            let found = await js("(()=>{const e=document.elementFromPoint(innerWidth*\(x),innerHeight*\(y)); if(!e) return 'nothing'; const p=e.parentElement; const before=e.className+'|'+p.className; for(const t of ['pointerdown','mousedown','pointerup','mouseup','click']) e.dispatchEvent(new (t.startsWith('pointer')?PointerEvent:MouseEvent)(t,{bubbles:true,button:0,clientX:innerWidth*\(x),clientY:innerHeight*\(y)})); return before+' -> '+e.className+'|'+p.className+' :: '+e.outerHTML.slice(0,90)})()")
+                            note("wroteswitch-\(label)", found)
+                        }
+                        _ = await js("[...document.querySelectorAll('button,div,span')].find(e=>e.textContent.trim()==='DRUMS')?.click()")
+                        await pause(3)
+                        let buttons = await js("[...document.querySelectorAll('button,[role=button]')].filter(e=>/midi|export/i.test(e.textContent+e.title)).map(e=>e.textContent.trim()+'/'+e.title).join(' ; ')")
+                        note("wrotedrumbuttons", buttons)
+                        let clicked = await js("(()=>{const b=[...document.querySelectorAll('button,[role=button]')].find(e=>/midi/i.test(e.textContent+e.title)&&/export|save|⤓|↓/i.test(e.textContent+e.title)); if(!b) return 'none'; b.click(); return b.textContent.trim()+'/'+b.title})()")
+                        note("wroteexport", "clicked \(clicked)")
+                        await pause(4)
+                        shoot()
+                        var top = window.rootViewController
+                        while let next = top?.presentedViewController { top = next }
+                        if let picker = top as? UIDocumentPickerViewController {
+                            let out = FileManager.default.temporaryDirectory.appendingPathComponent("midiout")
+                            try? FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
+                            picker.delegate?.documentPicker?(picker, didPickDocumentsAt: [out])
+                            picker.dismiss(animated: false)
+                            await pause(4)
+                            let files = (try? FileManager.default.contentsOfDirectory(atPath: out.path)) ?? []
+                            note("wrotesaved", "Save window shown; files written: \(files.map { "\($0) \((try? Data(contentsOf: out.appendingPathComponent($0)).count) ?? 0) bytes" })")
+                        } else { note("wrotesaved", "no Save window; top is \(String(describing: top.map { type(of: $0) }))") }
+                    } else { note("wroteexport", "no web view") }
+                }
                 if name.contains("Vital") {
                     await click(0.615, 0.573, 3); shoot()
                     for spot in [(Double, Double)]() { await click(spot.0, spot.1, 3); shoot() }
