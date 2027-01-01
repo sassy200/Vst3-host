@@ -230,7 +230,7 @@ MAKERS = [("ZL ", "ZL Audio"), ("ro-mono", "Lemus"), ("sfizz", "SFZTools"), ("ST
           ("LOFT", "13x Audio"), ("MELTDOWN", "13x Audio"), ("THROWBACK", "13x Audio"), ("VOCALETTE", "13x Audio"),
           ("Chow", "Chowdhury DSP"), ("CHOW", "Chowdhury DSP"), ("BYOD", "Chowdhury DSP"), ("Surge", "Surge Synth Team"),
           ("OB-Xf", "Surge Synth Team"), ("Dexed", "Digital Suburban"), ("Odin", "The Wave Warden"),
-          ("Vital", "Vital Audio"), ("RipplerX", "tilr"), ("OB-Xd", "discoDSP"), ("plugdata", "plugdata"),
+          ("Vital", "Vital Audio"), ("RipplerX", "tilr"), ("plugdata", "plugdata"),
           ("Airwindows", "Airwindows"), ("rnnoise", "werman"),
           *((n, "tilr") for n in ("FILT", "Filt", "GATE", "Gate", "TIME", "Time", "REEV", "Reev", "Rippler",
                                   "QDelay", "QDELAY", "Sirial", "SIRIAL")), ("Fire", "Wings"), ("peakeater", "vvvar")]

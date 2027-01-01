@@ -21,7 +21,7 @@ REFERENCE = [("asb2m10/dexed", "instruments"),
              ("tiagolr/filtr", "effects"), ("tiagolr/gate12", "effects"), ("tiagolr/time12", "effects"),
              ("tiagolr/reevr", "effects"), ("tiagolr/qdelay", "effects"), ("tiagolr/sirial", "effects"),
              ("tiagolr/ripplerx", "instruments"),
-             ("werman/noise-suppression-for-voice", "effects"), ("reales/OB-Xd", "instruments"),
+             ("werman/noise-suppression-for-voice", "effects"),
              # Airwindows Consolidated (MIT) is published under a fixed tag, not as the latest release.
              ("baconpaul/airwin2rack", "effects", "DAWPlugin")]
 # Free plug-ins fetched from the publisher's own download links.
